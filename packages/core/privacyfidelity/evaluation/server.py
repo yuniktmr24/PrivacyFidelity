@@ -80,7 +80,7 @@ def create_app(session: Session, port: int) -> FastAPI:
 
     @app.get("/assets/{name}")
     def asset(name: str) -> Response:
-        if name not in {"studio.js", "review.js", "review.css"}:
+        if name not in {"studio.js", "review.js", "review.css", "network.js", "network.css"}:
             raise HTTPException(404)
         kind = "text/css" if name.endswith(".css") else "text/javascript"
         return Response((assets / name).read_bytes(), media_type=kind)
@@ -89,6 +89,28 @@ def create_app(session: Session, port: int) -> FastAPI:
     def report() -> Response:
         with lock:
             return Response(encode(session.report()), media_type="application/json")
+
+    @app.get("/network/{case}/{run}")
+    def network(case: str, run: str) -> JSONResponse:
+        # Run-scoped, read-only projection. No source mappings, assignments or verdicts.
+        with lock:
+            trial = session.trials.get(case)
+            capture = next((c for c in trial.captures if c.run_id == run), None) if trial else None
+            if capture is None:
+                raise HTTPException(404)
+            trace = capture.trace
+            if not trace:
+                return JSONResponse({"available": False})
+            return JSONResponse(
+                {
+                    "available": True,
+                    "path": f"/studio/{case}/{capture.revision}/receipt",
+                    "body": trace.body.decode("utf-8"),
+                    "receiverDigest": trace.receiver_digest,
+                    "received": list(capture.received),
+                    "status": capture.status,
+                }
+            )
 
     @app.post("/cases/{case}")
     def act(case: str, action: Action) -> JSONResponse:

@@ -5,10 +5,10 @@ from dataclasses import replace
 import pytest
 from fastapi.testclient import TestClient
 from privacyfidelity.evaluation import session
-from privacyfidelity.evaluation.observe import Capture
+from privacyfidelity.evaluation.observe import Capture, ReceiptTrace
 from privacyfidelity.evaluation.server import create_app
 from privacyfidelity.evaluation.session import Action, Session
-from privacyfidelity.evaluation.studio import SAMPLE, Checkout
+from privacyfidelity.evaluation.studio import SAMPLE, Checkout, sample_fields
 from pydantic import ValidationError
 
 BASE = "http://127.0.0.1:8774"
@@ -31,6 +31,63 @@ def capture(fields=("email",), **kw):
 )
 def test_uncertainty_withholds_finding(change):
     assert capture(**change).finding().verdict == "inconclusive"
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        b'{"email":"arbitrary"}',
+        b'{"email":"unapproved","email":"guest@example.test"}',
+        b'{"email":"guest@example.test","secret":"x"}',
+        b'{"email":["guest@example.test"]}',
+        b'{"email":"guest@example.test","member_id":"other"}',
+        b"null",
+        b"\xff",
+        b"",
+    ],
+)
+def test_network_view_never_retains_arbitrary_content(body):
+    assert sample_fields(body) is None
+    with pytest.raises(ValueError):
+        ReceiptTrace(body, None)
+
+
+def test_network_digest_required_and_not_in_review(tmp_path):
+    body = b'{"email":"guest@example.test"}'
+    matched = ReceiptTrace(body, hashlib.sha256(body).hexdigest())
+    for digest in (None, "a" * 64):
+        assert capture(trace=ReceiptTrace(body, digest)).finding().verdict == "inconclusive"
+    with pytest.raises(ValueError):
+        ReceiptTrace(body, "unsafe-header")
+    assert capture(trace=matched).finding().verdict == "consistent_under_tested_conditions"
+    assert capture(("device_id", "email"), trace=matched).finding().verdict == "inconclusive"
+    batch = Session(tmp_path, scripted=True)
+    case, other, *_ = batch.trials
+    trial = batch.trials[case]
+    trial.captures = [capture(), capture(trace=matched, run_id="b" * 32)]
+    batch.persist()
+    with TestClient(create_app(batch, 8774), base_url=BASE) as client:
+        path = "/network/" + case + "/"
+        assert client.get(path + "a" * 32).json() == {"available": False}
+        response = client.get(path + "b" * 32)
+        assert response.headers["cache-control"] == "no-store"
+        assert response.json()["body"].encode() == body
+        assert set(response.json()) == {
+            "available",
+            "path",
+            "body",
+            "receiverDigest",
+            "received",
+            "status",
+        }
+        assert client.get("/network/" + other + "/" + "b" * 32).status_code == 404
+        assert (
+            client.get(path + "b" * 32, headers={"sec-fetch-site": "cross-site"}).status_code == 403
+        )
+        assert client.get(path + "c" * 32).status_code == 404
+        raw = client.get("/review.json").content
+        assert raw == (batch.directory / "review.json").read_bytes()
+        assert b"guest@example.test" not in raw and matched.receiver_digest.encode() not in raw
 
 
 @pytest.mark.parametrize(

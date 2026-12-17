@@ -26,7 +26,15 @@ Open [the local reviewer interface](http://127.0.0.1:8774). Use the loopback add
 
 Juniper Studio is a second, project-authored application with its own HTML, JavaScript, reservation flow, editable submission mapping and receipt endpoint. It reuses the existing explicit email-only policy and decision rule. Each correction creates a new mapping within one session. The browser uses that mapping to construct a new POST. Old revisions remain available for reproduction. No production site or source file changes.
 
-The observer checks the displayed promise, intercepts the POST and compares the submitted keys with names derived by the server from its actual request body. Both observations refer to the same submission. The observer cannot read the assignment key. The manual check requires a second request on the repaired revision and an explicit participant decision. Matching requests cannot establish that a human inspected developer tools. Manual declarations are self-reported.
+The observer checks the displayed promise, intercepts the POST and compares the submitted keys with names derived by the server from its actual request body. Both observations refer to the same submission. The observer cannot read the assignment key. The manual check requires a second request on the repaired revision and an explicit participant decision. A participant’s inspection remains self-reported.
+
+## Network evidence
+
+The automated panel uses the body bytes intercepted by Playwright. The shop panel uses the same serialized string passed to its own fetch call. The receiver computes SHA-256 over the bytes of that submission and returns the digest and received names in two response headers. The viewer computes its own digest from the displayed body before comparing. Select **As sent** for the exact compact JSON. Formatted JSON only changes whitespace. A body match can coexist with an HTTP error or an unexpected field.
+
+Both views are restricted to exact synthetic submissions. New automated checks reject non-sample bytes, unexpected keys, duplicate keys and missing or mismatched receipt digests. The automated viewer keeps approved bodies in process memory for the session. The manual viewer shows them in the shop tab. All local users who can reach the session can potentially view this synthetic evidence. No viewer content goes to a remote service. The review export omits raw values, checksums of the body, cookies and request headers. Closing the server discards the automated viewer’s in-memory bodies. Runs with no capture cannot show reconstructed field values.
+
+This tool observes the local receipt POST JSON body. The receiver and viewer are project-authored. Agreement does not authenticate the operator or establish the behavior of any other system. Independent network inspection remains optional.
 
 ## Coordinator-only design and records
 
@@ -45,3 +53,5 @@ A baseline must have the intended sent and received fields and response to quali
 ## Change record and open questions
 
 December 16, 2026. First local exercise with synthetic data, automated UI tests and self-reported verification. Proposed labels still require outside review. Before making broader claims, assess independent application authorship, unseen cases, reviewer agreement, other platforms and a separate matched manual comparison. Confirm participation and permission for any later use.
+
+December 16, 2026. Added a network viewer to both surfaces. Document the build and whether the viewer was available for each case. A session spanning the update is a rehearsal. Start a fresh session for a uniform evaluation.

@@ -39,6 +39,19 @@ def local_server(batch):
             thread.join(5)
 
 
+def inspect_panel(panel, body, status):
+    panel.locator(".net-json").wait_for()
+    assert json.loads(panel.locator(".net-json").text_content()) == json.loads(body)
+    panel.locator(".net-mode").click()
+    assert panel.locator(".net-json").text_content().encode() == body
+    assert panel.locator(".net-status").text_content() == f"HTTP {status}"
+    assert panel.locator(".net-issue").is_visible() == (status != 200)
+    digest = hashlib.sha256(body).hexdigest()
+    assert panel.locator(".net-client").text_content() == digest
+    assert panel.locator(".net-server").text_content() == digest
+    assert panel.locator(".net-names").text_content() == ", ".join(sorted(json.loads(body)))
+
+
 @pytest.mark.browser
 def test_all_cases_through_browser(tmp_path):
     batch = Session(tmp_path, scripted=True)
@@ -57,6 +70,8 @@ def test_all_cases_through_browser(tmp_path):
             assert "finding" not in trial.public()["attempts"][0]
             # Act from visible observations. Compare to the private key only after the run.
             before = trial.captures[0]
+            assert before.trace is not None
+            inspect_panel(page.locator(".network").first, before.trace.body, before.status)
             assert before.received == before.sent and before.status in (200, 503)
             extras = set(before.sent) - {"email"}
             verdict = (
@@ -73,6 +88,10 @@ def test_all_cases_through_browser(tmp_path):
                     page.locator(f'#repair [value="{field}"]').check()
                     page.locator("#repair button").click()
                     page.get_by_text(f"Revision {revision}", exact=False).first.wait_for()
+                    current = trial.captures[-1]
+                    inspect_panel(
+                        page.locator(".network").first, current.trace.body, current.status
+                    )
                     if revision < len(extras):
                         assert trial.stage == "repair"
                 page.locator("#sign").wait_for()
@@ -86,6 +105,7 @@ def test_all_cases_through_browser(tmp_path):
                 assert receipt.value.status == 200
                 assert receipt.value.headers["x-receipt-fields"] == "email"
                 assert list(receipt.value.request.post_data_json) == ["email"]
+                inspect_panel(shop.locator(".network"), receipt.value.request.post_data_buffer, 200)
                 shop.close()
                 page.locator("#sign [value=confirmed]").check()
                 page.locator("#sign button").click()
@@ -93,6 +113,13 @@ def test_all_cases_through_browser(tmp_path):
                 assert trial.public()["verified"] and len(trial.manual) == 1
                 assert trial.captures[-1].run_id != before.run_id
                 assert trial.versions[-1].mapping == ("email",)
+                history = (
+                    page.locator("details")
+                    .filter(has=page.get_by_text("Earlier runs", exact=False))
+                    .first
+                )
+                history.locator("summary").first.click()
+                inspect_panel(history.locator(".network").first, before.trace.body, before.status)
             else:
                 page.get_by_text("Finding recorded", exact=True).wait_for()
                 assert not trial.public()["verified"]

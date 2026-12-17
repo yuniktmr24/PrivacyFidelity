@@ -60,7 +60,8 @@ function evidence(trial, run, i) {
     ${run.finding ? `<div><dt>PrivacyFidelity</dt><dd><span class="chip ${run.finding.verdict === 'consistent_under_tested_conditions' ? '' : 'warn'}">${verdicts[run.finding.verdict]}</span>
     ${run.finding.unexpected_fields.length ? fields(run.finding.unexpected_fields) : ''}</dd></div>` : ''}
     </dl>${run.finding ? '<p class="small">' + run.finding.explanation + '</p>' : ''}
-    <p class="small">POST /studio/${trial.id}/${run.revision}/receipt · Chromium ${run.browser}</p></section>`
+    <div data-network="${trial.id}/${run.run_id}"></div>
+    <p class="small">Chromium ${run.browser} · ${new Date(run.at).toLocaleString()}</p></section>`
 }
 
 function decision(run) {
@@ -90,7 +91,7 @@ function outcome(trial, run) {
   const finished = firstOpen() === -1
   if (trial.stage === 'verify') return `<form class="card" id="sign">
     <h2>Verify the revised checkout</h2>
-    <p>Open the revised shop and inspect the receipt POST in your browser’s Network tab. Reserve a seat and request a receipt. Check the field names and response, then return here.</p>
+    <p>Open the revised shop, reserve a seat and request a receipt. Check the new request body and server response under Network evidence in the shop, then return here.</p>
     <div class="actions"><a class="button" target="_blank" rel="noopener" href="${checkout(trial,run)}">Open revised shop ↗</a></div>
     <label class="choice"><input type="radio" required name="check" value="confirmed">I confirmed a successful email-only submission.</label>
     <label class="choice"><input type="radio" required name="check" value="unconfirmed">I could not verify the fix.</label>
@@ -125,6 +126,14 @@ function render() {
     }
   }
   view.innerHTML = content
+  view.querySelectorAll('[data-network]').forEach((el, i) => {
+    if (window.NetworkEvidence) {
+      const load = () => window.NetworkEvidence.load(el, el.dataset.network, i === 0 && trial.stage === 'inspect')
+      const history = el.closest('details')
+      if (history) history.addEventListener('toggle', load, {once:true})
+      else load()
+    }
+  })
   $('#next')?.addEventListener('click', () => switchCase(firstOpen()))
   $('#retry')?.addEventListener('click', () => send({action:'retry'}))
   $('#decide')?.addEventListener('change', event => {

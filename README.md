@@ -1,5 +1,7 @@
 # PrivacyFidelity
 
+**Evaluation branch.** The [Juniper Studio exercise](docs/STUDIO_COORDINATOR.md) adds a second local application and a reviewer-blinded correction workflow. It is separate from the published 0.6.0 release described below. Give participants the [reviewer instructions](docs/STUDIO_REVIEWER.md) without the coordinator material.
+
 PrivacyFidelity is a local prototype for reviewing privacy policies and testing two privacy commitments in a synthetic web application. It links extracted statements to the source text, records human corrections and exports the results as JSON or HTML.
 
 Start with the [credential-free walkthrough](docs/DEMO_WALKTHROUGH.md). The rules baseline requires no AI service. Optional providers include local Ollama and hosted OpenAI.

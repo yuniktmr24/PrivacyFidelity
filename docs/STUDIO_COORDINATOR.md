@@ -1,0 +1,47 @@
+# Juniper Studio · Coordinator guide
+
+**Internal setup. Keep the design and key away from the reviewer.** This is a local development exercise. Use one new session per reviewer. The application and proposed labels were built within the PrivacyFidelity project. A successful run demonstrates this workflow only.
+
+## Start a session
+
+Use this branch or its coordinator source bundle. The public v0.6.0 release does not include this command. From the extracted directory on macOS or Linux with Python 3.12, run the following. The first four commands install the environment once. The exercise needs no Node build, AI provider, identity or payment.
+
+```sh
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements.lock
+.venv/bin/python -m playwright install chromium
+.venv/bin/python -m pip check
+PYTHONPATH=packages/core .venv/bin/python -m privacyfidelity.cli evaluate --port 8774
+```
+
+Open [the local reviewer interface](http://127.0.0.1:8774). Use the loopback address exactly. The terminal prints the session folder. Keep the process running. Refresh is safe. Ctrl-C stops the server and a new start creates a different assignment. Existing files are preserved. This app cannot resume a session after shutdown. An installed copy of the evaluation branch also provides `privacyfidelity evaluate`.
+
+## Run without revealing the design
+
+- Give the participant only the [reviewer brief](STUDIO_REVIEWER.md) and local browser access. Use a clean browser profile. Do not expose the port externally, give the reviewer the coordinator archive, display the terminal or reveal the number of defects. A reviewer with file access could inspect the key or code. Self-hosting is an honor-system rehearsal.
+- Save the initial review export before the first case. Keep the key private. Reviewers get random case IDs in shuffled order, the policy and, after execution, observed fields and request status. Initial tool judgments are withheld until each first decision is recorded. Later cases can benefit from earlier feedback. This is a usability exercise with case assignments hidden, not a double-blind accuracy study.
+- Record software revision, environment, review date, anonymous participant code, prior relationship, experience, assistance, scope disputes, time and feedback separately with permission. Do not collect real subject data, record raw network logs or imply employer participation. Retain unsuccessful, incomplete and disputed cases. Never count a walkthrough or a scripted run as independent validation.
+
+## What changes in the application
+
+Juniper Studio is a second, project-authored application with its own HTML, JavaScript, reservation flow, editable submission mapping and receipt endpoint. It reuses the existing explicit email-only policy and decision rule. Each correction creates a new mapping within one session. The browser uses that mapping to construct a new POST. Old revisions remain available for reproduction. No production site or source file changes.
+
+The observer checks the displayed promise, intercepts the POST and compares the submitted keys with names derived by the server from its actual request body. Both observations refer to the same submission. The observer cannot read the assignment key. The manual check requires a second request on the repaired revision and an explicit participant decision. Matching requests cannot establish that a human inspected developer tools. Manual declarations are self-reported.
+
+## Coordinator-only design and records
+
+The six design cases include two email-only replicates, two different single extra fields, both extra fields together, and an unavailable receipt endpoint. The last case returns HTTP 503. Even if fields are visible, this protocol withholds a conclusion without confirmed completion. That is an operational rule for this exercise. It does not establish that a failed transmission exposed no data.
+
+| Location within each session | Contents |
+|---|---|
+| `review.json` | Anonymous case IDs, policy, key digest, timestamps, browser version, attempts, decisions, revisions and manual confirmations. Does not store request values. |
+| `private/key.json` | Salted, randomized design labels written before the first review. Keep it with the coordinator. |
+| `private/comparison.json` | Comparison of each recorded decision and the baseline tool finding against the design. Empty until decisions arrive. |
+
+Use `shasum -a 256 private/key.json` from the session directory to compare with the initial export’s `key_sha256`. A matching digest detects a changed key if the original export is retained independently. It does not authenticate a reviewer. Preserve both exports, the comparison and key separately from the source bundle.
+
+A baseline must have the intended sent and received fields and response to qualify for comparison. Otherwise the two match indicators are null. Inspect every attempt, including retries. The first recorded finding references a specific run. A repaired case remains unverified until a fresh automated capture is consistent, the separate manual submission matches and the reviewer confirms. A disagreement remains visible. A completed case can be inconclusive or unconfirmed.
+
+## Change record and open questions
+
+December 16, 2026. First local exercise with synthetic data, automated UI tests and self-reported verification. Proposed labels still require outside review. Before making broader claims, assess independent application authorship, unseen cases, reviewer agreement, other platforms and a separate matched manual comparison. Confirm participation and permission for any later use.

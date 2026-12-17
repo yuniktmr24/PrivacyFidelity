@@ -1,0 +1,189 @@
+import hashlib
+import json
+from dataclasses import replace
+
+import pytest
+from fastapi.testclient import TestClient
+from privacyfidelity.evaluation import session
+from privacyfidelity.evaluation.observe import Capture
+from privacyfidelity.evaluation.server import create_app
+from privacyfidelity.evaluation.session import Action, Session
+from privacyfidelity.evaluation.studio import SAMPLE, Checkout
+from pydantic import ValidationError
+
+BASE = "http://127.0.0.1:8774"
+
+
+def capture(fields=("email",), **kw):
+    return replace(Capture("a" * 32, "time", 0, "test", fields, fields, 200, None), **kw)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"received": ()},
+        {"status": 503},
+        {"failure": "blocked_request"},
+        {"sent": ("email", "member_id")},
+        {"sent": ("email", "email"), "received": ("email", "email")},
+        {"received": ("device_id",), "sent": ("device_id",)},
+    ],
+)
+def test_uncertainty_withholds_finding(change):
+    assert capture(**change).finding().verdict == "inconclusive"
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"action": "start"},
+        {"action": "start", "confirmed": True, "fixture_mode": "fault"},
+        {"action": "repair", "fields": ["email"]},
+        {"action": "repair", "fields": ["other"]},
+        {"action": "repair", "fields": ["member_id", "member_id"]},
+        {"action": "decide", "verdict": "contradicted"},
+        {"action": "sign"},
+    ],
+)
+def test_invalid_actions(bad):
+    if bad["action"] != "start":
+        bad["previous"] = "a" * 32
+    with pytest.raises(ValidationError):
+        Action(**bad)
+
+
+def test_blinding_and_boundary(tmp_path):
+    batch = Session(tmp_path)
+    key = (batch.private / "key.json").read_bytes()
+    initial = batch.report()
+    assert initial["key_sha256"] == hashlib.sha256(key).hexdigest()
+    assert set(batch.trials).isdisjoint(Session(tmp_path).trials)
+    assert len(batch.trials) == 6
+    assert all(c["stage"] == "new" for c in initial["cases"])
+    case = next(iter(batch.trials))
+    with TestClient(create_app(batch, 8774), base_url=BASE) as client:
+        report = client.get("/review.json")
+        assert report.json() == initial
+        assert report.headers["cache-control"] == "no-store"
+        assert all(
+            s not in report.text
+            for s in [
+                "device_id",
+                "member_id",
+                "mapping",
+                "design",
+                "salt",
+                "fixture_mode",
+                "contradicted",
+                "inconclusive",
+                "consistent_under_tested_conditions",
+            ]
+        )
+        for path in (
+            "/private/key.json",
+            "/private/comparison.json",
+            "/assets/session.py",
+            "/docs",
+            "/openapi.json",
+            f"/studio/{case}/0/mapping",
+        ):
+            assert client.get(path).status_code == 404
+        assert client.get("/", headers={"host": "other.test"}).status_code == 403
+        path = "/cases/" + case
+        body = {"action": "start", "confirmed": True}
+        assert client.post(path, json=body).status_code == 403
+        assert (
+            client.post(path, json=body, headers={"origin": "http://elsewhere"}).status_code == 403
+        )
+        client.headers.update({"origin": BASE})
+        assert client.post(path, json={**body, "url": "https://example.test"}).status_code == 422
+        assert client.post(path, json={"x": "x" * 1200}).status_code == 413
+        assert client.post(path, json={"action": "retry", "previous": "0" * 32}).status_code == 409
+        assert batch.report() == initial
+
+
+def test_reviewer_decision_preserved_and_remote_values_rejected(tmp_path, monkeypatch):
+    batch = Session(tmp_path)
+    case = next(k for k, v in batch.labels.items() if v["fields"] == ["member_id"])
+    original = batch.trials[case].versions[0]
+    monkeypatch.setattr(session, "observe", lambda *args: capture(("email", "member_id")))
+    with TestClient(create_app(batch, 8774), base_url=BASE, headers={"origin": BASE}) as client:
+        route = "/cases/" + case
+        response = client.post(route, json={"action": "start", "confirmed": True})
+        assert response.status_code == 200 and "finding" not in response.text
+        assert "contradicted" not in client.get("/review.json").text
+        post = f"/studio/{case}/0/receipt"
+        assert client.post(post, json={"email": "not-the-fixed-input"}).status_code == 400
+        assert client.post(post, json={"email": SAMPLE["email"], "raw_key": 0}).status_code == 400
+        assert (
+            client.post(post, json={"email": SAMPLE["email"]}).headers["x-receipt-fields"]
+            == "email"
+        )
+        action = {"previous": "a" * 32, "action": "decide", "verdict": "inconclusive"}
+        assert client.post(route, json={**action, "previous": "b" * 32}).status_code == 409
+        assert client.post(route, json=action).status_code == 200
+        assert client.post(route, json=action).status_code == 409
+        assert (
+            client.post(
+                route, json={"action": "repair", "previous": "a" * 32, "fields": ["device_id"]}
+            ).status_code
+            == 409
+        )
+        assert batch.trials[case].versions == [original]
+        assert not json.loads((batch.private / "comparison.json").read_bytes())["decisions"][case][
+            "reviewer_matches_design"
+        ]
+    assert "not-the-fixed-input" not in (batch.directory / "review.json").read_text()
+
+
+def test_partial_failed_retest_and_manual_disagreement(monkeypatch):
+    trial = session.Trial("case", [Checkout(("email", "member_id", "device_id"))])
+    observations = iter(
+        [
+            capture(("device_id", "email", "member_id")),
+            capture(("email", "member_id"), revision=1, run_id="b" * 32),
+            capture(revision=2, failure="capture_mismatch", run_id="c" * 32),
+            capture(revision=2, run_id="d" * 32),
+        ]
+    )
+    monkeypatch.setattr(session, "observe", lambda *args: next(observations))
+    trial.advance(Action(action="start", confirmed=True), 8774)
+    trial.advance(
+        Action(action="decide", verdict="contradicted", previous="a" * 32, fields=["member_id"]),
+        8774,
+    )
+    trial.advance(Action(action="repair", previous="a" * 32, fields=["device_id"]), 8774)
+    assert trial.stage == "repair" and not trial.public()["verified"]
+    trial.advance(Action(action="repair", previous="b" * 32, fields=["member_id"]), 8774)
+    assert trial.stage == "retry" and not trial.public()["verified"]
+    trial.advance(Action(action="retry", previous="c" * 32), 8774)
+    assert trial.stage == "verify" and not trial.public()["verified"]
+    sign = Action(action="sign", previous="d" * 32, check="confirmed")
+    with pytest.raises(ValueError):
+        trial.advance(sign, 8774)
+    with pytest.raises(ValueError):
+        trial.witness(1, "d" * 32, ["email"], 200)
+    trial.witness(2, "d" * 32, ["email", "member_id"], 200)
+    with pytest.raises(ValueError):
+        trial.advance(sign, 8774)
+    trial.advance(Action(action="sign", previous="d" * 32, check="unconfirmed"), 8774)
+    assert trial.stage == "done" and not trial.public()["verified"]
+    assert len(trial.captures) == 4 and len(trial.changes) == 2
+    assert trial.versions[0].mapping == ("email", "member_id", "device_id")
+
+
+def test_broken_browser_cannot_earn_credit_for_an_inconclusive_design(tmp_path, monkeypatch):
+    batch = Session(tmp_path, scripted=True)
+    code = next(k for k, v in batch.labels.items() if v["verdict"] == "inconclusive")
+    trial = batch.trials[code]
+    monkeypatch.setattr(
+        session,
+        "observe",
+        lambda *a: capture((), status=None, failure="browser_or_capture_failure"),
+    )
+    trial.advance(Action(action="start", confirmed=True), 8774)
+    trial.advance(Action(action="decide", verdict="inconclusive", previous="a" * 32), 8774)
+    batch.persist()
+    score = json.loads((batch.private / "comparison.json").read_bytes())["decisions"][code]
+    assert not score["original_capture_as_designed"]
+    assert score["tool_matches_design"] is None and score["reviewer_matches_design"] is None

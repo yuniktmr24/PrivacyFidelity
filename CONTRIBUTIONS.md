@@ -13,3 +13,7 @@ Codex and its coding agents generated substantial portions of the Python impleme
 - On December 16, 2026, Codex prepared the source distribution, citation metadata, documentation, CI runner update, Docker exclusions and an explicitly synthetic key fixture. The release replaces a development-only excerpt with a new synthetic library example.
 
 Independent review of labels, mapping applicability, extraction accuracy and cross-platform reproducibility remains open. See [release checks](docs/RELEASE_VALIDATION.md).
+
+## Juniper Studio evaluation branch
+
+On December 16, 2026, Yunik Tamrakar requested a second application with blinded cases, discrepancy discovery and verification of corrections. Codex authored the workshop checkout, proposed scenarios and labels, observer, reviewer interface, coordinator comparison, tests and guides. They share project authorship. Scripted browser runs simulate both the participant and the application. Independent authorship, human evaluation, reviewer agreement and external use remain unestablished.

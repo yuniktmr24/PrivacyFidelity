@@ -45,9 +45,17 @@ def main() -> int:
     policy_schema.add_argument("--output-dir", default="packages/schemas/v0.6.0")
     ui = commands.add_parser("serve", help="Open the local URL/pasted-policy interface")
     ui.add_argument("--port", type=int, default=8766)
+    evaluate = commands.add_parser("evaluate", help="Start a local blinded checkout review")
+    evaluate.add_argument("--port", type=int, default=8774)
+    evaluate.add_argument("--output", type=Path, default=Path("artifacts/evaluation"))
     commands.add_parser("configure-openai", help="Save an OpenAI key locally with hidden input")
     args = parser.parse_args()
     try:
+        if args.command == "evaluate":
+            from .evaluation.server import serve as serve_evaluation
+
+            serve_evaluation(args.port, args.output)
+            return 0
         if args.command == "configure-openai":
             from .openai_config import configure_key
 

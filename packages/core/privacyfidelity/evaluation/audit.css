@@ -54,7 +54,7 @@ small,.small,.meta{color:var(--muted);font-size:13px;font-weight:400}
 .heading{font-size:32px;margin:6px 0 0;letter-spacing:-1.2px}
 .switches{margin:0 0 27px;gap:22px;border-bottom:1px solid var(--line)}
 .switches button{background:none;border:0;border-radius:0;border-bottom:3px solid transparent;padding:13px 0}
-.switches button[aria-current]{border-color:var(--teal);color:var(--teal)}
+.switches button[aria-pressed=true],.switches button[aria-current]{border-color:var(--teal);color:var(--teal)}
 progress{border:0;width:100%;height:6px;accent-color:var(--teal);display:block;margin:13px 0;border-radius:5px;overflow:hidden}
 progress::-webkit-progress-bar{background:#d6e2de}progress::-webkit-progress-value{background:var(--teal)}
 aside .tiny{margin:26px 0 8px}
@@ -98,10 +98,20 @@ label{font-weight:600}
 @keyframes spin{to{transform:rotate(360deg)}}
 dialog{width:min(430px,92%);color:inherit}dialog::backdrop{background:#0c262680}
 [hidden]{display:none!important}
+#app{overflow-wrap:anywhere}
+.source{white-space:pre-wrap}
+.reasoning{margin:18px 0}
+.reasoning h3{color:var(--teal)}
+.intro .switches{margin-bottom:15px}
+.intro>div{min-width:0}
+.intro .link{text-align:left}
+.document textarea{width:100%;resize:vertical;font:inherit;color:var(--ink);padding:16px;margin:18px 0 8px;border:1px solid #a6bdb7;border-radius:10px}
+.document textarea:focus{outline:2px solid var(--teal);outline-offset:2px}
+.excess{color:var(--rust);font-weight:bold}
 @media(max-width:940px){.intro{grid-template-columns:minmax(0,1fr) 290px;gap:16px}.work{grid-template-columns:205px minmax(0,1fr);gap:20px}.card{padding:20px}}
 @media(max-width:760px){
  main{margin-top:22px}.hero>div{padding:23px;width:82%}.hero svg{width:32%;opacity:.65;right:-6%}.hero{min-height:0}
- .intro,.work{display:flex;flex-direction:column}.intro>*,.work>*{width:100%}.pin{position:static}.intro .pin{order:-1}
+ .intro,.work{display:flex;flex-direction:column}.intro>*,.work>*{width:100%}.pin{position:static}.intro .pin{order:0}.intro #sample .document{max-height:360px;overflow:auto}
  .hero p{font-size:14px}.switches{gap:15px;justify-content:space-between;margin-bottom:19px}.switches button{font-size:13px}
  .work aside .tiny,.work .group,.work aside hr,.work aside p{display:none}.picker{display:block;font-size:14px}.picker select{padding:10px}.work aside>.link{margin-top:5px;font-size:13px}
  .quote{padding:20px}blockquote{font-size:21px}.cols{grid-template-columns:1fr}.heading{font-size:28px}.button{font-size:12px;padding:8px}.pin{top:0}

@@ -17,33 +17,70 @@ function chip(i) {
   return `<span class="chip ${i.stage}">${label}</span>`
 }
 function doc() {
+  const custom=!state.policy.effective
   return `<article class="card document">
-    <div class="row"><span class="tag">Juniper Studio</span><span class="chip">Fictional policy</span></div>
+    <div class="row"><span class="tag">${custom?'Pasted text':'Juniper Studio'}</span><span class="chip">${custom?'Local copy':'Fictional policy'}</span></div>
     <h2 style="margin-top:12px">Privacy notice</h2>
-    <div class="meta">Effective December 1, 2026 · ${sections().length} sections</div><hr class="rule">
+    <div class="meta">${custom?'Applied to the workshop simulation only':'Effective December 1, 2026 · '+sections().length+' sections'}</div><hr class="rule">
     ${sections().map((s,j) => {
-      const [title,body]=s.split('\n')
-      const i=state.items.find(i=>i.section===j+1)
-      return `<h3>${esc(title)}</h3><p>${esc(body)}</p>${i?`<button class="link" data-item="${i.id}">Review ${esc(i.label.toLowerCase())} →</button>`:''}`
+      const lines=s.split('\n')
+      const title=custom?'':lines.shift()
+      const links=state.items.filter(i=>i.section===j+1)
+      return `${title?`<h3>${esc(title)}</h3>`:''}<p class="source">${esc(lines.join('\n'))}</p>${links.map(i=>`<div><button class="link" data-item="${i.id}">Review ${esc(i.label)} →</button></div>`).join('')}`
     }).join('')}
     <details><summary>Source fingerprint</summary><p class="code">SHA-256 ${state.policy.sha256}</p></details></article>`
 }
 function intro() {
   return `<section class="hero"><div><div class="tag">Full policy review &nbsp; / &nbsp; Local demo</div>
     <h1>Juniper Studio</h1>
-    <p>Follow a workshop booking from privacy promise to browser evidence. Find discrepancies, change the studio’s settings and check your fixes.</p>
+    <p>Turn a privacy notice into a test plan. Review the AI’s choices, inspect browser evidence and verify fixes in a simulated workshop.</p>
     </div>${$('#art').innerHTML}</section>
-    <div class="intro">${doc()}<aside class="card pin">
-      <h2>Start an assessment</h2>
+    <div class="intro"><div>
+      <div class="switches" aria-label="Policy source">
+        <button data-source="sample" aria-pressed="true">Juniper notice</button>
+        <button data-source="custom" aria-pressed="false">Paste another policy</button>
+      </div>
+      <div id="sample">${doc()}</div>
+      <article id="custom" class="card document" hidden>
+        <h2><label for="policy">Your test policy</label></h2>
+        <p class="small" id="privacy">Use fictional text without personal or confidential data. The full notice is saved in the local report and shared across tabs.</p>
+        <textarea id="policy" rows="13" spellcheck="false" autocorrect="off" autocomplete="off" aria-describedby="privacy bytes" placeholder="Paste a fictional privacy notice here…"></textarea>
+        <div class="row"><span id="bytes" class="small">0 / 12,000 UTF-8 bytes</span>
+        <button id="copy" class="link">Use Juniper as a starting point</button></div>
+      </article>
+    </div><aside class="card pin">
+      <h2>Plan an assessment</h2>
       <ol class="steps">
-        <li><h3>Read the notice</h3><p>Look for promises about booking, optional features and data use.</p></li>
-        <li><h3>Test the commitments</h3><p>Inspect each quote and run the supported browser checks.</p></li>
-        <li><h3>Correct and verify</h3><p>Retest changes and export the evidence for your review.</p></li>
+        <li><h3>Choose a policy</h3><p>Use the sample or paste a fictional notice. Tests always run on Juniper Studio.</p></li>
+        <li><h3>Review the AI plan</h3><p>Check each quote and proposed test. Flag gaps or approve a local browser run.</p></li>
+        <li><h3>Correct and verify</h3><p>Change settings, retest and export the evidence.</p></li>
       </ol>
-      <button class="primary full" data-step="extract">Extract commitments &nbsp; →</button>
-      <p class="small">Offline rules · Synthetic guests only</p>
-      <hr class="rule"><p class="small">This review is separate from the six receipt cases. No messages, payments or outside requests are sent.</p>
+      <button class="primary full" data-step="extract">Extract &amp; plan tests &nbsp; →</button>
+      <p class="small">Local Qwen3 8B via Ollama · Up to 3 minutes</p>
+      <details><summary>What can the AI select?</summary><p class="small">Four available browser checks cover receipt fields, newsletter opt-in, advertising consent and analytics cookie removal. The AI may miss or misinterpret a promise. It cannot add code or visit external sites.</p></details>
     </aside></div>`
+}
+function validatePolicy() {
+  const text=$('#policy').value
+  const count=new TextEncoder().encode(text).length
+  $('#bytes').textContent=count.toLocaleString('en-US')+' / 12,000 UTF-8 bytes'
+  $('#bytes').classList.toggle('excess',count>12000)
+  $('#copy').disabled=!!text.trim()
+  $('[data-step=extract]').disabled=!$('#custom').hidden && (!text.trim() || count>12000)
+}
+function chooseSource(mode) {
+  $('#custom').hidden=mode!=='custom'
+  $('#sample').hidden=mode!=='sample'
+  document.querySelectorAll('[data-source]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.source===mode)))
+  validatePolicy()
+  if(mode==='custom') $('#policy').focus()
+}
+function provenance() {
+  const m=state.model_run
+  return `<details><summary>AI analysis · ${esc(m.model)} · ${m.elapsed_seconds} s</summary>
+    <p class="small">${esc(m.prompt_version)} · Ollama ${esc(m.runtime_version)}</p>
+    <p class="code">Model SHA-256 ${esc(m.model_digest)}</p>
+    ${state.limitations.map(note=>`<p class="small">${esc(note)}</p>`).join('')}</details>`
 }
 function queue() {
   const s=state.summary
@@ -57,18 +94,38 @@ function queue() {
       const items=state.items.filter(i=>!!i.feature===active)
       return `<div class="tiny">${active?'Browser tests':'Other evidence'} · ${items.length}</div>
         <div class="group">${items.map(i=>`<button data-item="${i.id}" class="queue ${done(i)?'done':''}" ${itemId===i.id?'aria-current="step"':''}>
-          <span class="number">${done(i)?'✓':pad(i.section)}</span><span>${esc(i.label)}<small>${stages[i.stage]}</small></span></button>`).join('')}</div>`
+          <span class="number">${done(i)?'✓':pad(i.extraction.source_id)}</span><span>${esc(i.label)}<small>${stages[i.stage]}</small></span></button>`).join('')}</div>`
     }).join('')}
     <hr class="rule"><p class="small">Saved after each step. All tabs share this local review while the server runs.</p>
     <button class="link" data-open>Restart full review</button>
   </aside>`
 }
+function disposition(i) {
+  const p=i.extraction
+  if(i.feature) return ''
+  if(p.probe!=='none') return `<p class="notice warn"><b>Test withheld</b> · The AI suggested the ${esc(p.probe)} test. ${esc(i.plan)}</p>`
+  return `<p class="small">The AI selected no test.${p.fit==='direct'?' Its fit label conflicts with that choice. Review the source manually.':''}</p>`
+}
+function planCounts() {
+  const proposed=state.items.filter(i=>i.extraction.probe!=='none').length
+  const n=state.summary.testable
+  return `${proposed} AI proposal${proposed===1?'':'s'} · ${n} eligible for review · ${state.items.length-n} need other evidence`
+}
 function quote(i) {
-  const [title,body]=sections()[i.section-1].split('\n')
-  const q=i.source.exact_text
-  return `<div class="quote"><div class="tag">${esc(title)}</div><blockquote>“${esc(q)}”</blockquote>
-    <details><summary>Read in context</summary><p>${esc(body).replace(esc(q),'<strong>'+esc(q)+'</strong>')}</p>
-    <p>Rules extraction · Characters ${i.source.start}–${i.source.end} · ${esc(i.extraction.modality)}</p></details></div>`
+  const {start,end,exact_text:q}=i.source
+  const chars=Array.from(state.policy.text)
+  const before=chars.slice(0,start).join('').split('\n\n').at(-1)
+  const after=chars.slice(end).join('').split('\n\n')[0]
+  const p=i.extraction
+  return `<div class="quote"><div class="tag">Source passage · ${pad(i.extraction.source_id)}</div><blockquote>“${esc(q)}”</blockquote>
+    <details><summary>Read in context</summary><p class="source">${esc(before)}<strong>${esc(q)}</strong>${esc(after)}</p>
+    <p>Characters ${start}–${end} · ${esc(p.modality)}</p></details></div>
+    <div class="card reasoning"><h3>AI interpretation</h3><p>${esc(p.commitment)}</p>
+    <p class="small">${esc(p.reason)}</p>
+    ${disposition(i)}
+    <details><summary>Model output and scope</summary><p>Local model · ${esc(state.model_run.model)}</p>
+    <p>Model suggestion · ${esc(p.probe)} · Model fit label · ${esc(p.fit)}</p>
+    <p>Only approved tests run on Juniper Studio. Check the quote and surrounding conditions before you agree.</p></details></div>`
 }
 function fact(row) {
   let evidence
@@ -122,10 +179,10 @@ const refer='<button type="button" data-step="refer">Flag for follow-up</button>
 const choices=options=>options.map(([v,label])=>`<label class="choice"><input type="radio" required name="choice" value="${v}">${label}</label>`).join('')
 function task(i) {
   switch(i.stage) {
-    case 'outside': return `<h2>Additional evidence needed</h2><p>${esc(i.plan)}</p>
-      <p>This statement has no browser test in the demo. Keep it open in your report.</p>
+    case 'outside': return `<h2>Additional evidence needed</h2>
+      <p>No browser test was approved for this statement. Keep it open for review.</p>
       <div class="actions"><button class="primary" data-step="refer">Record for follow-up</button></div>`
-    case 'ready': return `<h2>Review the proposed test</h2><p>${esc(i.plan)}</p>
+    case 'ready': return `<h2>Review the proposed test</h2><p><b>Expected behavior</b> ${esc(i.predicate)}</p><p>${esc(i.plan)}</p>
       <form data-action="run"><label class="choice"><input type="checkbox" required>I agree this test addresses the quoted commitment within the stated scope.</label>
       <div class="actions"><button class="primary">Run browser test →</button>${refer}</div></form>
       <p class="small">Local Chromium · Fresh test data · No production traffic</p>`
@@ -160,13 +217,13 @@ function report() {
   return `<div class="card"><div class="row"><h2>Juniper Studio assessment</h2><span class="chip">${s.pending?s.pending+' pending':'Review complete'}</span></div>
     <p>${esc(state.scope)}</p>
     <div class="cols">${metrics.map(([label,value])=>`<div class="fact">${label}<b class="metric">${value}</b></div>`).join('')}</div>
-    <p class="small">${s.extracted} candidates · Offline rules · ${s.initial_discrepancies} initial ${s.initial_discrepancies===1?'discrepancy':'discrepancies'} revealed</p>
-    <details><summary>Policy and run provenance</summary><p>${esc(state.policy.title)} · ${state.policy.effective}</p>
+    <p class="small">${s.extracted} candidates · ${planCounts()} · ${s.initial_discrepancies} initial ${s.initial_discrepancies===1?'discrepancy':'discrepancies'} revealed</p>
+    ${provenance()}<details><summary>Policy and run provenance</summary><p>${esc(state.policy.title)} ${esc(state.policy.effective||"")}</p>
       <p class="code">${state.policy.sha256}</p><p class="small">Review ${state.session} · ${esc(state.created)}</p></details>
     <div class="actions"><a class="button primary" download href="${download()}">Download assessment JSON</a>
     <button id="print">Print report</button><button class="link" data-open>Restart full review</button></div></div>
-    ${state.items.map(i=>`<article class="card"><div class="row"><h3>${pad(i.section)} · ${esc(i.label)}</h3>${chip(i)}</div>
-    <p>“${esc(i.source.exact_text)}”</p><p>${esc(i.plan)}</p>
+    ${state.items.map(i=>`<article class="card"><div class="row"><h3>${pad(i.extraction.source_id)} · ${esc(i.label)}</h3>${chip(i)}</div>
+    <p>“${esc(i.source.exact_text)}”</p><p>AI rationale · ${esc(i.extraction.reason)}</p>${disposition(i)}${i.feature?`<p>${esc(i.plan)}</p>`:''}
     ${comparison(i)}
     ${i.decision?`<p>Reviewer · ${findings[i.decision.verdict]} &nbsp; / &nbsp; Latest test · ${findings[i.runs.at(-1).verdict]}</p>`:''}
     ${i.changes.map(c=>`<p>${esc(i.options[c.from])} → ${esc(i.options[c.to])}</p>`).join('')}
@@ -176,15 +233,19 @@ function report() {
 function download() { return 'report.json?session='+state.session+'&version='+state.version }
 function render() {
   const s=state.summary
-  $('#export').hidden=!state.items.length
+  $('#export').hidden=!state.extracted
   $('#export').href=$('#save').href=download()
-  if(!state.items.length) {
+  if(!state.extracted) {
     app.innerHTML=intro()
+  } else if(!state.items.length) {
+    app.innerHTML=`<section class="card"><h2>No commitments identified</h2><p>The model may have missed a promise. No browser tests ran.</p>${provenance()}<button class="link" data-open>Restart full review</button></section>${doc()}`
   } else {
     if(!current()) itemId=(next()||ordered()[0]).id
     const tabs={notice:'Full notice',tests:'Commitments ('+s.extracted+')',report:'Report'}
     app.innerHTML=`<div class="row"><div><div class="tag">Full policy review · Local demo</div><h1 class="heading">Juniper Studio</h1></div>
-      <span class="small">${s.testable} browser tests · ${s.extracted-s.testable} require other evidence</span></div>
+      <span class="small">${planCounts()}</span></div>
+      <p class="small">${state.policy.effective?"Juniper notice":"Pasted policy"} · Juniper simulation only · Check for missing or misinterpreted promises.</p>
+      ${s.extracted===24?'<p class="notice warn">Candidate limit reached. Check for omitted promises.</p>':""}
       <nav class="switches" aria-label="Review pages">${Object.entries(tabs).map(([k,v])=>`<button data-tab="${k}" ${tab===k?'aria-current="page"':''}>${v}</button>`).join('')}</nav>
       ${tab==='notice'?doc():tab==='report'?report():`<div class="work">${queue()}${detail(current())}</div>`}`
   }
@@ -202,11 +263,18 @@ async function send(action,choice='') {
   if(busy) return
   busy=true
   $('#message').hidden=true
-  $('#status').textContent=['run','verify','change','retry'].includes(action)?'Running the workshop in fresh Chromium…':'Updating the review…'
+  $('#status').textContent=action==='extract'?'Local Qwen is reading the notice and planning tests. This can take up to 3 minutes…':['run','verify','change','retry'].includes(action)?'Running the workshop in fresh Chromium…':'Updating the review…'
   app.inert=true
   try {
+    const policy=action==='extract' && !$('#custom').hidden ? $('#policy').value : undefined
     const res=await fetch('step',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({session:state.session,version:state.version,action,item:itemId||'',choice,confirmed:action==='run' && !!$('#task input:checked')})})
+      body:JSON.stringify({session:state.session,version:state.version,action,policy,item:itemId||'',choice,confirmed:action==='run' && !!$('#task input:checked')})})
+    if(!res.ok && action==='extract' && [413,422,503].includes(res.status)) {
+      const data=await res.json().catch(()=>({}))
+      $('#message').textContent=typeof data.detail==='string'?data.detail:res.status===503?'Could not save this plan. Check local disk access.':'Check the notice length, then retry.'
+      $('#message').hidden=false
+      return
+    }
     if(!res.ok) throw Error(res.status)
     state=await res.json()
     if(action==='restart'||action==='extract') {
@@ -226,10 +294,13 @@ async function send(action,choice='') {
     $('#status').textContent=''
   }
 }
+app.addEventListener('input',e=>{if(e.target.id==='policy') validatePolicy()})
 app.addEventListener('change',e=>{if(e.target.id==='pick') navigate(e.target.value)})
 app.addEventListener('click',e=>{
   const b=e.target.closest('button')
   if(!b||busy) return
+  if(b.dataset.source) chooseSource(b.dataset.source)
+  if(b.id==='copy') { $('#policy').value=state.policy.text; validatePolicy(); $('#policy').focus() }
   if(b.dataset.step) send(b.dataset.step)
   if(b.dataset.item) navigate(b.dataset.item)
   if(b.dataset.tab) navigate(null,b.dataset.tab)

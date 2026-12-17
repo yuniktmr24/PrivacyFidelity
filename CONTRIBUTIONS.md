@@ -27,3 +27,5 @@ On December 16, 2026, Yunik reported that refreshing returned him to the first u
 On December 16, 2026, Yunik proposed making the dashboard a page in PrivacyFidelity. Codex integrated the same exercise under `/samples/evaluation/`, added workspace navigation and tested the mounted and standalone versions in scripted local browser sessions.
 
 On December 16, 2026, Yunik requested a separate end-to-end Juniper Studio demo with a full policy and multiple commitments. Codex authored the fictional notice, browser workflows, synthetic receiver, review interface, report and regression tests using the existing rules engine and receipt assessment. This rehearsal has fixed examples. Independent label review and human evaluation remain open.
+
+On December 16, 2026, Yunik requested AI extraction and test selection with a fresh policy. Codex implemented the local structured planner and interface, authored the new fictional test policy and reference decisions, and ran the scripted exercise. The reference decisions are project-authored. Independent evaluation is pending.

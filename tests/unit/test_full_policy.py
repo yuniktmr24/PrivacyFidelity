@@ -13,7 +13,7 @@ ROOT = "/samples/evaluation/full-policy/"
 BASE = "http://127.0.0.1:8774"
 
 
-def test_exact_sources_and_bounded_coverage():
+def test_exact_sources_and_bounded_coverage(studio_predictions):
     review = demo.new_review()
     demo.extract(review)
     text = review["policy"]["text"]
@@ -26,7 +26,7 @@ def test_exact_sources_and_bounded_coverage():
         quote = text[span["start"] : span["end"]]
         assert quote == span["exact_text"]
         if item["feature"]:
-            assert demo.TESTS[quote][0] == item["feature"]
+            assert item["extraction"]["probe"] == item["feature"]
     review["policy"]["text"] = text.replace("email address", "phone number")
     with pytest.raises(ValueError):
         demo.extract(review)
@@ -53,7 +53,7 @@ def test_status_does_not_determine_receipt():
     )
 
 
-def test_mount_stale_actions_and_redaction(tmp_path, monkeypatch):
+def test_mount_stale_actions_and_redaction(tmp_path, monkeypatch, studio_predictions):
     monkeypatch.chdir(tmp_path)
 
     def observe(feature, setting, phase):
@@ -113,3 +113,107 @@ def test_mount_stale_actions_and_redaction(tmp_path, monkeypatch):
         assert client.get(ROOT + "report.json", params=params).status_code == 409
         assert path.read_bytes() == report
         assert client.get("/samples/evaluation/review.json").content == before
+
+
+def test_ai_drives_selection_without_sentence_or_count_lookup(studio_predictions):
+    rows, requests = studio_predictions
+    text = "📬 Delivery\nNo field besides e-mail goes into a digital receipt submission.\n\nWe retain ledgers for two years."
+    rows[:] = [dict(rows[1], source_id=2), dict(rows[-1], source_id=3)]
+    review = demo.new_review()
+    demo.extract(review, text)
+    assert review["policy"]["text"] == text
+    assert [x["feature"] for x in review["items"]] == ["receipt", ""]
+    item = review["items"][0]
+    assert item["source"]["start"] == text.index("No field")
+    assert item["source"]["exact_text"] == text.splitlines()[1]
+    assert (
+        json.loads(requests[0]["payload"])["fragments"][1]["text"] == item["source"]["exact_text"]
+    )
+    assert "Juniper" not in requests[0]["prompt"]
+    assert review["model_run"]["model"] == "fixture"
+    # Identical text with different AI output must never cause a dictionary fallback.
+    rows.clear()
+    review = demo.new_review()
+    demo.extract(review, text)
+    assert demo.project(review)["status"] == "no_candidates" and not review["items"]
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"probe": "upload"},
+        {"source_id": 100},
+        {"url": "http://example.invalid"},
+        {"source_id": 0},
+        {"reason": ""},
+        {"source_id": True},
+    ],
+)
+def test_invalid_model_plan_fails_closed(studio_predictions, changes):
+    rows, _ = studio_predictions
+    rows[1].update(changes)
+    review = demo.new_review()
+    with pytest.raises(demo.ModelError):
+        demo.extract(review)
+    assert not review["items"] and "model_run" not in review
+
+
+@pytest.mark.parametrize(
+    "change,quote",
+    [
+        ({"fit": "conflict"}, "Privacy."),
+        ({"modality": "permit"}, "Privacy."),
+        ({"fit": "uncertain"}, "Privacy."),
+        ({}, "We generally need only email except when a phone number is required."),
+        ({}, "We may use only email for receipts."),
+    ],
+)
+def test_no_automatic_approval(studio_predictions, change, quote):
+    rows, _ = studio_predictions
+    rows[:] = [{**rows[1], "source_id": 1, **change}]
+    review = demo.new_review()
+    demo.extract(review, quote)
+    assert review["items"][0]["stage"] == "outside"
+    assert review["items"][0]["extraction"]["probe"] == "receipt"
+
+
+def test_overlapping_probes_cannot_mutate_the_same_setting(studio_predictions):
+    rows, _ = studio_predictions
+    rows[:] = [dict(rows[1], source_id=1), dict(rows[1], source_id=2)]
+    review = demo.new_review()
+    demo.extract(review, "First statement. Second statement.")
+    assert all(i["stage"] == "outside" for i in review["items"])
+
+
+def test_pasted_notice_api_limits_and_model_outage(tmp_path, monkeypatch, studio_predictions):
+    monkeypatch.chdir(tmp_path)
+    rows, requests = studio_predictions
+    rows.clear()
+    with TestClient(create_app(), base_url=BASE, headers={"origin": BASE}) as client:
+        s = client.get(ROOT + "state").json()
+
+        def post(policy, action="extract"):
+            return client.post(
+                ROOT + "step",
+                json=dict(session=s["session"], version=s["version"], action=action, policy=policy),
+            )
+
+        assert post("   ").status_code == 422
+        assert post("é" * 6001).status_code == 422
+        assert post("x" * 33000).status_code == 413
+        assert post("private", "restart").status_code == 422
+        assert not requests
+        with monkeypatch.context() as m:
+
+            def offline(*args, **kwargs):
+                raise demo.ModelError("No local model.")
+
+            m.setattr("privacyfidelity.evaluation.ai_plan.infer_local", offline)
+            res = post("Policy text")
+            assert res.status_code == 422 and res.json()["detail"] == "No local model."
+            assert client.get(ROOT + "state").json() == s
+            assert not (tmp_path / "artifacts/full-policy").exists()
+        res = post("a" * 2400)
+        assert res.status_code == 200 and res.json()["status"] == "no_candidates"
+        s = res.json()
+        assert post("different").status_code == 409

@@ -36,7 +36,7 @@ For a participant session, use the [standalone reviewer setup](docs/STUDIO_COORD
 
 ## Full policy review
 
-Choose **Full policy review** in the workspace header for a separate [Juniper Studio walkthrough](docs/JUNIPER_FULL_POLICY.md). Start at [the full notice](http://127.0.0.1:8766/samples/evaluation/full-policy/) on the default workspace port. The demo extracts quoted candidates with the local rules engine. Test four commitments, inspect evidence, change the fictional workshop settings, verify in fresh Chromium and export the assessment. Record the remaining items for follow-up. Only this bundled notice and its defined workflows are supported. The six-case exercise and its saved results stay separate.
+Choose **Full policy review** in the workspace header for a separate [Juniper Studio walkthrough](docs/JUNIPER_FULL_POLICY.md). Start at [the full notice](http://127.0.0.1:8766/samples/evaluation/full-policy/) on the default workspace port. Use the sample notice or paste fictional text. Local Qwen3 8B through Ollama extracts commitments and proposes relevant tests from four defined browser workflows. Review each proposal before running it on the local simulation. Inspect the evidence, change workshop settings, verify in fresh Chromium and export the assessment. The full notice stays in the local report. Keep private data out of this exercise. The six-case exercise and its saved results stay separate.
 
 ## Review interpretations before testing
 

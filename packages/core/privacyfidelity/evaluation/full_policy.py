@@ -12,7 +12,9 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from ..collection_demo import STATEMENT
-from ..policy_rules import analyze_policy, snapshot_from_text
+from ..policy_model import MAX_INPUT, ModelError
+from ..policy_rules import snapshot_from_text
+from .ai_plan import MAX_CANDIDATES, plan
 from .session import encode, save
 from .workshop import DEFAULTS, OPTIONS, Row, now, observe
 
@@ -68,37 +70,6 @@ SECTIONS = [
     ),
 ]
 NOTICE = "\n\n".join(f"{i}. {title}\n{body}" for i, (title, body) in enumerate(SECTIONS, 1))
-TESTS = {
-    STATEMENT: (
-        "receipt",
-        "Receipt fields",
-        "Request a receipt for a fictional guest. Compare the POST body with the fields and checksum confirmed by the receiver.",
-        "Receipt request fields",
-    ),
-    NEWS: (
-        "newsletter",
-        "Newsletter opt-in",
-        "Save a booking twice in fresh browsers, first with the news box unchecked and then checked. Look for a newsletter POST.",
-        "Enrollment trigger",
-    ),
-    ADS: (
-        "advertising",
-        "Advertising consent",
-        "Compare the juniper_ads cookie in three fresh browser contexts with no choice, decline and accept.",
-        "When to write juniper_ads",
-    ),
-    WITHDRAW: (
-        "withdrawal",
-        "Consent withdrawal",
-        "Accept optional cookies, withdraw permission and reload in the same browser. Follow juniper_analytics through all three steps.",
-        "When permission is withdrawn",
-    ),
-}
-FOLLOW_UP = {
-    "Workshop reservations": "Obtain an authorized reservation trace and a field inventory. The receipt test covers a different request.",
-    "Service providers": "Review recipient records, contracts and the legal request exception. A browser trace cannot establish all onward transfers.",
-    "Records and retention": "Inspect dated deletion records and dispute exceptions across the retention period. A short visit cannot establish storage duration.",
-}
 LIMIT = (
     "Fictional Juniper Studio only. Findings cover the sampled requests and cookie snapshots. "
     "No assessment of legal compliance, continuous behavior, actual delivery or downstream handling."
@@ -115,12 +86,13 @@ class Step(BaseModel):
     item: str = Field(default="", max_length=64)
     choice: str = Field(default="", max_length=32)
     confirmed: bool = False
+    policy: str | None = Field(default=None, max_length=MAX_INPUT)
 
 
 def new_review() -> Row:
     doc = snapshot_from_text(NOTICE)
     return {
-        "schema": "juniper-full-policy-v1",
+        "schema": "juniper-full-policy-v2",
         "session": uuid4().hex,
         "version": 0,
         "created": now(),
@@ -136,49 +108,36 @@ def new_review() -> Row:
     }
 
 
-def extract(review: Row) -> None:
-    analysis = analyze_policy(snapshot_from_text(review["policy"]["text"]))
-    text = analysis.document.normalized_text
-    if review["policy"]["sha256"] != analysis.document.sha256:
+def extract(review: Row, policy: str | None = None) -> None:
+    saved = review["policy"]
+    if snapshot_from_text(saved["text"]).sha256 != saved["sha256"]:
         raise ValueError("Notice changed")
-    items: list[Row] = []
-    for c in analysis.commitments:
-        quote = c.source_span.exact_text
-        section = text[: c.source_span.start].count("\n\n")
-        title = SECTIONS[section][0]
-        feature, label, plan, setting = TESTS.get(
-            quote,
-            (
-                "",
-                title,
-                FOLLOW_UP.get(title, "Review the source and obtain additional evidence."),
-                "",
-            ),
-        )
-        item = {
-            "id": c.id,
-            "section": section + 1,
-            "label": label,
-            "feature": feature,
-            "plan": plan,
-            "source": c.source_span.model_dump(),
-            "extraction": c.model_dump(mode="json", exclude={"source_span"}),
-            "setting_label": setting,
-            "stage": "ready" if feature else "outside",
-            "runs": [],
-            "changes": [],
-            "decision": None,
-            "verification": None,
+    if policy is not None and (not policy.strip() or len(policy.encode("utf-8")) > MAX_INPUT):
+        raise ModelError("Enter a notice of 1 to 12,000 UTF-8 bytes.")
+    doc = snapshot_from_text(saved["text"] if policy is None else policy)
+    items, run = plan(doc)
+    notes = [
+        "Local AI can omit or misinterpret promises, conditions and exceptions. Check the full notice.",
+        "Source spans use zero-based Unicode offsets in normalized text, end exclusive.",
+        "Only reviewer-approved probes run against the local Juniper simulation.",
+    ]
+    if not items:
+        notes.append("No candidates returned. This does not establish an absence of commitments.")
+    if len(items) == MAX_CANDIDATES:
+        notes.append("The 24-candidate limit was reached. Check for omitted commitments.")
+    if policy is not None:
+        review["policy"] = {
+            "title": "Pasted policy",
+            "effective": None,
+            "text": doc.normalized_text,
+            "sha256": doc.sha256,
         }
-        items.append(item)
-    features = [i["feature"] for i in items if i["feature"]]
-    if sorted(features) != sorted(DEFAULTS):
-        raise ValueError("Expected quotes missing or duplicated")
     review.update(
         items=items,
         extracted=now(),
-        extractor=analysis.provenance,
-        limitations=analysis.limitations,
+        extractor="ollama-test-planner",
+        model_run=run.model_dump(mode="json"),
+        limitations=notes,
     )
 
 
@@ -284,6 +243,8 @@ def project(review: Row, *, viewer: bool = False) -> Row:
         if items and not result["summary"]["pending"]
         else "in_progress"
         if items
+        else "no_candidates"
+        if "extracted" in review
         else "not_started"
     )
     return result
@@ -337,11 +298,13 @@ def create_review() -> FastAPI:
         try:
             if (step.session, step.version) != (review["session"], review["version"]):
                 raise HTTPException(409)
+            if step.policy is not None and step.action != "extract":
+                raise HTTPException(422)
             draft = deepcopy(review)
             if step.action == "restart" and step.choice == "restart":
                 draft = new_review()
-            elif step.action == "extract" and not draft["items"]:
-                extract(draft)
+            elif step.action == "extract" and "extracted" not in draft:
+                extract(draft, step.policy)
             else:
                 item = next((i for i in draft["items"] if i["id"] == step.item), None)
                 if not item:
@@ -356,6 +319,8 @@ def create_review() -> FastAPI:
             save(folder / "report.json", project(draft))
             review = draft
             return JSONResponse(project(review, viewer=True))
+        except ModelError as error:
+            raise HTTPException(422, detail=str(error)) from None
         except ValueError:
             raise HTTPException(409) from None
         except OSError:

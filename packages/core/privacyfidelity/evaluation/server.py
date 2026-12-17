@@ -58,10 +58,12 @@ def create_app(session: Session | None, port: int | None = None, *, prefix: str 
             ):
                 return Response(status_code=403)
             length = headers.get("content-length", "")
+            # Only the mounted policy planner accepts a notice in its JSON request.
+            limit = 32768 if prefix and request.url.path == prefix + "/full-policy/step" else 1024
             if (
                 not length.isdecimal()
-                or len(length) > 4
-                or int(length) > 1024
+                or len(length) > len(str(limit))
+                or int(length) > limit
                 or "transfer-encoding" in headers
             ):
                 return Response(status_code=413)

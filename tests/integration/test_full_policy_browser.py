@@ -35,7 +35,7 @@ def workspace():
 
 
 @pytest.mark.browser
-def test_full_policy_workflows(tmp_path, monkeypatch):
+def test_full_policy_workflows(tmp_path, monkeypatch, studio_predictions):
     monkeypatch.chdir(tmp_path)
     with workspace() as origin, sync_playwright() as pw:
         browser = pw.chromium.launch()
@@ -131,4 +131,33 @@ def test_full_policy_workflows(tmp_path, monkeypatch):
         page.locator("#reset").click()
         page.locator("[data-step=extract]").wait_for()
         assert data == (folder / "report.json").read_bytes() and not errors
+        rows, _ = studio_predictions
+        rows[:] = [
+            dict(
+                rows[0],
+                source_id=1,
+                label="<img src=x>",
+                reason="<img src=x>",
+                probe="receipt",
+                fit="uncertain",
+            )
+        ]
+        page.locator('[data-source="custom"]').click()
+        assert page.locator("[data-step=extract]").is_disabled()
+        page.locator("#policy").fill("🔒 <img src=x> We store records for three months.")
+        act("extract")
+        page.locator('[data-step="refer"]').wait_for()
+        assert "🔒 <img src=x>" in page.locator("blockquote").inner_text()
+        assert "Test withheld" in page.locator(".reasoning").inner_text()
+        assert not page.locator("img, form[data-action=run]").count()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        act("refer")
+        page.locator("[data-next]").click()
+        page.locator("[data-open]").click()
+        page.locator("#reset").click()
+        page.locator("[data-step=extract]").wait_for()
+        rows.clear()
+        act("extract")
+        page.get_by_text("No commitments identified", exact=True).wait_for()
+        assert not errors
         browser.close()

@@ -29,3 +29,7 @@ On December 16, 2026, Yunik proposed making the dashboard a page in PrivacyFidel
 On December 16, 2026, Yunik requested a separate end-to-end Juniper Studio demo with a full policy and multiple commitments. Codex authored the fictional notice, browser workflows, synthetic receiver, review interface, report and regression tests using the existing rules engine and receipt assessment. This rehearsal has fixed examples. Independent label review and human evaluation remain open.
 
 On December 16, 2026, Yunik requested AI extraction and test selection with a fresh policy. Codex implemented the local structured planner and interface, authored the new fictional test policy and reference decisions, and ran the scripted exercise. The reference decisions are project-authored. Independent evaluation is pending.
+
+## Experimental browser agent
+
+On December 16, 2026, Yunik Tamrakar proposed a separate browser mode that discovers its own path through unfamiliar applications without per-app workflows. Codex implemented the local agent, interface, evidence collection, tests and documentation and authored the fictional HTML applications and policies. Live trials used local Qwen3 8B and Chromium. The illustrated apps were authored within the project. They do not establish independent effectiveness or production readiness. The public release remains separate.

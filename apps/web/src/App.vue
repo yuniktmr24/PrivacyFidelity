@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import BrowserAgent from './BrowserAgent.vue'
 import CandidateReview from './CandidateReview.vue'
 import TestPlanning from './TestPlanning.vue'
 import type { Analysis, Candidate, Job, Modality, Observability, Providers } from './contracts'
 
+const agentMode = new URLSearchParams(location.search).get('mode') === 'agent'
+if (agentMode) document.title = 'Browser agent · PrivacyFidelity'
 const provider = ref<'rules' | 'ollama' | 'openai'>('rules')
 const openaiModel = ref('gpt-5.4-mini')
 const allowExternal = ref(false)
@@ -151,15 +154,20 @@ onBeforeUnmount(() => { window.removeEventListener('beforeunload', warnUnsaved);
     <header class="topbar workspace-bar">
       <a class="brand" href="/" aria-label="PrivacyFidelity home"><span class="brand-mark" aria-hidden="true">pf<span>·</span></span><span>PrivacyFidelity</span></a>
       <nav class="workspace-nav" aria-label="Workspace">
-        <span aria-current="page">Policy analysis</span>
+        <a v-if="agentMode" href="/">Policy analysis</a>
+        <span v-else aria-current="page">Policy analysis</span>
         <a :href="sampleUrl" :target="keepPolicyOpen ? '_blank' : undefined" rel="noopener"
            :title="keepPolicyOpen ? 'Opens in a new tab to keep your policy work open' : undefined">Sample evaluation<span v-if="keepPolicyOpen" aria-label="opens in new tab"> ↗</span></a>
         <a :href="sampleUrl + 'full-policy/'" :target="keepPolicyOpen ? '_blank' : undefined" rel="noopener"
            :title="keepPolicyOpen ? 'Opens in a new tab to keep your policy work open' : undefined">Full policy review<span v-if="keepPolicyOpen" aria-label="opens in new tab"> ↗</span></a>
+        <span v-if="agentMode" aria-current="page">Browser agent</span>
+        <a v-else href="/?mode=agent" :target="keepPolicyOpen ? '_blank' : undefined" rel="noopener"
+           :title="keepPolicyOpen ? 'Opens in a new tab to keep your policy work open' : undefined">Browser agent<span v-if="keepPolicyOpen" aria-label="opens in new tab"> ↗</span></a>
       </nav>
       <div class="environment"><span class="status-dot"></span> LOCAL WORKSPACE <span class="version">v0.6</span></div>
     </header>
-    <main>
+    <BrowserAgent v-if="agentMode" :ready="providers?.ollama.available" :refreshing="checkingProviders" @refresh="refreshProviders" />
+    <main v-else>
       <section class="intro">
         <p class="eyebrow">POLICY INTELLIGENCE / FIRST LOOK</p>
         <h1>Start with what<br/>your policy promises<span class="mint">.</span></h1>

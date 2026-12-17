@@ -23,6 +23,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.staticfiles import StaticFiles
 
+from .agent_api import Runs
 from .collection_demo import CollectionResult
 from .collection_demo import execute as execute_collection
 from .collection_demo import preview as preview_collection
@@ -76,6 +77,7 @@ class Store:
         self.lock = threading.RLock()
         self.slots = threading.BoundedSemaphore(4)
         self.demo_slot = threading.BoundedSemaphore(1)
+        self.agent_runs = Runs()
         self.pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="policy-scan")
 
     def purge(self) -> None:
@@ -84,6 +86,8 @@ class Store:
                        if time.monotonic() - value.created > SESSION_TTL}
             for sid in expired:
                 del self.sessions[sid]
+            if expired:
+                self.agent_runs.purge(set(self.sessions))
             for jid, job in self.jobs.items():
                 if job.owner in expired:
                     shutil.rmtree(self.video_root / jid, ignore_errors=True)
@@ -167,12 +171,14 @@ def export_html(report: PolicyAnalysis) -> str:
 <h2>Source snapshot</h2><pre>{esc(report.document.normalized_text)}</pre></html>"""
 
 
-def create_app(*, testing: bool = False, evaluation_session: EvaluationSession | None = None) -> FastAPI:
+def create_app(*, testing: bool = False, evaluation_session: EvaluationSession | None = None,
+               session_cookie: str = "pf_session") -> FastAPI:
     store = Store()
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         yield
+        store.agent_runs.purge(set())
         store.pool.shutdown(wait=True, cancel_futures=True)
         store.jobs.clear()
         store.sessions.clear()
@@ -205,7 +211,7 @@ def create_app(*, testing: bool = False, evaluation_session: EvaluationSession |
 
     def identity(request: Request, *, mutation: bool = False) -> str:
         store.purge()
-        sid = request.cookies.get("pf_session", "")
+        sid = request.cookies.get(session_cookie, "")
         with store.lock:
             session = store.sessions.get(sid)
             if session is None:
@@ -233,7 +239,7 @@ def create_app(*, testing: bool = False, evaluation_session: EvaluationSession |
     @app.get("/v1/session")
     def session(request: Request, response: Response) -> dict[str, str]:
         store.purge()
-        sid = request.cookies.get("pf_session", "")
+        sid = request.cookies.get(session_cookie, "")
         with store.lock:
             if sid not in store.sessions:
                 if len(store.sessions) >= 32:
@@ -241,7 +247,7 @@ def create_app(*, testing: bool = False, evaluation_session: EvaluationSession |
                 sid = secrets.token_urlsafe(32)
                 store.sessions[sid] = Session(csrf=secrets.token_urlsafe(32))
             token = store.sessions[sid].csrf
-        response.set_cookie("pf_session", sid, httponly=True, samesite="strict", max_age=SESSION_TTL)
+        response.set_cookie(session_cookie, sid, httponly=True, samesite="strict", max_age=SESSION_TTL)
         return {"csrf_token": token, "provider": "rules-baseline-v1"}
 
     @app.post("/v1/policy-scans", status_code=202)
@@ -529,6 +535,8 @@ def create_app(*, testing: bool = False, evaluation_session: EvaluationSession |
         identity(request, mutation=True)
         raise HTTPException(403, "Public behavioral scanning is not enabled in this local policy interface.")
 
+    store.agent_runs.attach(app, identity, store.pool)
+
     sample_path = "/samples/evaluation"
     app.mount(sample_path, create_evaluation(evaluation_session, prefix=sample_path), name="evaluation")
 
@@ -548,5 +556,7 @@ def create_app(*, testing: bool = False, evaluation_session: EvaluationSession |
 def serve(port: int = 8766) -> None:
     import uvicorn
 
-    uvicorn.run(create_app(), host="127.0.0.1", port=port, access_log=False, proxy_headers=False,
+    # Cookies are shared between ports. Leave the original workspace session intact.
+    cookie = "pf_session" if port == 8766 else f"pf_session_{port}"
+    uvicorn.run(create_app(session_cookie=cookie), host="127.0.0.1", port=port, access_log=False, proxy_headers=False,
                 log_level="warning")

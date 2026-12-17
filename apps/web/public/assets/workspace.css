@@ -56,7 +56,7 @@
 @media (max-width: 1000px) {
   .sample-header .workspace-bar { padding: 0 30px; }
 }
-@media (max-width: 1040px) {
+@media (max-width: 1220px) {
   header.topbar.workspace-bar, .sample-header .workspace-bar {
     flex-wrap: wrap;
     height: auto;
@@ -75,7 +75,12 @@
   .workspace-bar .workspace-nav { gap: 16px; }
   .workspace-nav > * { font-size: 13px; }
 }
-@media (max-width: 450px) {
+@media (max-width: 590px) {
   .workspace-bar .workspace-nav { gap: 10px; height: auto; min-height: 54px; justify-content: space-between; }
   .workspace-bar .workspace-nav > * { flex: 1; font-size: 12px; text-align: center; justify-content: center; line-height: 1.25; }
+}
+
+@media (max-width: 395px) {
+  .workspace-bar .workspace-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+  .workspace-bar .workspace-nav > * { min-height: 39px; }
 }

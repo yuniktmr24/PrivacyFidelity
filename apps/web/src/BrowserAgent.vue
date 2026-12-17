@@ -1,0 +1,252 @@
+<script setup lang="ts">
+import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
+import harbor from './harbor.html?raw'
+
+defineProps<{ready?:boolean; refreshing:boolean}>()
+defineEmits<{refresh:[]}>()
+type Action = {label:string; op:string; kind:string; name?:string}
+type Step = {heading:string; step:number; phase:string; action:Action; available:Action[]; choice:number;
+  offered:number[]; matches:{input_step:number; storage:string; key_id:string}[]}
+type Report = {phase:string; steps:Step[]; limit:number; started:string; statement:string;
+  app_sha256:string; policy_sha256:string; elapsed_seconds?:number; goal?:{field:string; storage:string};
+  outcome:string; reason?:string; inference:unknown[]; chromium?:string}
+type Job = {id:string; status:string; report:Report}
+const defaultPolicy = 'We never save your contact email in localStorage.'
+const sample=ref(true), statement=ref(defaultPolicy), source=ref(''), consent=ref(false)
+const id=ref(''), csrf=ref(''), busy=ref(false), stopping=ref(false), error=ref(''), pending=ref(false)
+const job=ref<Job|null>(null)
+const report=computed(()=>job.value?.report)
+const discovery=computed(()=>report.value?.steps.filter(s=>s.phase==='Discovery')??[])
+const replay=computed(()=>report.value?.steps.filter(s=>s.phase==='Replay')??[])
+const complete=computed(()=>job.value?.status==='finished')
+const candidate=computed(()=>complete.value && report.value?.outcome==='candidate')
+const active=computed(()=>busy.value || pending.value)
+const storageKey='pf-browser-run'
+const runSample=ref(true)
+let restore=false
+const label:Record<string,string>={click:'Click',test:'Enter test value',filler:'Enter filler',enter:'Press Enter',select:'Select'}
+const marker=computed(()=>discovery.value.flatMap(s=>s.matches).find(m=>report.value?.goal?.storage==='both'||m.storage===report.value?.goal?.storage))
+const selected=ref(-1)
+const inspected=computed(()=>selected.value<0?discovery.value.at(-1):discovery.value[selected.value])
+let timer=0, disposed=false
+
+function choose(useSample:boolean){
+  if(sample.value===useSample) return
+  sample.value=useSample; consent.value=false; source.value=''
+  statement.value=useSample?defaultPolicy:''; error.value=''
+}
+async function load(event:Event){
+  const file=(event.target as HTMLInputElement).files?.[0]
+  consent.value=false; source.value=''; error.value=''
+  if(!file) return
+  if(file.size>100000||!file.name.match(/\.html?$/i)){
+    error.value='Choose a self-contained .html file up to 100 KB.'; return
+  }
+  pending.value=true
+  try{source.value=await file.text()}
+  catch{error.value='Unable to read the selected file.'}
+  finally{pending.value=false}
+}
+async function request<T>(url:string,body?:object):Promise<T>{
+  const response=await fetch(url,body===undefined?{}:{method:'POST',headers:{
+    'Content-Type':'application/json','X-PF-CSRF':csrf.value},body:JSON.stringify(body)})
+  if(!response.ok){
+    const details=await response.json().catch(()=>({}))
+    throw new Error(typeof details.detail==='string'?details.detail:'Local request failed. Please retry.')
+  }
+  return response.json()
+}
+function explain(e:unknown){error.value=e instanceof Error?e.message:'Could not connect to the local agent.'}
+async function poll(){
+  try{
+    const current=await request<Job>('/v1/browser-agent/'+id.value)
+    if(disposed) return
+    if(restore && current.report.statement){
+      statement.value=current.report.statement
+      restore=false
+    }
+    job.value=current
+    if(current.status==='running'){timer=window.setTimeout(poll,550)}
+    else {busy.value=false;stopping.value=false}
+  }catch(e){explain(e);busy.value=false}
+}
+async function start(){
+  if(active.value) return
+  error.value=''; pending.value=true; selected.value=-1; stopping.value=false
+  try{
+    csrf.value=(await request<{csrf_token:string}>('/v1/session')).csrf_token
+    const response=await request<{id:string}>('/v1/browser-agent',{
+      html:sample.value?harbor:source.value,policy:statement.value,authorized:'owned-synthetic'})
+    id.value=response.id; runSample.value=sample.value
+    sessionStorage.setItem(storageKey,id.value)
+    sessionStorage.setItem(storageKey+'-source',sample.value?'sample':'file')
+    job.value=null;busy.value=true
+    await poll()
+  }catch(e){explain(e)}finally{pending.value=false}
+}
+async function stop(){
+  try{stopping.value=true;await request('/v1/browser-agent/'+id.value+'/stop',{})}
+  catch(e){explain(e);stopping.value=false}
+}
+function save(){
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(job.value,null,2)],{type:'application/json'}))
+  a.download='privacyfidelity-agent-'+id.value.slice(0,8)+'.json';a.click()
+  window.setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+onMounted(async()=>{
+  const stored=sessionStorage.getItem(storageKey)
+  if(!stored||!/^[a-f0-9]{32}$/.test(stored))return
+  runSample.value=sessionStorage.getItem(storageKey+'-source')!=='file'
+  choose(runSample.value);restore=true
+  id.value=stored;busy.value=true
+  try{
+    csrf.value=(await request<{csrf_token:string}>('/v1/session')).csrf_token
+    await poll()
+  }catch(e){busy.value=false;explain(e)}
+})
+onBeforeUnmount(()=>{disposed=true;window.clearTimeout(timer)})
+</script>
+
+<template>
+<main class="agent">
+  <div class="headline">
+    <div><p class="eyebrow">EXPERIMENTAL MODE</p>
+    <h1>Browser agent<span class="mint">.</span></h1>
+    <p>Give the agent a privacy promise. Watch it find a path through an offline app and check browser storage.</p></div>
+    <div class="model"><span :class="{'status-dot':true,off:!ready}"></span>
+      {{refreshing?'Checking model…':ready?'Qwen3 8B · Local':'Local model unavailable'}}
+      <button v-if="!ready&&!refreshing" class="text-button" @click="$emit('refresh')">Check again</button></div>
+  </div>
+  <div class="layout">
+    <form class="panel setup" @submit.prevent="start">
+      <div class="section-top"><span class="step">01</span><h2>Test setup</h2></div>
+      <fieldset :disabled="active">
+        <legend>Application</legend>
+        <div class="tabs">
+          <button type="button" :class="{active:sample}" :aria-pressed="sample" @click="choose(true)">Sample app</button>
+          <button type="button" :class="{active:!sample}" :aria-pressed="!sample" @click="choose(false)">Local HTML</button>
+        </div>
+        <div v-if="sample" class="app">
+          <svg width="42" height="42" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="10" fill="#23454a"/>
+          <g fill="none" stroke="#97e4d4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10 26h24l-5 6H15z M14 26V16h16v10M18 16v-5h8v5M18 21h2m4 0h2M10 35h24"/></g></svg>
+          <div><b>Harbor</b><p>Fictional lost property service</p></div>
+        </div>
+        <div v-else>
+          <label for="html">Choose an app you own or may test</label>
+          <input id="html" type="file" accept=".html,.htm" @change="load"/>
+          <p class="help">One trusted, self-contained HTML file up to 100 KB with inline scripts. Chromium runs it locally with external requests blocked. Reselect the file after a refresh.</p>
+        </div>
+        <label class="statement" for="promise">Privacy promise</label>
+        <textarea id="promise" v-model="statement" maxlength="1000" rows="3" required placeholder="We never store your search term in localStorage."></textarea>
+        <p class="help">Use a single unconditional promise about a field in <code>localStorage</code> or <code>sessionStorage</code>.</p>
+        <label v-if="!sample" class="checkbox"><input type="checkbox" v-model="consent" required>
+          This app is authorized for offline testing and contains synthetic data only.</label>
+      </fieldset>
+      <div v-if="error" class="error-box" role="alert">{{error}}</div>
+      <p v-if="!ready&&!refreshing" class="help">Start Ollama with qwen3:8b installed, then check again.</p>
+      <button v-if="busy" type="button" class="secondary wide" :disabled="stopping" @click="stop">{{stopping?'Stopping after current operation…':'Stop exploration'}}</button>
+      <button v-else type="submit" class="primary wide" :disabled="!ready||active||!statement.trim()||(!sample&&(!consent||!source.trim()))">
+        {{pending?'Preparing…':complete?'Start new run':'Start exploration'}} <span aria-hidden="true">→</span></button>
+      <p class="privacy-note">Up to 12 decisions, then a fresh replay for a match in the named store. Only the latest run is shown. Export before starting another.</p>
+    </form>
+    <section class="panel activity">
+      <div class="section-top"><span class="step">02</span><h2>Activity</h2>
+        <button v-if="complete" type="button" class="secondary" @click="save">Export JSON</button>
+        <span v-else class="small-label">{{busy?'LIVE':ready?'READY':'IDLE'}}</span>
+      </div>
+      <div v-if="!report" class="placeholder">
+        <svg width="216" height="106" viewBox="0 0 216 106" fill="none" aria-hidden="true">
+          <g stroke="#46737b" stroke-width="1.6"><rect x="24" y="6" width="133" height="86" rx="9" fill="#142f37"/><path d="M24 26H157M42 43H81M42 55H103M42 67H68"/>
+          <rect x="101" y="42" width="91" height="54" rx="7" fill="#0e2029"/></g>
+          <g fill="#86d8c6"><circle cx="36" cy="16" r="2"/><circle cx="44" cy="16" r="2"/><circle cx="52" cy="16" r="2"/></g>
+          <path d="M115 80L132 66L147 73L173 56" stroke="#8ce6ce" stroke-width="2" stroke-linejoin="round"/>
+          <circle cx="173" cy="56" r="5" fill="#8ce6ce"/><circle cx="115" cy="80" r="3" fill="#8ce6ce"/>
+        </svg>
+        <h3>{{busy?'Opening the experiment':'No actions yet'}}</h3>
+        <p>The agent chooses from visible controls. Each step will appear here with the storage evidence it produced.</p>
+      </div>
+      <template v-else>
+        <p v-if="report.app_sha256" class="help">{{runSample?'Harbor':'Local HTML'}} · App {{report.app_sha256.slice(0,12)}}</p>
+        <blockquote v-if="report.statement">{{report.statement}}</blockquote>
+        <div v-if="busy" class="progress-box" role="status"><span class="spinner"></span>{{stopping?'Waiting for the current operation to finish':report.phase}}</div>
+        <div v-if="complete" class="result" :class="{candidate}" role="status">
+          <strong>{{candidate?'Potential discrepancy reproduced':report.outcome==='stopped'?'Stopped':'Inconclusive'}}</strong>
+          <p v-if="candidate&&marker">The marker entered in “{{discovery[marker.input_step-1]?.action.label}}” appeared in <code>{{marker.storage}}</code> after step {{discovery.length}} and again on replay. Check the field and policy interpretation.</p>
+          <p v-else>{{report.reason}}</p>
+        </div>
+        <div class="counts" v-if="report.started">
+          <span><b>{{discovery.length}}</b> Discovery steps</span><span><b>{{replay.length}}</b> Replay steps</span>
+          <span v-if="report.elapsed_seconds!=null"><b>{{report.elapsed_seconds.toFixed(1)}}s</b> Elapsed</span>
+        </div>
+        <div v-if="discovery.length" class="steps">
+          <button type="button" v-for="(step,i) in discovery" :key="i" @click="selected=i" :aria-pressed="inspected===step">
+            <span class="number">{{i+1}}</span><span><strong>{{label[step.action.op]}} · {{step.action.label}}</strong><small>{{step.heading||'App screen'}}</small></span>
+            <small class="hit" v-if="step.matches.length">{{step.matches[0].storage}}</small>
+          </button>
+        </div>
+        <div v-if="inspected" class="inspect">
+          <b>Step {{inspected.step}} · {{inspected.offered.length}} available actions</b>
+          <p>{{inspected.matches.length?'Marker observed in '+inspected.matches.map(x=>x.storage).join(', ')+'.':'No literal test marker in this storage snapshot.'}}
+          {{replay[inspected.step-1]?' Replayed in a fresh browser context.':''}}</p>
+          <details><summary>Actions the model could choose</summary>
+            <ul><li v-for="n in inspected.offered" :key="n" :class="{mint:n===inspected.choice}">{{label[inspected.available[n-1].op]}} · {{inspected.available[n-1].label}} {{inspected.available[n-1].name}} {{n===inspected.choice?'✓':''}}</li></ul>
+          </details>
+        </div>
+        <details v-if="report.app_sha256" class="provenance"><summary>Run details</summary>
+          <p>App SHA-256 · {{report.app_sha256}}</p><p>Policy SHA-256 · {{report.policy_sha256}}</p>
+          <p>Model calls · {{report.inference.length}} <span v-if="report.chromium"> / Chromium {{report.chromium}}</span></p>
+        </details>
+      </template>
+      <p class="privacy-note">Exports include the statement, headings and control labels. Snapshot evidence covers this browser path. Transient or transformed values can be missed. An absent marker cannot establish compliance.</p>
+    </section>
+  </div>
+  <footer><span>PrivacyFidelity <span class="mint">/</span> Browser agent</span><span>Local testing · Synthetic data only</span></footer>
+</main>
+</template>
+
+<style scoped>
+.agent{padding-top:40px}
+.headline,.model,.app,.counts,.steps button{display:flex;align-items:center;gap:13px}
+.headline{justify-content:space-between;align-items:flex-end;margin-bottom:31px;flex-wrap:wrap}
+.headline h1{font-size:clamp(38px,4vw,56px);letter-spacing:-2px;font-weight:580;margin:9px 0 10px;line-height:1.15}
+.headline p{max-width:660px}
+.model{font-size:13px;color:#b9d2ce;gap:9px;flex-wrap:wrap}
+.off{background:#d3a17a}
+.layout{display:grid;grid-template-columns:minmax(340px, .85fr) minmax(0,1.25fr);gap:24px;align-items:start}
+.panel{min-width:0;overflow-wrap:anywhere}
+.section-top{margin-bottom:22px;min-height:39px}
+.section-top button{margin-left:auto;padding:8px 13px}
+fieldset{padding:0;margin:0;border:0;min-width:0}
+legend{font-size:14px;margin-bottom:9px;padding:0}
+.tabs{margin-bottom:17px}
+.app p{font-size:13px}
+.statement{margin:24px 0 8px}
+textarea{min-height:108px;font-size:15px}
+input[type=file]{width:100%;font-size:13px;color:#c0dfdf}
+input::file-selector-button{background:#1d3c45;color:#b6e8de;border:1px solid #456871;border-radius:6px;padding:10px;cursor:pointer}
+.checkbox input{flex-shrink:0}
+.wide{width:100%;margin-top:24px}
+.placeholder{display:flex;align-items:center;justify-content:center;flex-direction:column;min-height:344px;padding:24px;text-align:center;background:#0c1d25;border:1px dashed #36545a;border-radius:10px}
+.placeholder h3{margin:20px 0 6px}
+.placeholder p{max-width:335px;font-size:14px;line-height:1.6}
+blockquote{font-size:15px;border-left:2px solid #6caca4;margin:12px 0 16px;padding:2px 0 2px 13px}
+.result,.inspect{border-radius:8px;background:#192f39;padding:14px 17px}
+.candidate{background:#322a22;color:#f5cf98;border:1px solid #745a39}
+.result p,.inspect p,.provenance p{font-size:13px;margin-top:5px}
+.candidate p{color:#e4d3c1}
+.counts{margin:19px 0;font-size:12px;flex-wrap:wrap;color:#9bb6bb;gap:8px 24px}
+.counts b{color:#e0edec;font-size:16px;margin-right:4px}
+.steps button{width:100%;text-align:left;background:none;color:#deebed;font-size:14px;padding:11px;border-top:1px solid #263f49}
+.steps button:hover,.steps button[aria-pressed=true]{background:#1a373d;border-radius:6px}
+.steps small{display:block;color:#98b6b7;font-size:12px;margin-top:2px}
+.steps .hit{color:#ebc48c;margin-left:auto}
+.number{min-width:24px;text-align:center;color:#90dcca;font-size:12px}
+.inspect{font-size:13px;margin-top:12px;background:#0b1c24}
+details{font-size:13px;margin-top:12px}
+summary{cursor:pointer;color:#91e4ce}
+ul{padding-left:17px;color:#b7cacc}
+@media(max-width:870px){.layout{grid-template-columns:1fr}.agent{padding-top:28px}.placeholder{min-height:240px}}
+@media(max-width:500px){.panel{padding:16px}.steps button{gap:7px;flex-wrap:wrap}.steps button>span:nth-child(2){flex:1}.headline{margin-bottom:22px}.model{margin-top:5px}.counts{gap:12px}}
+</style>

@@ -281,3 +281,60 @@ def test_sample_navigation_keeps_policy_and_review_separate(tmp_path):
         assert (batch.directory / "review.json").read_bytes() == saved
         assert page.url == origin + "/" and page.locator("textarea").first.input_value() == policy
         browser.close()
+
+
+@pytest.mark.browser
+def test_agent_navigation_and_local_file(tmp_path, monkeypatch):
+    """Test the integration with simulated decisions. No Ollama process needed."""
+    from privacyfidelity import browser_agent, policy_model
+    from privacyfidelity.policy_contracts import ModelRun
+
+    def predict(document, *, schema, prompt, payload, version_id):
+        request = json.loads(payload)
+        if "available" in request:
+            option = next(
+                n for n, a in request["available"].items() if a["op"] == "test"
+            )
+            data = {"action": int(option)}
+        else:
+            data = {"field": "note", "storage": "localStorage"}
+        return json.dumps(data), ModelRun(
+            model="mock", model_digest="a" * 64, runtime_version="test", prompt_version=version_id,
+            prompt_sha256="b" * 64, temperature=0, input_characters=len(payload), elapsed_seconds=0,
+        )
+
+    monkeypatch.setattr(browser_agent, "infer_local", predict)
+    monkeypatch.setattr(policy_model, "model_status", lambda: {"available": True, "model": "mock"})
+    batch = Session(tmp_path, scripted=True)
+    original = (batch.directory / "review.json").read_bytes()
+    with local_server(batch, integrated=True) as origin, sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        page = browser.new_page(viewport={"width": 375, "height": 850})
+        page.goto(origin)
+        page.get_by_role("button", name="Try synthetic sample").click()
+        draft = page.locator("textarea").first.input_value()
+        with page.expect_popup() as popup:
+            page.get_by_role("link", name="Browser agent").click()
+        test = popup.value
+        test.get_by_role("button", name="Local HTML").click()
+        test.locator("#html").set_input_files({
+            "name": "fixture.html", "mimeType": "text/html",
+            "buffer": b'<label>Note<input oninput="localStorage.note=this.value"></label>',
+        })
+        policy = "We never store a note in localStorage."
+        test.locator("#promise").fill(policy)
+        run = test.get_by_role("button", name="Start exploration")
+        assert run.is_disabled()
+        test.get_by_role("checkbox").check()
+        with test.expect_response(origin + "/v1/browser-agent"):
+            run.click()
+        test.get_by_text("Potential discrepancy reproduced").wait_for(timeout=15000)
+        test.reload()
+        test.get_by_text("Potential discrepancy reproduced").wait_for()
+        assert test.locator("#promise").input_value() == policy
+        assert test.locator("#html").is_visible()
+        assert test.get_by_role("button", name="Start new run").is_disabled()
+        assert test.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        assert draft == page.locator("textarea").first.input_value()
+        assert (batch.directory / "review.json").read_bytes() == original
+        browser.close()

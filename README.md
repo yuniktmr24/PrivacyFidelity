@@ -1,5 +1,7 @@
 # PrivacyFidelity
 
+**Experimental browser agent.** The [browser agent guide](docs/BROWSER_AGENT.md) explains how to try autonomous navigation on a trusted offline HTML app with one browser storage promise. Select **Browser agent** in the workspace. The existing policy analysis, sample evaluation and full policy review remain separate.
+
 **Evaluation branch.** The [Juniper Studio exercise](docs/STUDIO_COORDINATOR.md) adds a second local application and a reviewer-blinded correction workflow. It is separate from the published 0.6.0 release described below. Give participants the [reviewer instructions](docs/STUDIO_REVIEWER.md) without the coordinator material.
 
 PrivacyFidelity is a local prototype for reviewing privacy policies and testing two privacy commitments in a synthetic web application. It links extracted statements to the source text, records human corrections and exports the results as JSON or HTML.

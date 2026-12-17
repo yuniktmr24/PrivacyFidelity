@@ -17,3 +17,5 @@ Independent review of labels, mapping applicability, extraction accuracy and cro
 ## GPC development branch
 
 Claude implemented the initial GPC adapters under the project lead’s direction. On December 16, 2026, Codex implemented and tested the repeated-visit pilot, signal and baseline checks, public suffix handling, redacted reporting and updated documentation. The project lead requested the changes and the pilot. Independent review of the methodology and any field interpretation remains open.
+
+At the project lead’s request, Codex implemented a separate local GPC field experiment on December 16, 2026, including the page, receiver, expected labels, detector, tests and analysis. Agreement between these components is an internal calibration. Independent implementation and evaluation remain open.

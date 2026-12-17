@@ -1,9 +1,10 @@
 # Global Privacy Control (GPC) tests
 
-Status: implemented 2026-12-15 under the applicant's direction (implementation by Claude, an AI assistant; the applicant chose the scope and approved the opt-in public pilot). Two pieces, both review-bound and evidence-only:
+The development branch includes three experiments. See [development credits](../CONTRIBUTIONS.md) for implementation history.
 
 1. **Synthetic GPC adapter** (`gpc_demo.py`, template `synthetic-gpc-v1`): an owned storefront fixture with a correct variant and an intentionally faulty one.
 2. **Public GPC pilot** (`gpc_pilot.py`, template `public-gpc-pilot-v1`): opt-in, passive page loads of sites the user lists.
+3. **Synthetic field experiment** (`gpc_flow.py` and `gpc_flow_fixture.py`), restricted to two loopback origins.
 
 ## Commitment under test
 
@@ -32,6 +33,34 @@ Oracle (`gpc_demo.assess`, independent of fixture mode):
 - otherwise **consistent_under_tested_conditions**.
 
 Run: `privacyfidelity gpc-demo --fixture correct|fault --output artifacts/gpc-demo.json`.
+
+## Synthetic field experiment
+
+Can a receiver remain reachable while the fields sent to it change? Install the pinned browser and project dependencies described in the README. From the project directory run
+
+```sh
+privacyfidelity gpc-flow --output artifacts/gpc-flow.json
+```
+
+Choose a new output file for each run. The command accepts no URLs, personal data or marker values. For each fresh context the page generates an event using a new visitor ID and an address under example.invalid supplied by the local harness. The fixed recipient accepts one event on a different loopback port. The page awaits its response. The route filter limits traffic to the local page and recipient. The script suppresses request logs and exports no marker values or payloads.
+
+Each combination of a GET query, form POST or nested JSON POST with one of the five cases runs in all six orders of two off controls and one on visit. That makes 90 triples in 270 contexts. A browser observer matches entire decoded field values. A separately implemented receiver compares the complete wire bytes with the allowed messages. Record the two field flags from each observer and the signal states at the page and both servers. A receiver can process a request even if both fields are absent.
+
+| Case | Expected on-visit observation | Expected decision |
+|---|---|---|
+| omit_both | Neither value | neither |
+| retain_id | Visitor ID | id_only |
+| retain_both | Both values | both |
+| decoy | Longer strings containing the values on all visits | no_control |
+| missing_header | Page property true, header absent | inconclusive |
+
+Both off controls must carry both exact values. Incomplete capture, disagreement, missing roles or a failed signal check withhold the comparison. The decision function receives observations without case labels. The scorer uses the case labels afterwards. Exit code 1 means the recorded decisions, receipts or visit states differed from the plan. Exit code 2 means setup, validation or output failed. To replay the saved decisions without a browser run
+
+```sh
+python -c 'from pathlib import Path; from privacyfidelity.gpc_flow import Experiment, score; print(score(Experiment.model_validate_json(Path("artifacts/gpc-flow.json").read_bytes())))'
+```
+
+The synthetic experiment measures known values on one bounded message. It cannot recognize arbitrary personal information or transformed values, infer later processing, or assess external sites. The receiver is a different origin on the same machine. The pilot below records no such payloads.
 
 ## Public pilot, version 2
 

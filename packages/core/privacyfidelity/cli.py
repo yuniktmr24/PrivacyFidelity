@@ -1,6 +1,7 @@
 """Local synchronous commands. The only public runtime command, gpc-pilot, is opt-in and gated."""
 
 import argparse
+import json
 import sys
 from pathlib import Path
 from uuid import uuid4
@@ -49,6 +50,8 @@ def main() -> int:
     gpc_demo = commands.add_parser("gpc-demo", help="Run the owned synthetic Global Privacy Control test")
     gpc_demo.add_argument("--fixture", choices=["correct", "fault"], default="correct")
     gpc_demo.add_argument("--output", type=Path, default=Path("artifacts/gpc-demo.json"))
+    flow = commands.add_parser("gpc-flow", help="Calibrate synthetic identifier detection on loopback only")
+    flow.add_argument("--output", type=Path, default=Path("artifacts/gpc-flow.json"))
     pilot = commands.add_parser("gpc-pilot", help="Opt-in passive GPC check of public pages you list")
     pilot.add_argument("--sites", type=Path, required=True, help="CSV with url[,policy_url,policy_quote]")
     pilot.add_argument("--ad-domains", type=Path, help="Advertising hostnames, one per line")
@@ -65,6 +68,23 @@ def main() -> int:
                        help="Confirm you approve loading the listed public pages (passive loads only)")
     args = parser.parse_args()
     try:
+        if args.command == "gpc-flow":
+            from .gpc_flow import score
+            from .gpc_flow_fixture import run as run_flow
+
+            if args.output.exists():
+                raise ValueError("Choose a new result file.")
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            flow_run = run_flow()
+            flow_counts = score(flow_run)
+            with args.output.open("x", encoding="utf-8") as stream:
+                stream.write(flow_run.model_dump_json(indent=2) + "\n")
+            print(json.dumps(flow_counts, sort_keys=True))
+            ok = flow_counts["expected_decisions"] == flow_counts["trials"] and (
+                flow_counts["matching_field_pairs"] == flow_counts["expected_visit_states"]
+                == flow_counts["visits"]
+            )
+            return 0 if ok else 1
         if args.command == "gpc-demo":
             from .gpc_demo import execute as execute_gpc
             from .gpc_demo import fixed_plan

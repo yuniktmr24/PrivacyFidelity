@@ -15,6 +15,12 @@ Use the browser window provided by the coordinator. Leave the terminal, source f
 5. **Verify the revised submission yourself.** Select **Open revised shop**. Reserve a seat and request the receipt. Inspect **Network evidence** below the shop for this new submission. Check the request body, the server’s field names and the byte comparison. A privacy correction can be verified even when the transaction still fails. Return to the review tab and record whether you could verify the change. You can finish without confirming a fix.
 6. **Continue** to the next open case. Select **Export review** at the end and retain the JSON locally. Refresh keeps the current session while the server is running. Closing the server ends it.
 
+## Revisit or restart
+
+Select a case number to revisit saved evidence. Refresh keeps the selected case in that tab. A new tab starts at the first unfinished case.
+
+To begin a fresh run, select **Restart evaluation** below the case list. You can export the current review before confirming. **Cancel** keeps the session open. **Start new evaluation** closes it for all tabs and opens six newly shuffled cases at Case 01. The earlier report stays on the coordinator’s computer. The dashboard can no longer open the earlier run. Close any old shop tabs.
+
 ## Feedback
 
 Record the case ID, any disagreement, unclear evidence, missing feature, help needed and approximate time spent. Explain what you actually checked and any prior involvement with the project. Keep raw traffic, screenshots containing data and personal details out of feedback. Agree on what can be shared before sending anything.

@@ -21,3 +21,5 @@ On December 16, 2026, Yunik Tamrakar requested a second application with blinded
 Yunik requested a built-in alternative to inspecting each receipt in browser developer tools. Codex implemented and tested the network viewer and the request-body comparison on December 16, 2026. Human evaluation remains pending.
 
 On December 16, 2026, Yunik identified that the receipt exercise treated a transaction error as uncertainty about verified data collection. He directed separate judgments for the received fields and the transaction. Codex revised the exercise, scoring, display and tests and authored the proposed v2 case mix. The design has not been independently validated.
+
+On December 16, 2026, Yunik reported that refreshing returned him to the first unfinished case and suggested a restart option. Codex added and tested selected-case navigation across refreshes, an export and confirmation dialog, and separate results for each restart.

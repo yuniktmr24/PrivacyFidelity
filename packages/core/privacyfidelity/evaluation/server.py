@@ -2,14 +2,22 @@
 
 from pathlib import Path
 from threading import Lock
+from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, Field
 from starlette.middleware.base import RequestResponseEndpoint
 
 from .session import Action, Session, encode
 from .studio import Checkout, attach_studio
+
+
+class Restart(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    session_id: str = Field(pattern="^[a-f0-9]{32}$")
+    confirm: Literal["restart"]
 
 
 def create_app(session: Session, port: int) -> FastAPI:
@@ -65,6 +73,8 @@ def create_app(session: Session, port: int) -> FastAPI:
         if not lock.acquire(blocking=False):
             raise HTTPException(409)
         try:
+            if case not in session.trials:
+                raise HTTPException(409)
             session.trials[case].witness(revision, run, names, status)
             session.persist()
         except ValueError:
@@ -86,9 +96,31 @@ def create_app(session: Session, port: int) -> FastAPI:
         return Response((assets / name).read_bytes(), media_type=kind)
 
     @app.get("/review.json")
-    def report() -> Response:
+    def report(session_id: str | None = None) -> Response:
         with lock:
+            if session_id is not None and session_id != session.id:
+                raise HTTPException(409)
             return Response(encode(session.report()), media_type="application/json")
+
+    @app.post("/restart")
+    def restart(request: Restart) -> JSONResponse:
+        nonlocal session
+        if not lock.acquire(blocking=False):
+            raise HTTPException(409)
+        try:
+            # A stale tab or double click cannot replace a newer session.
+            if request.session_id != session.id:
+                raise HTTPException(409)
+            # Leave the old directory intact. Switch only after the new files exist.
+            fresh = Session(session.directory.parent, scripted=session.mode == "scripted_test")
+            result = JSONResponse(fresh.report())
+            session = fresh
+            print(f"Session folder (coordinator only): {session.directory}", flush=True)
+            return result
+        except OSError:
+            raise HTTPException(503) from None
+        finally:
+            lock.release()
 
     @app.get("/network/{case}/{run}")
     def network(case: str, run: str) -> JSONResponse:

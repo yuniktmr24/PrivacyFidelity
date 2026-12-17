@@ -159,6 +159,49 @@ def test_invalid_actions(bad):
         Action(**bad)
 
 
+def test_restart_requires_current_session_and_retains_previous_files(tmp_path, monkeypatch):
+    batch = Session(tmp_path, scripted=True)
+    case = next(iter(batch.trials))
+    trial = batch.trials[case]
+    trial.started = "test"
+    trial.captures = [capture()]
+    batch.persist()
+    old = {p: p.read_bytes() for p in batch.directory.rglob("*") if p.is_file()}
+    body = {"session_id": batch.id, "confirm": "restart"}
+    with TestClient(create_app(batch, 8774), base_url=BASE) as client:
+        assert client.post("/restart", json=body).status_code == 403
+        client.headers.update({"origin": BASE})
+        assert client.post("/restart", json={"session_id": batch.id}).status_code == 422
+        assert client.post("/restart", json={**body, "confirm": "cancel"}).status_code == 422
+        with monkeypatch.context() as patch:
+
+            def bad_save(*args):
+                raise OSError("test disk failure")
+
+            patch.setattr(session, "save", bad_save)
+            assert client.post("/restart", json=body).status_code == 503
+            assert client.get("/review.json").json()["session"] == batch.id
+        new = client.post("/restart", json=body).json()
+        assert client.post("/restart", json=body).status_code == 409
+        assert client.get("/review.json", params={"session_id": batch.id}).status_code == 409
+        assert client.get("/review.json").json() == new
+        assert new["session"] != batch.id and new["key_sha256"] != batch.commitment
+        assert new["mode"] == "scripted_test"
+        assert all(
+            c["stage"] == "new" and not c["attempts"] and c["decision"] is None
+            for c in new["cases"]
+        )
+        assert set(batch.trials).isdisjoint(c["id"] for c in new["cases"])
+        assert client.get(f"/studio/{case}/0/").status_code == 404
+        assert client.get(f"/network/{case}/" + "a" * 32).status_code == 404
+        assert (
+            client.post(f"/cases/{case}", json={"action": "start", "confirmed": True}).status_code
+            == 404
+        )
+        assert all(p.read_bytes() == data for p, data in old.items())
+        assert json.loads((tmp_path / new["session"] / "review.json").read_bytes()) == new
+
+
 def test_blinding_and_boundary(tmp_path):
     batch = Session(tmp_path)
     key = (batch.private / "key.json").read_bytes()

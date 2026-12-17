@@ -69,13 +69,22 @@ summary{cursor:pointer;font-weight:600}
 #busy:not(:empty){color:var(--green);font-weight:600;margin:12px 0}
 #busy:not(:empty):before{content:"";display:inline-block;width:12px;height:12px;border:2px solid var(--green);border-right-color:transparent;border-radius:50%;margin-right:9px;animation:spin .9s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+#restart{width:100%;margin-top:18px;font-size:14px;color:var(--green)}
+#restart-dialog{width:min(445px,92%);padding:28px;border:1px solid var(--line);border-radius:16px;color:var(--ink);box-shadow:0 18px 60px #10282524}
+#restart-dialog::backdrop{background:#112c2b70}
+#restart-dialog h2{font-size:24px;letter-spacing:-.7px;margin:7px 0 12px}
+#restart-dialog .actions{margin-top:26px;justify-content:flex-end}
+#restart-dialog a{font-size:14px;font-weight:600}
 @media(max-width:820px){
+#restart{width:auto;font-size:13px;margin:0 0 20px auto;padding:8px 12px}
 .layout{display:block;padding:20px 0}.bar{height:64px}.local,.help,nav small{display:none}
 nav{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-bottom:18px}
 nav button{padding:11px 0;justify-content:center;gap:6px}nav .title{display:none}
 progress{margin:9px 0}.card{padding:20px}.policy{padding-right:143px}
 }
 @media(max-width:520px){
+#restart-dialog{padding:22px}
+#restart-dialog .actions{flex-direction:column-reverse;align-items:stretch}
 .brand{font-size:16px;gap:5px}.brand svg{width:22px}.button{font-size:13px;padding:9px 11px}
 .card{padding:16px}.policy svg{display:none}.policy{min-height:0}blockquote{font-size:21px}
 dl div{grid-template-columns:1fr;gap:5px}.steps li{padding-left:40px}.choices{gap:6px}

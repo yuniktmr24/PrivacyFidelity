@@ -57,6 +57,58 @@ def inspect_panel(panel, body, status, acknowledged=True):
 
 
 @pytest.mark.browser
+def test_restart_and_refresh_navigation(tmp_path):
+    from privacyfidelity.evaluation.observe import Capture
+
+    batch = Session(tmp_path, scripted=True)
+    for trial in list(batch.trials.values())[:3]:
+        trial.captures = [
+            Capture("a" * 32, "2026-12-16T12:00:00Z", 0, "test", (), (), None, "missing")
+        ]
+        trial.decision = {"run": "a" * 32, "verdict": "inconclusive", "fields": []}
+    batch.persist()
+    saved = (batch.directory / "review.json").read_bytes()
+    with local_server(batch) as origin, sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        page = browser.new_page()
+        page.set_default_timeout(5000)
+        page.goto(origin)
+        page.locator('nav [data-index="3"][aria-current]').wait_for()
+        page.locator('nav [data-index="0"]').click()
+        page.reload()
+        page.locator('nav [data-index="0"][aria-current]').wait_for()
+        assert page.locator("#counter").inner_text() == "3 of 6"
+        page.locator("#restart").click()
+        page.keyboard.press("Escape")
+        assert not page.locator("dialog").is_visible()
+        page.locator("#restart").click()
+        page.locator("#cancel-restart").click()
+        assert page.locator("#counter").inner_text() == "3 of 6"
+        page.locator('nav [data-index="3"]').click()
+        page.set_viewport_size({"width": 375, "height": 812})
+        page.locator("#restart").click()
+        with page.expect_download() as download:
+            page.locator("dialog a").click()
+        assert download.value.path().read_bytes() == saved
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        with page.expect_response(lambda r: r.url.endswith("/restart")) as response:
+            page.locator("#confirm-restart").click()
+        fresh = response.value.json()
+        page.locator('nav [data-index="0"][aria-current]').wait_for()
+        assert page.locator("#counter").inner_text() == "0 of 6"
+        assert fresh["session"] != batch.id and len(fresh["cases"]) == 6
+        page.reload()
+        page.locator("#start input").check()
+        page.locator("#start button").click()
+        page.locator("#decide").wait_for()
+        assert (batch.directory / "review.json").read_bytes() == saved
+        assert json.loads((tmp_path / fresh["session"] / "review.json").read_bytes())["cases"][0][
+            "attempts"
+        ]
+        browser.close()
+
+
+@pytest.mark.browser
 def test_all_cases_through_browser(tmp_path):
     batch = Session(tmp_path, scripted=True)
     key = (batch.private / "key.json").read_bytes()

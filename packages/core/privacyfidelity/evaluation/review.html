@@ -20,7 +20,11 @@
 <h2>Case list <span id="counter"></span></h2>
 <progress id="progress" aria-label="Cases complete" value="0" max="6"></progress>
 <nav aria-label="Review cases" id="cases"></nav>
-<p class="help">Saved locally after each step. Keep the server running to continue this session.</p>
+<button id="restart" type="button" aria-haspopup="dialog" disabled>
+  <svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M3 3v5h5M3 8a7.25 7.25 0 1 1 .8 6"/></svg>
+  Restart evaluation
+</button>
+<p class="help">Saved locally after each step. Refresh keeps your place while the server runs.</p>
 </aside>
 <main>
 <div role="alert" id="error" hidden></div>
@@ -33,4 +37,14 @@
 <p>Record your own conclusion before the tool shows its assessment. Each correction changes this case’s application settings and starts a fresh browser. Earlier versions remain accessible. The scope excludes other requests, downstream use and legal compliance.</p>
 </details>
 </main></div>
+<dialog id="restart-dialog" aria-labelledby="restart-title" aria-describedby="restart-description">
+  <div class="eyebrow" id="restart-progress"></div>
+  <h2 id="restart-title">Start a new evaluation?</h2>
+  <p id="restart-description">You’ll start at Case 01 with six freshly shuffled cases. This ends the current session for all tabs. Saved results stay on this computer, but you can’t return to the old session in the dashboard.</p>
+  <p><a href="/review.json" download="review.json">Export current review</a></p>
+  <div class="actions">
+    <button id="cancel-restart" type="button" autofocus>Cancel</button>
+    <button id="confirm-restart" class="primary" type="button">Start new evaluation</button>
+  </div>
+</dialog>
 </body></html>

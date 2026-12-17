@@ -130,6 +130,11 @@ function render() {
     }
   }
   view.innerHTML = content
+  history.replaceState({session:session.session, caseId:trial.id}, '')
+  document.querySelectorAll('a[download]').forEach(link => {
+    link.href = '/review.json?session_id=' + session.session
+    link.download = 'review-' + session.session.slice(0, 10) + '.json'
+  })
   view.querySelectorAll('[data-network]').forEach((el, i) => {
     if (window.NetworkEvidence) {
       const load = () => window.NetworkEvidence.load(el, el.dataset.network, i === 0 && trial.stage === 'inspect')
@@ -196,8 +201,38 @@ $('#cases').onclick = event => {
   const button = event.target.closest('button')
   if (button && !button.disabled) switchCase(Number(button.dataset.index))
 }
+const restartDialog = $('#restart-dialog')
+$('#restart').onclick = () => {
+  $('#restart-progress').textContent = $('#counter').textContent + ' cases complete'
+  restartDialog.showModal()
+}
+$('#cancel-restart').onclick = () => restartDialog.close()
+$('#confirm-restart').onclick = async () => {
+  if (!restartDialog.open || $('#busy').textContent) return
+  restartDialog.close()
+  $('#busy').textContent = 'Starting a new evaluation…'
+  document.querySelectorAll('button,input').forEach(el => el.disabled = true)
+  try {
+    const response = await fetch('/restart', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({session_id:session.session, confirm:'restart'})
+    })
+    if (!response.ok) throw Error()
+    session = await response.json()
+    switchCase(0)
+  } catch {
+    warn('The restart could not be confirmed. Reload to see the active session. Earlier saved results are still on this computer.')
+  } finally {
+    $('#busy').textContent = ''
+    document.querySelectorAll('button,input').forEach(el => el.disabled = false)
+  }
+}
 fetch('/review.json').then(r => r.json()).then(data => {
   session = data
-  index = Math.max(0, firstOpen())
+  const saved = history.state
+  const selected = saved?.session === session.session
+    ? session.cases.findIndex(c => c.id === saved.caseId) : -1
+  index = selected >= 0 ? selected : Math.max(0, firstOpen())
   render()
+  $('#restart').disabled = false
 }).catch(() => warn('Cannot load this session. Check that the local server is running.'))

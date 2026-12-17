@@ -16,6 +16,10 @@ PYTHONPATH=packages/core .venv/bin/python -m privacyfidelity.cli evaluate --port
 
 Open [the local reviewer interface](http://127.0.0.1:8774). Use the loopback address exactly. The terminal prints the session folder. Keep the process running. Refresh is safe. Ctrl-C stops the server and a new start creates a different assignment. Existing files are preserved. This app cannot resume a session after shutdown. An installed copy of the evaluation branch also provides `privacyfidelity evaluate`.
 
+## Restart from the dashboard
+
+Use **Restart evaluation** below the case list and optionally export the current report. Confirm with **Start new evaluation**. The running server creates a separate session folder, new case IDs, a new shuffled assignment and a fresh private key. Earlier reports, keys and comparisons remain on disk. Previous in-memory request bodies and shop links are no longer available. Reload other tabs after restarting. The terminal prints the new folder. A fresh run by the same reviewer is a repeat observation.
+
 ## Run without revealing the design
 
 - Give the participant only the [reviewer brief](STUDIO_REVIEWER.md) and local browser access. Use a clean browser profile. Do not expose the port externally, give the reviewer the coordinator archive, display the terminal or reveal the number of defects. A reviewer with file access could inspect the key or code. Self-hosting is an honor-system rehearsal.

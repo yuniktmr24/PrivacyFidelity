@@ -68,6 +68,11 @@ def test_pilot_compares_arms(tmp_path, honors, declare, expected):
     result = run.results[0]
     arms = {a.arm: a for a in result.arms}
     assert result.verdict == expected
+    assert len(arms) == 3 and result.valid and result.hosts.off_repeat
+    assert result.hosts.with_signal == (not honors)
+    assert not arms['repeat_off'].signal_header_sent and not arms['repeat_off'].signal_visible_to_page
+    assert result.order == [a.arm for a in result.arms]
+    assert run.round_number == 1 and len(run.runner_sha256) == 64
     assert arms['gpc_off'].listed_hosts == ['localhost']
     assert arms['gpc_on'].signal_header_sent and arms['gpc_on'].signal_visible_to_page
     assert not arms['gpc_off'].signal_header_sent and not arms['gpc_off'].signal_visible_to_page

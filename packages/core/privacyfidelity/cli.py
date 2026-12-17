@@ -56,6 +56,11 @@ def main() -> int:
     pilot.add_argument("--max-sites", type=int, default=100)
     pilot.add_argument("--settle-ms", type=int, default=5000)
     pilot.add_argument("--pause-ms", type=int, default=2000)
+    pilot.add_argument("--round", type=int, choices=[1, 2, 3], default=1)
+    pilot.add_argument("--seed", type=int, default=20261216)
+    pilot.add_argument("--workers", type=int, choices=range(1,5), default=1)
+    pilot.add_argument("--region", default="unverified", help="Report only a known measurement region")
+    pilot.add_argument("--skip-declaration", action="store_true", help="Omit the ancillary GPC declaration request")
     pilot.add_argument("--authorize-public-scan", action="store_true",
                        help="Confirm you approve loading the listed public pages (passive loads only)")
     args = parser.parse_args()
@@ -81,7 +86,22 @@ def main() -> int:
             sites, sites_hash = load_sites(args.sites, args.max_sites)
             listed, listed_hash = (load_listed_domains(args.ad_domains) if args.ad_domains
                                    else (None, None))
-            run = run_pilot(sites, sites_hash, listed, listed_hash, args.settle_ms, args.pause_ms)
+            args.output_dir.mkdir(exist_ok=True, parents=True)
+            if any(args.output_dir.iterdir()):
+                raise ValueError("Choose a new, empty output directory.")
+            from .gpc_pilot import SiteResult
+
+            indices = {s.url: i for i, s in enumerate(sites)}
+
+            def save(result: SiteResult) -> None:
+                # One independent record per site so an interrupted run is auditable.
+                with (args.output_dir / f"site-{indices[result.url]:03}.json").open("x", encoding="utf-8") as f:
+                    f.write(result.model_dump_json() + "\n")
+                print(result.host, result.verdict, result.explanation, flush=True)
+
+            run = run_pilot(sites, sites_hash, listed, listed_hash, args.settle_ms, args.pause_ms,
+                            round_number=args.round, seed=args.seed, workers=args.workers,
+                            region=args.region, declarations=not args.skip_declaration, progress=save)
             json_path, csv_path = write_outputs(run, args.output_dir)
             counts: dict[str, int] = {}
             for r in run.results:

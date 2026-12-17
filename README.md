@@ -119,4 +119,4 @@ For software citations, use [CITATION.cff](CITATION.cff) and identify the versio
 
 ### Global Privacy Control (GPC) tests
 
-`privacyfidelity gpc-demo --fixture correct|fault` runs the owned storefront twice, without and with the GPC signal, and reports whether advertising activity continues when the signal is present. `privacyfidelity gpc-pilot` is an opt-in, passive check of public pages you list; it refuses to run without `--authorize-public-scan`. Results are review signals, not legal findings. See [GPC design, limits and reproduction](docs/GPC.md).
+The synthetic `privacyfidelity gpc-demo --fixture correct|fault` command uses the owned storefront. On this development branch, `privacyfidelity gpc-pilot` compares two fresh GPC-off visits with one GPC-on visit, checks both signal channels and reports host and cookie recurrence separately. The public-page command requires `--authorize-public-scan`. See [GPC design, limits and reproduction](docs/GPC.md).

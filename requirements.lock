@@ -17,6 +17,7 @@ packaging==26.4
 pathspec==1.1.1
 playwright==1.58.0
 pluggy==1.7.0
+publicsuffixlist==1.1.2.20261216
 pydantic==2.12.5
 pydantic_core==2.41.5
 pyee==13.0.1

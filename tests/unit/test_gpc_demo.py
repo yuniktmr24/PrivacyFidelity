@@ -126,6 +126,6 @@ def test_checked_in_schemas_match_models():
     from privacyfidelity.gpc_pilot import PilotRun
     root = Path(__file__).parents[2] / 'packages/schemas'
     for folder, model in (('gpc-demo/v1.0.0', GpcPlan), ('gpc-demo/v1.0.0', GpcEvidence),
-                          ('gpc-demo/v1.0.0', GpcResult), ('gpc-pilot/v1.0.0', PilotRun)):
+                          ('gpc-demo/v1.0.0', GpcResult), ('gpc-pilot/v2.0.0', PilotRun)):
         checked_in = json.loads((root / folder / f'{model.__name__}.json').read_text())
         assert checked_in == model.model_json_schema(), model.__name__

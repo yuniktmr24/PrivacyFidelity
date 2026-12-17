@@ -33,49 +33,37 @@ Oracle (`gpc_demo.assess`, independent of fixture mode):
 
 Run: `privacyfidelity gpc-demo --fixture correct|fault --output artifacts/gpc-demo.json`.
 
-## Public pilot design
+## Public pilot, version 2
 
-Public scanning stays off by default (AGENTS.md). The command refuses to run without `--authorize-public-scan`:
+This development branch adds a passive, explicitly authorized browser feasibility study. The public v0.6.0 software archive is unchanged. The local command refuses to run without `--authorize-public-scan`. Use an approved list of public pages. Do not include account pages, credentials, personal data or identifiers. Use a reviewed execution environment with public-only egress. A URL check alone cannot isolate a browser from the local network.
 
-```
+### Inputs and operation
+
+Install the locked Python dependencies, including the offline public suffix data, and Playwright Chromium as in the main README. Provide one page per registrable domain. The source CSV has columns `url,policy_url,policy_quote`. Only the clean HTTPS landing URL is required for feasibility work. A policy interpretation requires an independently reviewed, in-scope promise. Input policy links and excerpts are copied as supplied, so review their contents before running. The older example CSV reflects leads at creation time and establishes no current scope.
+
+Provide a versioned advertising hostname list with one domain per line. Subdomains match. Pin the source, hash, license, category and filtering rules. Omit path-specific rules instead of widening them to entire hostnames. The four entries in the example file test formatting only. No third-party advertising dataset is included with the program.
+
+```sh
 privacyfidelity gpc-pilot --sites sites.csv --ad-domains ad-domains.txt \
-  --output-dir artifacts/gpc-pilot --authorize-public-scan
+  --output-dir artifacts/round-1 --round 1 --seed 20261216 \
+  --settle-ms 5000 --pause-ms 2000 --skip-declaration --authorize-public-scan
 ```
 
-- `sites.csv`: header `url,policy_url,policy_quote`. Use `policy_quote` for the reviewed sentence in which the site says it honors GPC; this ties each check to a commitment. Public `https` hostnames only; IP addresses, `localhost`, internal suffixes, credentials and non-default ports are rejected. Default limit 100 sites (hard cap 500).
-- `ad-domains.txt`: advertising hostnames, one per line; a host matches itself and its subdomains. Classification depends entirely on this list. Review the license of any published list before reusing it.
+Use a fresh destination for each day. Keep input order, browser, region, seed, observation window and list fixed. Set `--round 2` and `--round 3` on separate days. Each six-site block gets the six permutations in a seeded shuffle. Each role rotates through every position across the three days. By default a single worker visits the sites in order. Up to four workers may process different sites. The pause is between sites per worker. Set `--region` only to a known measurement location. A time zone does not establish that location. Use `--skip-declaration` to omit the separate optional read of the site's GPC support declaration.
 
-For each site the runner loads the page twice (no signal, then signal) in fresh contexts, waits a settle period (default 5 s), and records contacted hostnames, listed-domain cookies as `name@domain`, signal verification flags and the site's `/.well-known/gpc.json` declaration. It never clicks, types, scrolls, signs in or answers banners. Full URLs, query strings, headers, bodies and cookie values are not stored. Sites are visited sequentially with a pause (default 2 s).
+### Observations and interpretation
 
-Per-site results:
+Each round compares a reference with GPC off, another independent off visit, and a GPC-on visit. All use fresh anonymous Chromium contexts, blocked service workers, no clicks or sign-in, and a fixed wait following DOMContentLoaded. Chromium emulates [the two W3C draft channels](https://www.w3.org/TR/2026/WD-gpc-20260924/). The final document request must contain a Sec-GPC value of 1 and the page must expose a true navigator.globalPrivacyControl property in the signal visit. Both controls must be free of a positive signal. Evidence describes what the browser reports. It cannot confirm what an origin received or did.
 
-| Verdict | Meaning |
-| --- | --- |
-| `listed_activity_with_signal` | Listed advertising hosts or cookies appeared while the signal was sent. Review manually; not proof of a sale or share. |
-| `listed_activity_stopped_with_signal` | Listed activity seen without the signal did not appear with it. |
-| `no_positive_control` | No listed activity in either arm; the signal's effect cannot be assessed. |
-| `unclassified` | No domain list supplied. |
-| `load_failed` | The page did not load in both arms. |
+1. Stop that site's round on a failed load, challenge, out-of-scope navigation or capture error. Do not bypass a block. A challenge heuristic can miss an interstitial.
+2. Reject missing or duplicate roles, inconsistent final pages, control contamination, incomplete checks or an unverified signal. Keep missing classification data separate.
+3. In each valid triple, compare exact listed third-party hosts that responded during the window. Separately compare end-of-window cookie name and domain pairs. The reference must contain that type of activity to measure recurrence. A new host does not count as recurrence. An empty baseline yields a missing comparison. Browser responses omit unanswered requests. Delayed activity, blocked subresources and transient cookies can affect visibility.
+4. Use the separate host and cookie measurements in analysis. The overall activity label is descriptive. It cannot establish causation, a sale, sharing or compliance. Repeated visits are observations of the same site.
 
-Outputs: `gpc-pilot.json` (full results, inputs' SHA-256, settings, browser and software versions, limitations) and `gpc-pilot-summary.csv`.
+The CLI checkpoints each site in a numbered JSON file. Final outputs are `gpc-pilot.json` (schema v2.0.0) and `gpc-pilot-summary.csv`. Empty recurrence cells denote unavailable observations. Both host lists retain only matched response hosts. Exact list entries remain readable. A SHA-256 prefix replaces arbitrary subdomains. Cookie names are hashed, and the landing fingerprint covers the host and path only. Never treat hashing as anonymization. Review all records before any sharing. The legacy v1 schema remains available for earlier exports.
 
-## Limitations
+### Verification and open questions
 
-- Passive loads only; opt-outs applied after interaction or on the server are not observed.
-- A listed advertising host contacted while the signal is present is a review signal, not proof of a sale or share. The vendor also receives the signal and may honor it.
-- First-party grouping uses the last two hostname labels (wrong for suffixes like `co.uk`).
-- State GPC laws apply to covered businesses and residents. Results do not establish that a law applies or was violated.
-- Page behavior varies between loads; one pair of loads is a sample.
-- The public pilot cannot run in environments without outbound web access; its tests use two local servers standing in for a site and an ad host.
+Run `python -m pytest -q tests/unit/test_gpc*.py tests/integration/test_gpc*.py` using the local Chromium installation. Tests cover interventions against local servers, channel failures, label separation, site boundaries, rotation and export checks. The legacy two-visit classifier remains a helper for explicit pair comparisons. The field runner requires all three roles.
 
-## Verification
-
-Tests: `tests/unit/test_gpc_demo.py`, `tests/unit/test_gpc_pilot.py`, `tests/integration/test_gpc_runtime.py`, `tests/integration/test_gpc_pilot_runtime.py`. Contracts: `packages/schemas/gpc-demo/v1.0.0`, `packages/schemas/gpc-pilot/v1.0.0`, checked against the models by test.
-
-Recorded on 2026-12-15 in a Linux container: 359 tests and 6 subtests passed (`tests/e2e/test_policy_ui.py` excluded because the web bundle was not built there; the Chromium sandbox was disabled by a local-only shim because the container does not support it). Ruff and strict mypy passed. Re-run on your machine before relying on these results.
-
-## Not yet done
-
-- UI and API wiring (preview, run, video and evidence export as for the collection adapter).
-- Planner routing: `test_planning` does not yet offer `synthetic-gpc-v1` for reviewed sharing statements.
-- A real pilot run; any public results need manual review before they are reported.
+On December 16, 2026, Codex added the v2 measurement logic, schema and tests under the project lead’s direction. Earlier synthetic behavior and development credits are preserved. Open questions include independent review of policy scope, advertising classification, browser and network isolation, regional applicability, external reproducibility, and UI and planner integration. Field records remain outside the software repository.

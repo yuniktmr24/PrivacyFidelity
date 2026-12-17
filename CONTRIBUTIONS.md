@@ -13,3 +13,7 @@ Codex and its coding agents generated substantial portions of the Python impleme
 - On December 16, 2026, Codex prepared the source distribution, citation metadata, documentation, CI runner update, Docker exclusions and an explicitly synthetic key fixture. The release replaces a development-only excerpt with a new synthetic library example.
 
 Independent review of labels, mapping applicability, extraction accuracy and cross-platform reproducibility remains open. See [release checks](docs/RELEASE_VALIDATION.md).
+
+## GPC development branch
+
+Claude implemented the initial GPC adapters under the project lead’s direction. On December 16, 2026, Codex implemented and tested the repeated-visit pilot, signal and baseline checks, public suffix handling, redacted reporting and updated documentation. The project lead requested the changes and the pilot. Independent review of the methodology and any field interpretation remains open.

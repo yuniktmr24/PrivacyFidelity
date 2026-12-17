@@ -27,7 +27,7 @@
 <div id="view" tabindex="-1">Loading session…</div>
 <p id="busy" role="status"></p>
 <details class="guide"><summary>How to evaluate a receipt</summary>
-<p>Check the policy against the field names in the receipt POST. A successful request needs matching browser and receiver evidence. With missing or failed evidence, choose Inconclusive.</p>
+<p>Judge the privacy promise using the fields the server received. An HTTP error can occur after the server receives data. An HTTP success alone cannot establish which fields arrived. Use Inconclusive only when receipt of those fields cannot be verified.</p>
 <p>Network evidence shows the receipt request body next to the server response. Choose As sent for the exact JSON. Compare its keys with X-Receipt-Fields. The checksums only show whether the request bytes matched.</p>
 <p>To repeat the check yourself, open the checkout, reserve a seat and request a receipt. The shop shows network evidence for that separate submission below the booking.</p>
 <p>Record your own conclusion before the tool shows its assessment. Each correction changes this case’s application settings and starts a fresh browser. Earlier versions remain accessible. The scope excludes other requests, downstream use and legal compliance.</p>

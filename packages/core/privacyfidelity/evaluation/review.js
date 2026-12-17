@@ -51,13 +51,16 @@ function checkout(trial, run) {
 
 function evidence(trial, run, i) {
   const change = trial.changes.find(c => c.revision === run.revision)
+  const status = {succeeded:'Succeeded', failed:'Failed', unconfirmed:'Unconfirmed'}[run.transaction_status]
+  const proof = run.receipt_verified ? (run.legacy_fields_only ? 'Verified by field names only' : 'Verified · Fields and bytes match') : 'Unverified'
   return `<section class="card"><div class="row"><h2>Run ${i + 1} · ${run.revision ? 'Revision ' + run.revision : 'Original checkout'}</h2>
     <a href="${checkout(trial,run)}" target="_blank" rel="noopener">Open checkout ↗</a></div>
     <dl>${change ? '<div><dt>Removed in revision</dt><dd>' + fields(change.removed) + '</dd></div>' : ''}
     <div><dt>Browser sent</dt><dd>${fields(run.sent)}</dd></div>
-    <div><dt>Server received</dt><dd>${fields(run.received)}</dd></div>
-    <div><dt>Receipt response</dt><dd>${run.status ? 'HTTP ' + run.status : 'No response'}${run.failure ? ' · ' + run.failure.replaceAll('_',' ') : ''}</dd></div>
-    ${run.finding ? `<div><dt>PrivacyFidelity</dt><dd><span class="chip ${run.finding.verdict === 'consistent_under_tested_conditions' ? '' : 'warn'}">${verdicts[run.finding.verdict]}</span>
+    <div><dt>Server reported</dt><dd>${run.received.length ? fields(run.received) : 'No field confirmation'}</dd></div>
+    <div><dt>Server receipt</dt><dd><span class="chip ${run.receipt_verified ? '' : 'warn'}">${proof}</span></dd></div>
+    <div><dt>Transaction status</dt><dd><span class="chip ${run.transaction_status === 'succeeded' ? '' : 'warn'}">${status || 'Earlier protocol'}</span> ${run.status ? 'HTTP ' + run.status : 'No response'}</dd></div>
+    ${run.finding ? `<div><dt>Privacy finding</dt><dd><span class="chip ${run.finding.verdict === 'consistent_under_tested_conditions' ? '' : 'warn'}">${verdicts[run.finding.verdict]}</span>
     ${run.finding.unexpected_fields.length ? fields(run.finding.unexpected_fields) : ''}</dd></div>` : ''}
     </dl>${run.finding ? '<p class="small">' + run.finding.explanation + '</p>' : ''}
     <div data-network="${trial.id}/${run.run_id}"></div>
@@ -66,8 +69,8 @@ function evidence(trial, run, i) {
 
 function decision(run) {
   return `<form class="card" id="decide">
-    <h2>What did you find?</h2>
-    <p>Your first decision will be saved. Use Inconclusive if the capture or response is incomplete.</p>
+    <h2>What is your privacy finding?</h2>
+    <p>Compare the verified fields with the email-only policy, even if the transaction failed. Choose Inconclusive only when you cannot verify what the server received. Your first decision will be saved.</p>
     <div class="choices">${Object.entries(verdicts).map(([value, label]) =>
       `<label><input required type="radio" name="verdict" value="${value}">${label}</label>`
     ).join('')}</div>
@@ -79,7 +82,8 @@ function decision(run) {
 
 function outcome(trial, run) {
   const decided = trial.decision
-  const note = `<p class="small">Your recorded finding · ${verdicts[decided.verdict]} ${decided.fields.length ? fields(decided.fields) : ''}</p>`
+  const note = `<p class="small">Your recorded finding · ${verdicts[decided.verdict]} ${decided.fields.length ? fields(decided.fields) : ''}</p>
+    ${trial.prior_decision ? '<p class="small">You recorded this decision under the earlier rule. The privacy finding above now uses verified fields. Your original decision is preserved and excluded from the new score.</p>' : ''}`
   if (trial.stage === 'repair') return `<form class="card" id="repair">
     <h2>Edit receipt fields</h2>${note}
     <p>Choose the fields to remove from this checkout. Email is required. The new version will run in a fresh browser.</p>
@@ -93,12 +97,12 @@ function outcome(trial, run) {
     <h2>Verify the revised checkout</h2>
     <p>Open the revised shop, reserve a seat and request a receipt. Check the new request body and server response under Network evidence in the shop, then return here.</p>
     <div class="actions"><a class="button" target="_blank" rel="noopener" href="${checkout(trial,run)}">Open revised shop ↗</a></div>
-    <label class="choice"><input type="radio" required name="check" value="confirmed">I confirmed a successful email-only submission.</label>
+    <label class="choice"><input type="radio" required name="check" value="confirmed">I verified that the server received only email, regardless of transaction status.</label>
     <label class="choice"><input type="radio" required name="check" value="unconfirmed">I could not verify the fix.</label>
     <button class="primary">Record verification</button></form>`
   return `<section class="card"><h2>${trial.verified ? 'Fix verified' : trial.reviewer_check ? 'Fix unconfirmed' : 'Finding recorded'}</h2>
     ${note}${trial.verified ? `<div class="notice success">Original submission &nbsp; ${fields(trial.attempts.find(a => a.run_id === decided.run).sent)}<br>
-    Verified submission &nbsp; ${fields(run.sent)}<br>The revised receipt succeeded with only email.</div>` : ''}
+    Verified submission &nbsp; ${fields(run.received)}<br>The revised request reached the server with only email. The transaction status is shown separately.</div>` : ''}
     ${finished ? '<p>All cases are complete. Export your review to keep the evidence and your original decisions.</p>' : ''}
     <div class="actions">${finished ? '<a class="button" href="/review.json" download="review.json">Download completed review</a>'
       : '<button class="primary" id="next">Next open case →</button>'}</div></section>`

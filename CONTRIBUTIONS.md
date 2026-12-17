@@ -19,3 +19,5 @@ Independent review of labels, mapping applicability, extraction accuracy and cro
 On December 16, 2026, Yunik Tamrakar requested a second application with blinded cases, discrepancy discovery and verification of corrections. Codex authored the workshop checkout, proposed scenarios and labels, observer, reviewer interface, coordinator comparison, tests and guides. They share project authorship. Scripted browser runs simulate both the participant and the application. Independent authorship, human evaluation, reviewer agreement and external use remain unestablished.
 
 Yunik requested a built-in alternative to inspecting each receipt in browser developer tools. Codex implemented and tested the network viewer and the request-body comparison on December 16, 2026. Human evaluation remains pending.
+
+On December 16, 2026, Yunik identified that the receipt exercise treated a transaction error as uncertainty about verified data collection. He directed separate judgments for the received fields and the transaction. Codex revised the exercise, scoring, display and tests and authored the proposed v2 case mix. The design has not been independently validated.

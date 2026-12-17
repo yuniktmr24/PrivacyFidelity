@@ -3,7 +3,7 @@
 import hashlib
 import json
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
@@ -38,6 +38,7 @@ def sample_fields(body: bytes) -> tuple[str, ...] | None:
 class Checkout:
     mapping: tuple[str, ...]
     available: bool = True
+    acknowledge_fields: bool = True
 
     def __post_init__(self) -> None:
         if (
@@ -50,7 +51,7 @@ class Checkout:
     def remove(self, names: set[str]) -> "Checkout":
         if not names or "email" in names or not names <= set(self.mapping):
             raise ValueError("Select existing optional fields")
-        return Checkout(tuple(k for k in self.mapping if k not in names), self.available)
+        return replace(self, mapping=tuple(k for k in self.mapping if k not in names))
 
 
 def attach_studio(
@@ -79,7 +80,7 @@ def attach_studio(
         if names is None:
             raise HTTPException(400)
         status = 200 if checkout.available else 503
-        if "x-review-run" in request.headers:
+        if "x-review-run" in request.headers and checkout.acknowledge_fields:
             witness(case, revision, request.headers["x-review-run"], list(names), status)
         return JSONResponse(
             {"accepted": checkout.available},
@@ -87,5 +88,7 @@ def attach_studio(
             headers={
                 "X-Receipt-Fields": ",".join(names),
                 "X-Receipt-SHA256": hashlib.sha256(body).hexdigest(),
-            },
+            }
+            if checkout.acknowledge_fields
+            else {},
         )

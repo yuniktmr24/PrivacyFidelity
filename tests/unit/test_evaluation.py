@@ -15,15 +15,17 @@ BASE = "http://127.0.0.1:8774"
 
 
 def capture(fields=("email",), **kw):
-    return replace(Capture("a" * 32, "time", 0, "test", fields, fields, 200, None), **kw)
+    body = json.dumps({k: SAMPLE[k] for k in fields}, separators=(",", ":")).encode()
+    trace = ReceiptTrace(body, hashlib.sha256(body).hexdigest()) if fields else None
+    return replace(Capture("a" * 32, "time", 0, "test", fields, fields, 200, None, trace), **kw)
 
 
 @pytest.mark.parametrize(
     "change",
     [
         {"received": ()},
-        {"status": 503},
-        {"failure": "blocked_request"},
+        {"trace": None},
+        {"failure": "blocked_request", "received": ()},
         {"sent": ("email", "member_id")},
         {"sent": ("email", "email"), "received": ("email", "email")},
         {"received": ("device_id",), "sent": ("device_id",)},
@@ -31,6 +33,54 @@ def capture(fields=("email",), **kw):
 )
 def test_uncertainty_withholds_finding(change):
     assert capture(**change).finding().verdict == "inconclusive"
+
+
+@pytest.mark.parametrize(
+    "status,transaction",
+    [
+        (200, "succeeded"),
+        (201, "succeeded"),
+        (400, "failed"),
+        (500, "failed"),
+        (503, "failed"),
+        (None, "unconfirmed"),
+    ],
+)
+@pytest.mark.parametrize(
+    "names,verdict",
+    [(("email",), "consistent_under_tested_conditions"), (("device_id", "email"), "contradicted")],
+)
+def test_receipt_proof_is_independent_of_transaction(status, transaction, names, verdict):
+    sample = capture(names, status=status, failure="receipt_unconfirmed")
+    assert sample.receipt_verified
+    assert sample.finding().verdict == verdict
+    assert sample.record(False)["transaction_status"] == transaction
+    assert "finding" not in sample.record(False)
+    assert sample.record(True)["finding"]["verdict"] == verdict
+    for bad in (
+        replace(sample, received=()),
+        replace(sample, trace=None),
+        replace(sample, trace=ReceiptTrace(sample.trace.body, "f" * 64)),
+    ):
+        assert not bad.receipt_verified
+        assert bad.finding().verdict == "inconclusive"
+        assert bad.record(False)["transaction_status"] == transaction
+
+
+def test_migrated_decision_cannot_be_rescored_as_reviewer_error(tmp_path):
+    batch = Session(tmp_path, scripted=True)
+    case = next(k for k, v in batch.labels.items() if v["status"] == 503 and not v["fields"])
+    trial = batch.trials[case]
+    trial.captures = [capture(status=503)]
+    trial.advance(Action(action="decide", verdict="inconclusive", previous="a" * 32), 8774)
+    trial.prior_decision = True
+    batch.persist()
+    record = trial.public()
+    assert record["decision"]["verdict"] == "inconclusive"
+    assert record["attempts"][0]["finding"]["verdict"] == "consistent_under_tested_conditions"
+    score = json.loads((batch.private / "comparison.json").read_bytes())["decisions"][case]
+    assert score["reviewer_matches_design"] is None
+    assert score["tool_matches_design"] and score["transaction_status"] == "failed"
 
 
 @pytest.mark.parametrize(
@@ -64,7 +114,7 @@ def test_network_digest_required_and_not_in_review(tmp_path):
     batch = Session(tmp_path, scripted=True)
     case, other, *_ = batch.trials
     trial = batch.trials[case]
-    trial.captures = [capture(), capture(trace=matched, run_id="b" * 32)]
+    trial.captures = [capture(trace=None), capture(trace=matched, run_id="b" * 32)]
     batch.persist()
     with TestClient(create_app(batch, 8774), base_url=BASE) as client:
         path = "/network/" + case + "/"
@@ -199,7 +249,7 @@ def test_partial_failed_retest_and_manual_disagreement(monkeypatch):
         [
             capture(("device_id", "email", "member_id")),
             capture(("email", "member_id"), revision=1, run_id="b" * 32),
-            capture(revision=2, failure="capture_mismatch", run_id="c" * 32),
+            capture(revision=2, failure="capture_mismatch", received=(), run_id="c" * 32),
             capture(revision=2, run_id="d" * 32),
         ]
     )

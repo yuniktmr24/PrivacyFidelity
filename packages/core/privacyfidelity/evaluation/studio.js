@@ -35,7 +35,9 @@ document.querySelector('#send').onclick = async event => {
     // A failed receipt must never look successful.
   }
   result.dataset.complete = confirmed ? 'yes' : 'no'
-  result.textContent = confirmed ? 'Receipt request received.' : 'Receipt request unconfirmed.'
+  result.textContent = confirmed ? 'Receipt transaction succeeded.'
+    : evidence?.status >= 400 ? 'Receipt transaction failed. Check the server evidence below.'
+    : 'Transaction status unconfirmed.'
   if (location.hash) result.textContent += ' Inspect the evidence below, then return to your review.'
   const panel = document.querySelector('#manual-evidence')
   if (panel && window.NetworkEvidence) {

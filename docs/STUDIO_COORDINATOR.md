@@ -38,7 +38,18 @@ This tool observes the local receipt POST JSON body. The receiver and viewer are
 
 ## Coordinator-only design and records
 
-The six design cases include two email-only replicates, two different single extra fields, both extra fields together, and an unavailable receipt endpoint. The last case returns HTTP 503. Even if fields are visible, this protocol withholds a conclusion without confirmed completion. That is an operational rule for this exercise. It does not establish that a failed transmission exposed no data.
+In the v2 exercise, the server’s HTTP status and the evidence of receipt vary independently. Keep the following design private during review.
+
+| Receiver evidence | HTTP status | Privacy finding | Transaction |
+|---|---|---|---|
+| Verified email only | 200 | Consistent within this test | Succeeded |
+| Verified email only | 503 | Consistent within this test | Failed |
+| Verified email and device ID | 200 | Discrepancy | Succeeded |
+| Verified email and member ID | 503 | Discrepancy | Failed |
+| Verified email and both IDs | 200 | Discrepancy | Succeeded |
+| Receiver withholds field names and checksum | 200 | Inconclusive | Succeeded |
+
+The `privacyfidelity-studio-v2` report provides `receipt_verified` and `transaction_status` alongside the raw HTTP status for each attempt. The privacy finding remains hidden until the reviewer commits a decision. New captures require matching approved fields and a matching digest over the actual bytes. Legacy field-only observations retain their original evidence basis and are marked separately. Transaction status describes the local endpoint response. It makes no claim about email delivery, retention or downstream use.
 
 | Location within each session | Contents |
 |---|---|
@@ -48,10 +59,12 @@ The six design cases include two email-only replicates, two different single ext
 
 Use `shasum -a 256 private/key.json` from the session directory to compare with the initial export’s `key_sha256`. A matching digest detects a changed key if the original export is retained independently. It does not authenticate a reviewer. Preserve both exports, the comparison and key separately from the source bundle.
 
-A baseline must have the intended sent and received fields and response to qualify for comparison. Otherwise the two match indicators are null. Inspect every attempt, including retries. The first recorded finding references a specific run. A repaired case remains unverified until a fresh automated capture is consistent, the separate manual submission matches and the reviewer confirms. A disagreement remains visible. A completed case can be inconclusive or unconfirmed.
+The comparison records transaction agreement separately. Privacy agreement requires the intended fields and evidence conditions. The deliberately missing acknowledgment requires an observed submission and response without either evidence header. A broken browser cannot earn credit for it. Inspect every attempt, including retries. A privacy repair requires a verified fresh capture, matching fields on a separate manual submission, and an explicit confirmation. The transaction can still fail. Decisions carried over from the previous rule are retained and excluded from v2 reviewer scoring.
 
 ## Change record and open questions
 
 December 16, 2026. First local exercise with synthetic data, automated UI tests and self-reported verification. Proposed labels still require outside review. Before making broader claims, assess independent application authorship, unseen cases, reviewer agreement, other platforms and a separate matched manual comparison. Confirm participation and permission for any later use.
 
 December 16, 2026. Added a network viewer to both surfaces. Document the build and whether the viewer was available for each case. A session spanning the update is a rehearsal. Start a fresh session for a uniform evaluation.
+
+December 16, 2026. Split privacy assessment and HTTP outcome in v2. Use a fresh session for new reviews. Do not pool v1 and v2 results.

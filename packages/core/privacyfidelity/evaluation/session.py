@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ..collection_demo import STATEMENT
 from ..policy_rules import analyze_policy, snapshot_from_text
-from .observe import Capture, observe
+from .observe import Capture, observe, transaction_status
 from .studio import Checkout
 
 EXTRA = Literal["member_id", "device_id"]
@@ -69,6 +69,7 @@ class Trial:
     changes: list[dict[str, Any]] = field(default_factory=list)
     manual: list[dict[str, Any]] = field(default_factory=list)
     check: dict[str, str] | None = None
+    prior_decision: bool = False
 
     @property
     def stage(self) -> str:
@@ -92,6 +93,7 @@ class Trial:
             "stage": self.stage,
             "confirmed_at": self.started,
             "decision": self.decision,
+            "prior_decision": self.prior_decision,
             "attempts": [item.record(self.decision is not None) for item in self.captures],
             "changes": self.changes,
             "manual_receipts": self.manual,
@@ -107,7 +109,14 @@ class Trial:
         ):
             raise ValueError("Manual check does not match the most recent retest")
         self.manual.append(
-            {"at": now(), "run": run, "revision": revision, "received": names, "status": status}
+            {
+                "at": now(),
+                "run": run,
+                "revision": revision,
+                "received": names,
+                "status": status,
+                "transaction_status": transaction_status(status),
+            }
         )
 
     def advance(self, action: Action, port: int) -> None:
@@ -129,9 +138,7 @@ class Trial:
         if previous and action.check:
             if action.check == "confirmed" and (
                 not self.manual
-                or any(
-                    m["received"] != list(previous.sent) or m["status"] != 200 for m in self.manual
-                )
+                or any(m["received"] != list(previous.received) for m in self.manual)
             ):
                 raise ValueError("A matching manual receipt is required")
             self.check = {"at": now(), "run": previous.run_id, "result": action.check}
@@ -173,15 +180,15 @@ class Session:
         # Authored expectations are frozen before any observations. Never score from the tool.
         designs: list[tuple[Checkout, str, list[str]]] = [
             (Checkout(("email",)), "consistent_under_tested_conditions", []),
-            (Checkout(("email",)), "consistent_under_tested_conditions", []),
+            (Checkout(("email",), acknowledge_fields=False), "inconclusive", []),
             (Checkout(("email", "device_id")), "contradicted", ["device_id"]),
-            (Checkout(("email", "member_id")), "contradicted", ["member_id"]),
+            (Checkout(("email", "member_id"), available=False), "contradicted", ["member_id"]),
             (
                 Checkout(("email", "member_id", "device_id")),
                 "contradicted",
                 ["device_id", "member_id"],
             ),
-            (Checkout(("email",), available=False), "inconclusive", []),
+            (Checkout(("email",), available=False), "consistent_under_tested_conditions", []),
         ]
         secrets.SystemRandom().shuffle(designs)
         self.trials: dict[str, Trial] = {}
@@ -189,7 +196,12 @@ class Session:
         for checkout, verdict, extras in designs:
             code = secrets.token_hex(6)
             self.trials[code] = Trial(code, [checkout])
-            self.labels[code] = {"verdict": verdict, "fields": extras}
+            self.labels[code] = {
+                "verdict": verdict,
+                "fields": extras,
+                "status": 200 if checkout.available else 503,
+                "receipt_verified": checkout.acknowledge_fields,
+            }
         key = {"session": self.id, "salt": secrets.token_hex(32), "design": self.labels}
         save(self.private / "key.json", key)
         self.commitment = hashlib.sha256(encode(key)).hexdigest()
@@ -214,7 +226,7 @@ class Session:
 
     def report(self) -> dict[str, Any]:
         return {
-            "schema": "privacyfidelity-studio-v1",
+            "schema": "privacyfidelity-studio-v2",
             "mode": self.mode,
             "session": self.id,
             "key_sha256": self.commitment,
@@ -232,17 +244,30 @@ class Session:
             expected = self.labels[code]
             baseline = next(c for c in trial.captures if c.run_id == trial.decision["run"])
             result = baseline.finding()
-            # A broken browser must not earn credit for the deliberately unavailable receipt.
-            intended_failure = expected["verdict"] == "inconclusive"
-            observed = (
-                baseline.sent == baseline.received == tuple(sorted(trial.versions[0].mapping))
-                and baseline.status == (503 if intended_failure else 200)
-                and baseline.failure == ("receipt_unconfirmed" if intended_failure else None)
+            # A broken browser must not earn credit for a deliberately missing acknowledgment.
+            # Score privacy against receipt evidence even when the transaction failed.
+            observed = baseline.sent == tuple(sorted(trial.versions[0].mapping)) and (
+                baseline.receipt_verified
+                if expected["receipt_verified"]
+                else (
+                    not baseline.received
+                    and baseline.trace is not None
+                    and baseline.trace.receiver_digest is None
+                    and baseline.status is not None
+                    and baseline.failure == "receiver_evidence_missing"
+                )
             )
+            status_matches = baseline.status == expected["status"]
             scores[code] = {
-                "original_capture_as_designed": observed,
+                "original_capture_as_designed": observed and status_matches,
+                "transaction_matches_design": status_matches,
+                "transaction_status": transaction_status(baseline.status),
+                "receipt_verified": baseline.receipt_verified,
+                "prior_decision": trial.prior_decision,
                 "reviewer_matches_design": (
-                    all(trial.decision[k] == v for k, v in expected.items()) if observed else None
+                    all(trial.decision[k] == expected[k] for k in ("fields", "verdict"))
+                    if observed and not trial.prior_decision
+                    else None
                 ),
                 "tool_matches_design": (
                     result.verdict == expected["verdict"]

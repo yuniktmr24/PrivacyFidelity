@@ -34,7 +34,8 @@ window.NetworkEvidence = (() => {
     }
     const compared = hash && serverHash
     const same = compared && hash === serverHash
-    const ok = data.status === 200 && same && fieldMatch
+    const verified = same && fieldMatch
+    const success = data.status >= 200 && data.status < 300
 
     root.hidden = false
     root.className = 'network'
@@ -79,18 +80,19 @@ window.NetworkEvidence = (() => {
     }
     const status = get('.net-status')
     status.textContent = data.status ? 'HTTP ' + data.status : 'No response'
-    status.classList.toggle('net-warn', data.status !== 200)
+    status.classList.toggle('net-warn', !success)
     get('.net-names').textContent = hasFields ? responseNames.join(', ') : 'Unavailable'
     const label = get('.net-match')
     label.textContent = !compared ? 'Body match unverified' : same ? 'Request bytes match' : 'Request bytes differ'
     label.classList.toggle('net-warn', !same)
     get('.net-client').textContent = hash || 'Unavailable'
     get('.net-server').textContent = serverHash || 'Unavailable'
-    if (!ok) {
+    if (!verified || !success) {
       const issue = get('.net-issue')
       issue.hidden = false
-      issue.textContent = data.status !== 200 ? 'The receipt request was not confirmed. A visible payload does not mean the request succeeded.'
-        : 'The transmitted data could not be verified against the server response.'
+      issue.textContent = verified
+        ? 'The server received the fields shown here. The transaction failed after the data reached the server.'
+        : 'The server’s field list or checksum is missing or inconsistent. The browser payload alone cannot establish what the server received.'
     }
   }
 

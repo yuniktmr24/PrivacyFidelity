@@ -39,17 +39,21 @@ def local_server(batch):
             thread.join(5)
 
 
-def inspect_panel(panel, body, status):
+def inspect_panel(panel, body, status, acknowledged=True):
     panel.locator(".net-json").wait_for()
     assert json.loads(panel.locator(".net-json").text_content()) == json.loads(body)
     panel.locator(".net-mode").click()
     assert panel.locator(".net-json").text_content().encode() == body
     assert panel.locator(".net-status").text_content() == f"HTTP {status}"
-    assert panel.locator(".net-issue").is_visible() == (status != 200)
+    assert panel.locator(".net-issue").is_visible() == (status != 200 or not acknowledged)
     digest = hashlib.sha256(body).hexdigest()
     assert panel.locator(".net-client").text_content() == digest
-    assert panel.locator(".net-server").text_content() == digest
-    assert panel.locator(".net-names").text_content() == ", ".join(sorted(json.loads(body)))
+    assert panel.locator(".net-server").text_content() == (
+        digest if acknowledged else "Unavailable"
+    )
+    assert panel.locator(".net-names").text_content() == (
+        ", ".join(sorted(json.loads(body))) if acknowledged else "Unavailable"
+    )
 
 
 @pytest.mark.browser
@@ -71,12 +75,19 @@ def test_all_cases_through_browser(tmp_path):
             # Act from visible observations. Compare to the private key only after the run.
             before = trial.captures[0]
             assert before.trace is not None
-            inspect_panel(page.locator(".network").first, before.trace.body, before.status)
-            assert before.received == before.sent and before.status in (200, 503)
-            extras = set(before.sent) - {"email"}
+            acknowledged = bool(before.received)
+            inspect_panel(
+                page.locator(".network").first, before.trace.body, before.status, acknowledged
+            )
+            assert before.status in (200, 503)
+            assert before.received == (before.sent if acknowledged else ())
+            assert not page.get_by_text("Privacy finding", exact=True).count()
+            transaction = "Failed" if before.status == 503 else "Succeeded"
+            assert transaction in page.locator("dl").inner_text()
+            extras = set(before.received) - {"email"}
             verdict = (
                 "inconclusive"
-                if before.status != 200
+                if not acknowledged
                 else ("contradicted" if extras else "consistent_under_tested_conditions")
             )
             page.locator(f'#decide [value="{verdict}"]').check()
@@ -102,10 +113,12 @@ def test_all_cases_through_browser(tmp_path):
                 shop.locator("#book").click()
                 with shop.expect_response(lambda r: r.url.endswith("/receipt")) as receipt:
                     shop.locator("#send").click()
-                assert receipt.value.status == 200
+                assert receipt.value.status == before.status
                 assert receipt.value.headers["x-receipt-fields"] == "email"
                 assert list(receipt.value.request.post_data_json) == ["email"]
-                inspect_panel(shop.locator(".network"), receipt.value.request.post_data_buffer, 200)
+                inspect_panel(
+                    shop.locator(".network"), receipt.value.request.post_data_buffer, before.status
+                )
                 shop.close()
                 page.locator("#sign [value=confirmed]").check()
                 page.locator("#sign button").click()
@@ -124,6 +137,20 @@ def test_all_cases_through_browser(tmp_path):
                 page.get_by_text("Finding recorded", exact=True).wait_for()
                 assert not trial.public()["verified"]
             assert trial.stage == "done"
+            assert trial.public()["attempts"][0]["finding"]["verdict"] == verdict
+            assert trial.public()["attempts"][0]["transaction_status"] == transaction.lower()
+            assert trial.public()["attempts"][0]["receipt_verified"] == acknowledged
+            assert page.get_by_text("Privacy finding", exact=True).first.is_visible()
+        matrix = {
+            (c.captures[0].status, c.captures[0].finding().verdict) for c in batch.trials.values()
+        }
+        assert matrix == {
+            (200, "consistent_under_tested_conditions"),
+            (200, "contradicted"),
+            (200, "inconclusive"),
+            (503, "consistent_under_tested_conditions"),
+            (503, "contradicted"),
+        }
         assert page.locator("#counter").inner_text() == "6 of 6"
         page.reload()
         page.get_by_text("Download completed review").wait_for()
@@ -138,6 +165,11 @@ def test_all_cases_through_browser(tmp_path):
         assert key == (batch.private / "key.json").read_bytes()
         scores = json.loads((batch.private / "comparison.json").read_bytes())["decisions"]
         assert len(scores) == 6 and sum(s["verified_after_change"] for s in scores.values()) == 3
+        assert all(s["transaction_matches_design"] for s in scores.values())
+        assert any(
+            s["transaction_status"] == "failed" and s["verified_after_change"]
+            for s in scores.values()
+        )
         assert all(
             s["reviewer_matches_design"] and s["tool_matches_design"] for s in scores.values()
         )

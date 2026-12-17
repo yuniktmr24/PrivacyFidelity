@@ -25,3 +25,5 @@ On December 16, 2026, Yunik identified that the receipt exercise treated a trans
 On December 16, 2026, Yunik reported that refreshing returned him to the first unfinished case and suggested a restart option. Codex added and tested selected-case navigation across refreshes, an export and confirmation dialog, and separate results for each restart.
 
 On December 16, 2026, Yunik proposed making the dashboard a page in PrivacyFidelity. Codex integrated the same exercise under `/samples/evaluation/`, added workspace navigation and tested the mounted and standalone versions in scripted local browser sessions.
+
+On December 16, 2026, Yunik requested a separate end-to-end Juniper Studio demo with a full policy and multiple commitments. Codex authored the fictional notice, browser workflows, synthetic receiver, review interface, report and regression tests using the existing rules engine and receipt assessment. This rehearsal has fixed examples. Independent label review and human evaluation remain open.

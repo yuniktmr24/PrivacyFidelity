@@ -56,7 +56,7 @@
 @media (max-width: 1000px) {
   .sample-header .workspace-bar { padding: 0 30px; }
 }
-@media (max-width: 880px) {
+@media (max-width: 1040px) {
   header.topbar.workspace-bar, .sample-header .workspace-bar {
     flex-wrap: wrap;
     height: auto;
@@ -74,4 +74,8 @@
   .workspace-bar .environment, .sample-header .button svg { display: none; }
   .workspace-bar .workspace-nav { gap: 16px; }
   .workspace-nav > * { font-size: 13px; }
+}
+@media (max-width: 450px) {
+  .workspace-bar .workspace-nav { gap: 10px; height: auto; min-height: 54px; justify-content: space-between; }
+  .workspace-bar .workspace-nav > * { flex: 1; font-size: 12px; text-align: center; justify-content: center; line-height: 1.25; }
 }

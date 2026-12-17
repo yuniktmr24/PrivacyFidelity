@@ -105,6 +105,12 @@ def create_app(session: Session | None, port: int | None = None, *, prefix: str 
 
     attach_studio(app, lookup, witness)
 
+    if prefix:
+        # Keep the reviewer-only CLI limited to the original blinded receipt cases.
+        from .full_policy import create_review
+
+        app.mount("/full-policy", create_review())
+
     @app.get("/")
     def home() -> Response:
         page = (assets / "review.html").read_text(encoding="utf-8")

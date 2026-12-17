@@ -154,6 +154,8 @@ onBeforeUnmount(() => { window.removeEventListener('beforeunload', warnUnsaved);
         <span aria-current="page">Policy analysis</span>
         <a :href="sampleUrl" :target="keepPolicyOpen ? '_blank' : undefined" rel="noopener"
            :title="keepPolicyOpen ? 'Opens in a new tab to keep your policy work open' : undefined">Sample evaluation<span v-if="keepPolicyOpen" aria-label="opens in new tab"> ↗</span></a>
+        <a :href="sampleUrl + 'full-policy/'" :target="keepPolicyOpen ? '_blank' : undefined" rel="noopener"
+           :title="keepPolicyOpen ? 'Opens in a new tab to keep your policy work open' : undefined">Full policy review<span v-if="keepPolicyOpen" aria-label="opens in new tab"> ↗</span></a>
       </nav>
       <div class="environment"><span class="status-dot"></span> LOCAL WORKSPACE <span class="version">v0.6</span></div>
     </header>

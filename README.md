@@ -34,6 +34,10 @@ The six Juniper Studio cases test one synthetic receipt promise. They use their 
 
 For a participant session, use the [standalone reviewer setup](docs/STUDIO_COORDINATOR.md) to provide just the exercise. It uses the same dashboard without the policy workspace.
 
+## Full policy review
+
+Choose **Full policy review** in the workspace header for a separate [Juniper Studio walkthrough](docs/JUNIPER_FULL_POLICY.md). Start at [the full notice](http://127.0.0.1:8766/samples/evaluation/full-policy/) on the default workspace port. The demo extracts quoted candidates with the local rules engine. Test four commitments, inspect evidence, change the fictional workshop settings, verify in fresh Chromium and export the assessment. Record the remaining items for follow-up. Only this bundled notice and its defined workflows are supported. The six-case exercise and its saved results stay separate.
+
 ## Review interpretations before testing
 
 Cards are **Extracted policy statements**, always marked **Behavior not tested**. Declared practices, obligations, permissions and prohibitions are separate interpretations; missing fields are extraction uncertainty, not proof of policy omissions. Conditions with uncertain scope and section references remain visible for review.

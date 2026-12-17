@@ -28,6 +28,9 @@ const activeEditors = ref(new Set<string>())
 const activeDemoRuns = ref(new Set<string>())
 function trackDemo(id: string, active: boolean) { if (active) activeDemoRuns.value.add(id); else activeDemoRuns.value.delete(id) }
 const hasDraft = computed(() => activeEditors.value.size > 0 || activeDemoRuns.value.size > 0)
+// Keep unfinished policy work in its tab. Vite serves the UI separately in development.
+const keepPolicyOpen = computed(() => !!(policy.value || url.value || report.value || busy.value || hasDraft.value))
+const sampleUrl = import.meta.env.DEV ? 'http://127.0.0.1:8766/samples/evaluation/' : '/samples/evaluation/'
 function trackEditor(id: string, active: boolean) { if (active) activeEditors.value.add(id); else activeEditors.value.delete(id) }
 const modality = ref<Modality | ''>('')
 const observability = ref<Observability | ''>('')
@@ -145,8 +148,13 @@ onBeforeUnmount(() => { window.removeEventListener('beforeunload', warnUnsaved);
 
 <template>
   <div class="app-shell">
-    <header class="topbar">
+    <header class="topbar workspace-bar">
       <a class="brand" href="/" aria-label="PrivacyFidelity home"><span class="brand-mark" aria-hidden="true">pf<span>·</span></span><span>PrivacyFidelity</span></a>
+      <nav class="workspace-nav" aria-label="Workspace">
+        <span aria-current="page">Policy analysis</span>
+        <a :href="sampleUrl" :target="keepPolicyOpen ? '_blank' : undefined" rel="noopener"
+           :title="keepPolicyOpen ? 'Opens in a new tab to keep your policy work open' : undefined">Sample evaluation<span v-if="keepPolicyOpen" aria-label="opens in new tab"> ↗</span></a>
+      </nav>
       <div class="environment"><span class="status-dot"></span> LOCAL WORKSPACE <span class="version">v0.6</span></div>
     </header>
     <main>

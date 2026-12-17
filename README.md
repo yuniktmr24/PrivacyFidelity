@@ -26,6 +26,14 @@ Open http://127.0.0.1:8766. Choose **Try synthetic sample**, then **Analyze poli
 
 A public direct URL verified locally on 2026-11-25 is https://policies.python.org/python.org/Privacy-Notice/. Public content and availability can change; this is a retrieval smoke check, not an accuracy benchmark. Python.org links to this separate policy subdomain, so automatic same-host discovery from its homepage does not follow that link.
 
+## Sample evaluation
+
+Choose **Sample evaluation** in the workspace header or open [the dashboard](http://127.0.0.1:8766/samples/evaluation/) on the same server. **Policy analysis** takes you back. If you have policy input or a report open, the sample opens in a separate tab to preserve it.
+
+The six Juniper Studio cases test one synthetic receipt promise. They use their own sample data and never run against a policy or URL entered in the workspace. Opening the dashboard starts one shared exercise per running server. Switching pages in the same tab keeps the selected case when tab storage is available. **Restart evaluation** starts a new assignment across all tabs. Prior reports remain under `artifacts/evaluation/`. Export before stopping the server to keep a portable copy.
+
+For a participant session, use the [standalone reviewer setup](docs/STUDIO_COORDINATOR.md) to provide just the exercise. It uses the same dashboard without the policy workspace.
+
 ## Review interpretations before testing
 
 Cards are **Extracted policy statements**, always marked **Behavior not tested**. Declared practices, obligations, permissions and prohibitions are separate interpretations; missing fields are extraction uncertainty, not proof of policy omissions. Conditions with uncertain scope and section references remain visible for review.

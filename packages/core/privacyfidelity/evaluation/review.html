@@ -2,18 +2,23 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PrivacyFidelity · Receipt review</title>
-<link rel="stylesheet" href="/assets/network.css"><script defer src="/assets/network.js"></script>
-<link rel="stylesheet" href="/assets/review.css"><script defer src="/assets/review.js"></script>
+<title>Sample evaluation · Juniper Studio · PrivacyFidelity</title>
+<link rel="stylesheet" href="assets/network.css"><script defer src="assets/network.js"></script>
+<link rel="stylesheet" href="assets/review.css"><script defer src="assets/review.js"></script>
+<!-- workspace styles -->
 </head>
 <body>
-<header><div class="bar">
-<div class="brand"><svg viewBox="0 0 32 36" width="28" aria-hidden="true">
+<header class="sample-header"><div class="bar workspace-bar">
+<div class="brand"><span class="brand-mark" aria-hidden="true">pf<span>·</span></span><svg viewBox="0 0 32 36" width="28" aria-hidden="true">
 <path d="M16 1 30 6V17Q30 28 16 35Q2 28 2 17V6Z" fill="#096253"/>
 <path d="m9 17 5 5 10-11" fill="none" stroke="#fff" stroke-width="3.3" stroke-linejoin="round"/>
 </svg>PrivacyFidelity</div>
 <span class="local">Local evaluation</span>
-<a class="button" href="/review.json" download="review.json"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8 1v9m-4-4 4 4 4-4M2 10v4h12v-4"/></svg>Export review</a>
+<nav class="workspace-nav" aria-label="Workspace" hidden>
+  <a href="/">Policy analysis</a>
+  <span aria-current="page">Sample evaluation</span>
+</nav>
+<a class="button" href="review.json" download="review.json"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8 1v9m-4-4 4 4 4-4M2 10v4h12v-4"/></svg>Export review</a>
 </div></header>
 <div class="layout">
 <aside>
@@ -41,7 +46,7 @@
   <div class="eyebrow" id="restart-progress"></div>
   <h2 id="restart-title">Start a new evaluation?</h2>
   <p id="restart-description">You’ll start at Case 01 with six freshly shuffled cases. This ends the current session for all tabs. Saved results stay on this computer, but you can’t return to the old session in the dashboard.</p>
-  <p><a href="/review.json" download="review.json">Export current review</a></p>
+  <p><a href="review.json" download="review.json">Export current review</a></p>
   <div class="actions">
     <button id="cancel-restart" type="button" autofocus>Cancel</button>
     <button id="confirm-restart" class="primary" type="button">Start new evaluation</button>

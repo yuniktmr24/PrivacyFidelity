@@ -1,5 +1,8 @@
 const $ = selector => document.querySelector(selector)
 const view = $('#view')
+// The standalone reviewer has no policy workspace to return to.
+const inWorkspace = location.pathname !== '/'
+$('.workspace-nav').hidden = !inWorkspace
 const verdicts = {
   consistent_under_tested_conditions: 'Consistent in this test',
   contradicted: 'Discrepancy',
@@ -46,7 +49,7 @@ function start() {
 
 function checkout(trial, run) {
   const active = trial.stage === 'verify' && run === trial.attempts.at(-1)
-  return '/studio/' + trial.id + '/' + run.revision + '/' + (active ? '#' + run.run_id : '')
+  return 'studio/' + trial.id + '/' + run.revision + '/' + (active ? '#' + run.run_id : '')
 }
 
 function evidence(trial, run, i) {
@@ -104,7 +107,7 @@ function outcome(trial, run) {
     ${note}${trial.verified ? `<div class="notice success">Original submission &nbsp; ${fields(trial.attempts.find(a => a.run_id === decided.run).sent)}<br>
     Verified submission &nbsp; ${fields(run.received)}<br>The revised request reached the server with only email. The transaction status is shown separately.</div>` : ''}
     ${finished ? '<p>All cases are complete. Export your review to keep the evidence and your original decisions.</p>' : ''}
-    <div class="actions">${finished ? '<a class="button" href="/review.json" download="review.json">Download completed review</a>'
+    <div class="actions">${finished ? '<a class="button" href="review.json" download="review.json">Download completed review</a>'
       : '<button class="primary" id="next">Next open case →</button>'}</div></section>`
 }
 
@@ -131,8 +134,12 @@ function render() {
   }
   view.innerHTML = content
   history.replaceState({session:session.session, caseId:trial.id}, '')
+  if (inWorkspace) {
+    // Only an opaque case pointer, scoped to this tab. No evidence or policy input.
+    try { sessionStorage.setItem('pf.sample.case', trial.id) } catch { /* Storage disabled */ }
+  }
   document.querySelectorAll('a[download]').forEach(link => {
-    link.href = '/review.json?session_id=' + session.session
+    link.href = 'review.json?session_id=' + session.session
     link.download = 'review-' + session.session.slice(0, 10) + '.json'
   })
   view.querySelectorAll('[data-network]').forEach((el, i) => {
@@ -184,7 +191,7 @@ async function send(payload) {
   $('#error').hidden = true
   document.querySelectorAll('button,input').forEach(el => el.disabled = true)
   try {
-    const response = await fetch('/cases/' + trial.id, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+    const response = await fetch('cases/' + trial.id, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
     if (payload.action === 'sign' && response.status === 409)
       return warn('A matching receipt is required. Submit in the revised shop first, or record that you could not verify the fix.')
     if (!response.ok) throw Error()
@@ -213,7 +220,7 @@ $('#confirm-restart').onclick = async () => {
   $('#busy').textContent = 'Starting a new evaluation…'
   document.querySelectorAll('button,input').forEach(el => el.disabled = true)
   try {
-    const response = await fetch('/restart', {
+    const response = await fetch('restart', {
       method:'POST', headers:{'Content-Type':'application/json'},
       body:JSON.stringify({session_id:session.session, confirm:'restart'})
     })
@@ -227,11 +234,17 @@ $('#confirm-restart').onclick = async () => {
     document.querySelectorAll('button,input').forEach(el => el.disabled = false)
   }
 }
-fetch('/review.json').then(r => r.json()).then(data => {
+fetch('review.json').then(r => {
+  if (!r.ok) throw Error()
+  return r.json()
+}).then(data => {
   session = data
   const saved = history.state
-  const selected = saved?.session === session.session
-    ? session.cases.findIndex(c => c.id === saved.caseId) : -1
+  let caseId = saved?.session === session.session ? saved.caseId : null
+  if (inWorkspace && !caseId) {
+    try { caseId = sessionStorage.getItem('pf.sample.case') } catch { /* Storage disabled */ }
+  }
+  const selected = session.cases.findIndex(c => c.id === caseId)
   index = selected >= 0 ? selected : Math.max(0, firstOpen())
   render()
   $('#restart').disabled = false

@@ -1,6 +1,8 @@
 // The panel receives only the synthetic receipt body and two selected response headers.
 // Keep it separate from the saved review and never insert a traffic value as HTML.
 window.NetworkEvidence = (() => {
+  // This script lives in the same assets directory for both dashboard and checkout.
+  const rootPath = new URL('../', document.currentScript.src).pathname
   const allowed = new Map([
     ['email', 'guest@example.test'],
     ['member_id', 'simulated-membership'],
@@ -17,7 +19,8 @@ window.NetworkEvidence = (() => {
     const payload = JSON.parse(data.body)
     const names = Object.keys(payload).sort()
     if (!names.includes('email') || !names.every(k => allowed.has(k) && allowed.get(k) === payload[k])
-      || JSON.stringify(payload) !== data.body || !/^\/studio\/[0-9a-f]{12}\/\d+\/receipt$/.test(data.path)) {
+      || JSON.stringify(payload) !== data.body || !data.path.startsWith(rootPath)
+      || !/^studio\/[0-9a-f]{12}\/\d+\/receipt$/.test(data.path.slice(rootPath.length))) {
       throw Error('Unrecognized sample')
     }
 
@@ -98,7 +101,7 @@ window.NetworkEvidence = (() => {
 
   async function load(root, run, active) {
     try {
-      const response = await fetch('/network/' + run, {cache: 'no-store'})
+      const response = await fetch(rootPath + 'network/' + run, {cache: 'no-store'})
       if (!response.ok) throw Error()
       const data = await response.json()
       if (!data.available) {

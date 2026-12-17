@@ -29,6 +29,8 @@ from .collection_demo import preview as preview_collection
 from .consent_demo import DemoRequest, DemoResult
 from .consent_demo import execute as execute_demo
 from .consent_demo import preview as preview_demo
+from .evaluation.server import create_app as create_evaluation
+from .evaluation.session import Session as EvaluationSession
 from .policy_contracts import (
     PolicyAnalysis,
     PolicyInput,
@@ -165,7 +167,7 @@ def export_html(report: PolicyAnalysis) -> str:
 <h2>Source snapshot</h2><pre>{esc(report.document.normalized_text)}</pre></html>"""
 
 
-def create_app(*, testing: bool = False) -> FastAPI:
+def create_app(*, testing: bool = False, evaluation_session: EvaluationSession | None = None) -> FastAPI:
     store = Store()
 
     @asynccontextmanager
@@ -191,8 +193,14 @@ def create_app(*, testing: bool = False) -> FastAPI:
         response.headers.update({
             "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
             "Referrer-Policy": "no-referrer", "X-Frame-Options": "DENY",
-            "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
         })
+        # Preserve the sample's stricter policy, including its ban on form submissions.
+        response.headers.setdefault(
+            "Content-Security-Policy",
+            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+            "img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; "
+            "base-uri 'none'; form-action 'self'",
+        )
         return response
 
     def identity(request: Request, *, mutation: bool = False) -> str:
@@ -521,6 +529,9 @@ def create_app(*, testing: bool = False) -> FastAPI:
         identity(request, mutation=True)
         raise HTTPException(403, "Public behavioral scanning is not enabled in this local policy interface.")
 
+    sample_path = "/samples/evaluation"
+    app.mount(sample_path, create_evaluation(evaluation_session, prefix=sample_path), name="evaluation")
+
     web = ROOT / "apps/web/dist"
     if (web / "assets").is_dir():
         app.mount("/assets", StaticFiles(directory=web / "assets"), name="assets")
@@ -537,4 +548,5 @@ def create_app(*, testing: bool = False) -> FastAPI:
 def serve(port: int = 8766) -> None:
     import uvicorn
 
-    uvicorn.run(create_app(), host="127.0.0.1", port=port, access_log=False, log_level="warning")
+    uvicorn.run(create_app(), host="127.0.0.1", port=port, access_log=False, proxy_headers=False,
+                log_level="warning")

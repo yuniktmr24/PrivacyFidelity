@@ -16,14 +16,18 @@ from privacyfidelity.evaluation.studio import SAMPLE
 
 
 @contextmanager
-def local_server(batch):
+def local_server(batch, *, integrated=False):
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
         port = listener.getsockname()[1]
+        if integrated:
+            from privacyfidelity.policy_api import create_app as workspace
+
+            app = workspace(evaluation_session=batch)
+        else:
+            app = create_app(batch, port)
         server = uvicorn.Server(
-            uvicorn.Config(
-                create_app(batch, port), log_level="error", access_log=False, proxy_headers=False
-            )
+            uvicorn.Config(app, log_level="error", access_log=False, proxy_headers=False)
         )
         thread = threading.Thread(target=server.run, kwargs={"sockets": [listener]}, daemon=True)
         thread.start()
@@ -110,13 +114,27 @@ def test_restart_and_refresh_navigation(tmp_path):
 
 @pytest.mark.browser
 def test_all_cases_through_browser(tmp_path):
+    run_cases(tmp_path, integrated=False)
+
+
+@pytest.mark.browser
+def test_all_cases_in_workspace(tmp_path):
+    run_cases(tmp_path, integrated=True)
+
+
+def run_cases(tmp_path, *, integrated):
     batch = Session(tmp_path, scripted=True)
     key = (batch.private / "key.json").read_bytes()
-    with local_server(batch) as origin, sync_playwright() as playwright:
+    with local_server(batch, integrated=integrated) as origin, sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         page = browser.new_page()
         page.set_default_timeout(18000)
         page.goto(origin)
+        path = "/samples/evaluation/" if integrated else "/"
+        if integrated:
+            page.get_by_role("link", name="Sample evaluation").click()
+            page.wait_for_url(origin + path)
+        assert page.get_by_role("navigation", name="Workspace").is_visible() == integrated
         for i, trial in enumerate(batch.trials.values()):
             page.locator(f'nav [data-index="{i}"]').click()
             page.locator("#start input").check()
@@ -130,6 +148,10 @@ def test_all_cases_through_browser(tmp_path):
             acknowledged = bool(before.received)
             inspect_panel(
                 page.locator(".network").first, before.trace.body, before.status, acknowledged
+            )
+            assert (
+                page.locator(".net-path").first.inner_text()
+                == f"{path}studio/{trial.code}/0/receipt"
             )
             assert before.status in (200, 503)
             assert before.received == (before.sent if acknowledged else ())
@@ -162,6 +184,7 @@ def test_all_cases_through_browser(tmp_path):
                 with page.expect_popup() as opened:
                     page.locator("#sign a").click()
                 shop = opened.value
+                assert shop.url.startswith(f"{origin}{path}studio/{trial.code}/")
                 shop.locator("#book").click()
                 with shop.expect_response(lambda r: r.url.endswith("/receipt")) as receipt:
                     shop.locator("#send").click()
@@ -207,7 +230,7 @@ def test_all_cases_through_browser(tmp_path):
         page.reload()
         page.get_by_text("Download completed review").wait_for()
         with page.expect_download() as download:
-            page.locator("header a").click()
+            page.get_by_role("link", name="Export review", exact=True).click()
         raw = download.value.path().read_bytes()
         assert raw == (batch.directory / "review.json").read_bytes()
         assert json.loads(raw)["mode"] == "scripted_test"
@@ -225,4 +248,36 @@ def test_all_cases_through_browser(tmp_path):
         assert all(
             s["reviewer_matches_design"] and s["tool_matches_design"] for s in scores.values()
         )
+        browser.close()
+
+
+@pytest.mark.browser
+def test_sample_navigation_keeps_policy_and_review_separate(tmp_path):
+    batch = Session(tmp_path, scripted=True)
+    saved = (batch.directory / "review.json").read_bytes()
+    with local_server(batch, integrated=True) as origin, sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        page = browser.new_page(viewport={"width": 375, "height": 812})
+        page.set_default_timeout(5000)
+        page.goto(origin + "/samples/evaluation")
+        page.locator("#start").wait_for()
+        assert page.url == origin + "/samples/evaluation/"
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        page.locator('#cases [data-index="3"]').click()
+        page.get_by_role("link", name="Policy analysis").click()
+        page.get_by_role("link", name="Sample evaluation").click()
+        page.locator('#cases [data-index="3"][aria-current]').wait_for()
+        page.get_by_role("link", name="Policy analysis").click()
+        page.get_by_role("button", name="Try synthetic sample").click()
+        policy = page.locator("textarea").first.input_value()
+        assert policy and page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        with page.expect_popup() as opened:
+            page.get_by_role("link", name="Sample evaluation").click()
+        review = opened.value
+        review.locator("#restart").click()
+        with review.expect_response(origin + "/samples/evaluation/restart") as response:
+            review.locator("#confirm-restart").click()
+        assert response.value.json()["session"] != batch.id
+        assert (batch.directory / "review.json").read_bytes() == saved
+        assert page.url == origin + "/" and page.locator("textarea").first.input_value() == policy
         browser.close()

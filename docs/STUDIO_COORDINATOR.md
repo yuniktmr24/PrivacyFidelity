@@ -2,6 +2,12 @@
 
 **Internal setup. Keep the design and key away from the reviewer.** This is a local development exercise. Use one new session per reviewer. The application and proposed labels were built within the PrivacyFidelity project. A successful run demonstrates this workflow only.
 
+## Workspace preview
+
+For internal practice, run the built PrivacyFidelity workspace with `privacyfidelity serve --port 8766` and choose [Sample evaluation](http://127.0.0.1:8766/samples/evaluation/). The dashboard, checkout and evidence endpoints share that path prefix. The exercise starts on first use, has one session across the server’s tabs and never reads policy analysis inputs. The workspace remembers only the selected sample case ID in tab storage. A server restart creates a new assignment on the next visit.
+
+Use the standalone command below for a reviewer. It serves only the exercise and keeps workspace features out of the reviewer interface. A separate process has its own assignment. Keep the port local.
+
 ## Start a session
 
 Use this branch or its coordinator source bundle. The public v0.6.0 release does not include this command. From the extracted directory on macOS or Linux with Python 3.12, run the following. The first four commands install the environment once. The exercise needs no Node build, AI provider, identity or payment.

@@ -91,9 +91,9 @@ class Capture:
         return record
 
 
-def observe(port: int, case: str, revision: int) -> Capture:
-    origin = f"http://127.0.0.1:{port}"
-    base = f"{origin}/studio/{case}/{revision}/"
+def observe(port: int, case: str, revision: int, prefix: str = "") -> Capture:
+    root = f"http://127.0.0.1:{port}{prefix}"
+    base = f"{root}/studio/{case}/{revision}/"
     run_id = uuid4().hex
     started = datetime.now(UTC).isoformat()
     browser_version = "unavailable"
@@ -110,9 +110,9 @@ def observe(port: int, case: str, revision: int) -> Capture:
         if request.method == "GET" and request.url in {
             base,
             base + "mapping",
-            origin + "/assets/studio.js",
-            origin + "/assets/network.js",
-            origin + "/assets/network.css",
+            root + "/assets/studio.js",
+            root + "/assets/network.js",
+            root + "/assets/network.css",
         }:
             route.continue_()
             return

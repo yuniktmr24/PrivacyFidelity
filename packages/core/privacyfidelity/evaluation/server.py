@@ -20,16 +20,36 @@ class Restart(BaseModel):
     confirm: Literal["restart"]
 
 
-def create_app(session: Session, port: int) -> FastAPI:
-    host = f"127.0.0.1:{port}"
+def create_app(session: Session | None, port: int | None = None, *, prefix: str = "") -> FastAPI:
     app = FastAPI(openapi_url=None, docs_url=None, redoc_url=None)
     lock = Lock()
     assets = Path(__file__).parent
 
+    def local_port(request: Request) -> int:
+        # A mounted app uses the listening socket, never a client-supplied Host or URL.
+        if port is not None:
+            return port
+        address = request.scope.get("server")
+        return address[1] if address and isinstance(address[1], int) else 0
+
+    def current() -> Session:
+        if session is None:
+            raise HTTPException(409)
+        return session
+
     @app.middleware("http")
     async def local_only(request: Request, call_next: RequestResponseEndpoint) -> Response:
+        bound_port = local_port(request)
         headers = request.headers
-        if headers.get("host") != host or headers.get("sec-fetch-site") == "cross-site":
+        host = headers.get("host", "")
+        allowed_hosts = {f"127.0.0.1:{bound_port}"}
+        if prefix:
+            allowed_hosts.add(f"localhost:{bound_port}")
+        if (
+            not bound_port
+            or host not in allowed_hosts
+            or headers.get("sec-fetch-site") == "cross-site"
+        ):
             return Response(status_code=403)
         if request.method == "POST":
             if (
@@ -63,7 +83,7 @@ def create_app(session: Session, port: int) -> FastAPI:
         return Response(status_code=422)
 
     def lookup(case: str, revision: int) -> Checkout:
-        trial = session.trials.get(case)
+        trial = current().trials.get(case)
         # No lock here. Playwright calls this server while an action holds the lock.
         if not trial or not trial.started or not 0 <= revision < len(trial.versions):
             raise HTTPException(404)
@@ -73,6 +93,7 @@ def create_app(session: Session, port: int) -> FastAPI:
         if not lock.acquire(blocking=False):
             raise HTTPException(409)
         try:
+            session = current()
             if case not in session.trials:
                 raise HTTPException(409)
             session.trials[case].witness(revision, run, names, status)
@@ -86,7 +107,12 @@ def create_app(session: Session, port: int) -> FastAPI:
 
     @app.get("/")
     def home() -> Response:
-        return Response((assets / "review.html").read_bytes(), media_type="text/html")
+        page = (assets / "review.html").read_text(encoding="utf-8")
+        if prefix:
+            page = page.replace(
+                "<!-- workspace styles -->", '<link rel="stylesheet" href="/assets/workspace.css">'
+            )
+        return Response(page, media_type="text/html")
 
     @app.get("/assets/{name}")
     def asset(name: str) -> Response:
@@ -97,9 +123,17 @@ def create_app(session: Session, port: int) -> FastAPI:
 
     @app.get("/review.json")
     def report(session_id: str | None = None) -> Response:
+        nonlocal session
         with lock:
-            if session_id is not None and session_id != session.id:
+            if session_id is not None and session_id != current().id:
                 raise HTTPException(409)
+            # Policy-only use creates no sample files. All tabs share this one exercise.
+            if session is None:
+                try:
+                    session = Session(Path("artifacts/evaluation"))
+                except OSError:
+                    raise HTTPException(503) from None
+                print(f"Session folder (coordinator only): {session.directory}", flush=True)
             return Response(encode(session.report()), media_type="application/json")
 
     @app.post("/restart")
@@ -109,7 +143,7 @@ def create_app(session: Session, port: int) -> FastAPI:
             raise HTTPException(409)
         try:
             # A stale tab or double click cannot replace a newer session.
-            if request.session_id != session.id:
+            if session is None or request.session_id != session.id:
                 raise HTTPException(409)
             # Leave the old directory intact. Switch only after the new files exist.
             fresh = Session(session.directory.parent, scripted=session.mode == "scripted_test")
@@ -126,7 +160,7 @@ def create_app(session: Session, port: int) -> FastAPI:
     def network(case: str, run: str) -> JSONResponse:
         # Run-scoped, read-only projection. No source mappings, assignments or verdicts.
         with lock:
-            trial = session.trials.get(case)
+            trial = current().trials.get(case)
             capture = next((c for c in trial.captures if c.run_id == run), None) if trial else None
             if capture is None:
                 raise HTTPException(404)
@@ -136,7 +170,7 @@ def create_app(session: Session, port: int) -> FastAPI:
             return JSONResponse(
                 {
                     "available": True,
-                    "path": f"/studio/{case}/{capture.revision}/receipt",
+                    "path": f"{prefix}/studio/{case}/{capture.revision}/receipt",
                     "body": trace.body.decode("utf-8"),
                     "receiverDigest": trace.receiver_digest,
                     "received": list(capture.received),
@@ -145,14 +179,15 @@ def create_app(session: Session, port: int) -> FastAPI:
             )
 
     @app.post("/cases/{case}")
-    def act(case: str, action: Action) -> JSONResponse:
+    def act(case: str, action: Action, request: Request) -> JSONResponse:
         if not lock.acquire(blocking=False):
             raise HTTPException(409)
         try:
+            session = current()
             if case not in session.trials:
                 raise HTTPException(404)
             try:
-                session.trials[case].advance(action, port)
+                session.trials[case].advance(action, local_port(request), prefix)
             except ValueError:
                 raise HTTPException(409) from None
             session.persist()

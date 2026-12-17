@@ -23,3 +23,5 @@ Yunik requested a built-in alternative to inspecting each receipt in browser dev
 On December 16, 2026, Yunik identified that the receipt exercise treated a transaction error as uncertainty about verified data collection. He directed separate judgments for the received fields and the transaction. Codex revised the exercise, scoring, display and tests and authored the proposed v2 case mix. The design has not been independently validated.
 
 On December 16, 2026, Yunik reported that refreshing returned him to the first unfinished case and suggested a restart option. Codex added and tested selected-case navigation across refreshes, an export and confirmation dialog, and separate results for each restart.
+
+On December 16, 2026, Yunik proposed making the dashboard a page in PrivacyFidelity. Codex integrated the same exercise under `/samples/evaluation/`, added workspace navigation and tested the mounted and standalone versions in scripted local browser sessions.

@@ -119,7 +119,7 @@ class Trial:
             }
         )
 
-    def advance(self, action: Action, port: int) -> None:
+    def advance(self, action: Action, port: int, prefix: str = "") -> None:
         allowed = {
             "new": {"start"},
             "inspect": {"decide", "retry"},
@@ -166,7 +166,7 @@ class Trial:
                     "removed": sorted(action.fields),
                 }
             )
-        self.captures.append(observe(port, self.code, len(self.versions) - 1))
+        self.captures.append(observe(port, self.code, len(self.versions) - 1, prefix))
 
 
 class Session:

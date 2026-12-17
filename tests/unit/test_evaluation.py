@@ -14,6 +14,38 @@ from pydantic import ValidationError
 BASE = "http://127.0.0.1:8774"
 
 
+def test_workspace_mount_is_lazy_and_scoped(tmp_path, monkeypatch):
+    from privacyfidelity.policy_api import create_app as workspace
+
+    monkeypatch.chdir(tmp_path)
+    path = "/samples/evaluation/"
+    with TestClient(workspace(), base_url=BASE) as client:
+        token = client.get("/v1/session").json()["csrf_token"]
+        assert client.get("/review.json").status_code == 404
+        assert client.get("/assets/review.js").status_code == 404
+        assert client.get(path, headers={"host": "localhost:8774"}).status_code == 200
+        assert client.get(path + "private/key.json").status_code == 404
+        assert client.get(path + "private/comparison.json").status_code == 404
+        assert client.get(path + "review.json", headers={"host": "127.0.0.1:1"}).status_code == 403
+        assert client.get(path, headers={"sec-fetch-site": "cross-site"}).status_code == 403
+        assert not (tmp_path / "artifacts").exists()
+        report = client.get(path + "review.json")
+        assert "form-action 'none'" in report.headers["content-security-policy"]
+        assert report.headers["cache-control"] == "no-store"
+        assert len(report.json()["cases"]) == 6
+        assert token not in report.text and "design" not in report.text
+        assert client.post(path + "restart", json={}).status_code == 403
+        assert (
+            client.post(
+                path + "restart", json={}, headers={"origin": "http://elsewhere"}
+            ).status_code
+            == 403
+        )
+        assert client.get(path + "review.json").content == report.content
+        assert client.get("/v1/session").json()["csrf_token"] == token
+        assert len(list((tmp_path / "artifacts/evaluation").iterdir())) == 1
+
+
 def capture(fields=("email",), **kw):
     body = json.dumps({k: SAMPLE[k] for k in fields}, separators=(",", ":")).encode()
     trace = ReceiptTrace(body, hashlib.sha256(body).hexdigest()) if fields else None

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>PrivacyFidelity owned synthetic fixture</title>
+<body><h1>Synthetic consent fixture</h1><p id="policy">__POLICY__</p>
+<button id="accept">Accept advertising cookies</button><button id="reject">Reject advertising cookies</button>
+<p id="consent">unset</p>
+<script>
+'use strict';
+const faulty = __FAULTY__;
+document.cookie = 'pf_essential=synthetic; Path=/; SameSite=Strict';
+function advertise() { document.cookie = 'pf_ad=synthetic; Path=/; SameSite=Strict'; }
+if (faulty) advertise();
+document.getElementById('accept').addEventListener('click', () => {
+ document.getElementById('consent').textContent = 'accepted'; advertise();
+});
+document.getElementById('reject').addEventListener('click', () => {
+ document.getElementById('consent').textContent = 'rejected';
+ if (!faulty) document.cookie = 'pf_ad=; Max-Age=0; Path=/; SameSite=Strict';
+});
+</script></body></html>

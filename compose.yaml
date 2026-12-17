@@ -1,0 +1,14 @@
+services:
+  policy:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile
+    network_mode: none
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+    cpus: 1
+    pids_limit: 64

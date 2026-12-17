@@ -1,0 +1,15 @@
+# Development credits
+
+Yunik Tamrakar is the project lead and the contact for software citations. He supplied the project name, mission, requirements and milestone priorities, chose the rules baseline and optional model providers, and directed the review and demonstration workflows.
+
+## Implementation and evaluation
+
+Codex and its coding agents generated substantial portions of the Python implementation, Vue interface, contracts, tests, fixtures and documentation under the project lead’s direction. The examples and proposed evaluation labels are AI-assisted. Automated checks and local browser runs establish behavior in the tested conditions. They do not establish independent human validation.
+
+## Changes
+
+- On November 25, 2026, development covered source-linked policy analysis, local and hosted provider adapters, human review history, deterministic test planning, consent and collection fixtures, evidence export and preliminary assessment mappings.
+- On December 15, 2026, the project lead selected Apache-2.0.
+- On December 16, 2026, Codex prepared the source distribution, citation metadata, documentation, CI runner update, Docker exclusions and an explicitly synthetic key fixture. The release replaces a development-only excerpt with a new synthetic library example.
+
+Independent review of labels, mapping applicability, extraction accuracy and cross-platform reproducibility remains open. See [release checks](docs/RELEASE_VALIDATION.md).

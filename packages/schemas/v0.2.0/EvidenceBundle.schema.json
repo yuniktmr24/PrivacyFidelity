@@ -1,0 +1,657 @@
+{
+  "$defs": {
+    "Action": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "navigate_fixture",
+            "wait",
+            "click_reject",
+            "click_accept",
+            "inspect"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "wait_ms": {
+          "default": 0,
+          "maximum": 2000,
+          "minimum": 0,
+          "title": "Wait Ms",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "Action",
+      "type": "object"
+    },
+    "Commitment": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "0.2.0",
+          "default": "0.2.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "provenance": {
+          "minLength": 1,
+          "title": "Provenance",
+          "type": "string"
+        },
+        "source_document_id": {
+          "title": "Source Document Id",
+          "type": "string"
+        },
+        "source_spans": {
+          "items": {
+            "$ref": "#/$defs/SourceSpan"
+          },
+          "minItems": 1,
+          "title": "Source Spans",
+          "type": "array"
+        },
+        "actor": {
+          "title": "Actor",
+          "type": "string"
+        },
+        "action": {
+          "title": "Action",
+          "type": "string"
+        },
+        "data_type": {
+          "title": "Data Type",
+          "type": "string"
+        },
+        "recipient": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Recipient"
+        },
+        "purpose": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Purpose"
+        },
+        "modality": {
+          "enum": [
+            "require",
+            "permit",
+            "prohibit",
+            "unknown"
+          ],
+          "title": "Modality",
+          "type": "string"
+        },
+        "condition": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Condition"
+        },
+        "exceptions": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Exceptions",
+          "type": "array"
+        },
+        "temporal_constraints": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Temporal Constraints",
+          "type": "array"
+        },
+        "scope": {
+          "const": "owned_synthetic_fixture",
+          "default": "owned_synthetic_fixture",
+          "title": "Scope",
+          "type": "string"
+        },
+        "confidence_rationale": {
+          "title": "Confidence Rationale",
+          "type": "string"
+        },
+        "observability": {
+          "enum": [
+            "full",
+            "partial",
+            "none",
+            "unknown"
+          ],
+          "title": "Observability",
+          "type": "string"
+        },
+        "unresolved_references": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Unresolved References",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "provenance",
+        "source_document_id",
+        "source_spans",
+        "actor",
+        "action",
+        "data_type",
+        "recipient",
+        "purpose",
+        "modality",
+        "condition",
+        "exceptions",
+        "temporal_constraints",
+        "confidence_rationale",
+        "observability",
+        "unresolved_references"
+      ],
+      "title": "Commitment",
+      "type": "object"
+    },
+    "CookieMetadata": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "enum": [
+            "pf_ad",
+            "pf_essential"
+          ],
+          "title": "Name",
+          "type": "string"
+        },
+        "category": {
+          "enum": [
+            "advertising",
+            "essential"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "classification_source": {
+          "const": "owned-fixture-manifest-v1",
+          "default": "owned-fixture-manifest-v1",
+          "title": "Classification Source",
+          "type": "string"
+        },
+        "secure": {
+          "title": "Secure",
+          "type": "boolean"
+        },
+        "http_only": {
+          "title": "Http Only",
+          "type": "boolean"
+        },
+        "same_site": {
+          "enum": [
+            "Strict",
+            "Lax",
+            "None"
+          ],
+          "title": "Same Site",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "category",
+        "secure",
+        "http_only",
+        "same_site"
+      ],
+      "title": "CookieMetadata",
+      "type": "object"
+    },
+    "Experiment": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "0.2.0",
+          "default": "0.2.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "provenance": {
+          "minLength": 1,
+          "title": "Provenance",
+          "type": "string"
+        },
+        "commitment_ids": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Commitment Ids",
+          "type": "array"
+        },
+        "arm": {
+          "enum": [
+            "no_action",
+            "reject",
+            "accept"
+          ],
+          "title": "Arm",
+          "type": "string"
+        },
+        "initial_state": {
+          "const": "fresh_context",
+          "default": "fresh_context",
+          "title": "Initial State",
+          "type": "string"
+        },
+        "actions": {
+          "items": {
+            "$ref": "#/$defs/Action"
+          },
+          "maxItems": 6,
+          "minItems": 1,
+          "title": "Actions",
+          "type": "array"
+        },
+        "observation_ms": {
+          "maximum": 2000,
+          "minimum": 1,
+          "title": "Observation Ms",
+          "type": "integer"
+        },
+        "repetition_count": {
+          "const": 1,
+          "default": 1,
+          "title": "Repetition Count",
+          "type": "integer"
+        },
+        "seed": {
+          "const": 0,
+          "default": 0,
+          "title": "Seed",
+          "type": "integer"
+        },
+        "scope": {
+          "const": "owned_synthetic_fixture",
+          "default": "owned_synthetic_fixture",
+          "title": "Scope",
+          "type": "string"
+        },
+        "authorization": {
+          "const": "bundled_fixture_only",
+          "default": "bundled_fixture_only",
+          "title": "Authorization",
+          "type": "string"
+        },
+        "instrumentation_version": {
+          "const": "playwright-cookie-snapshot-v1",
+          "default": "playwright-cookie-snapshot-v1",
+          "title": "Instrumentation Version",
+          "type": "string"
+        },
+        "evidence_requirements": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Requirements",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "provenance",
+        "commitment_ids",
+        "arm",
+        "actions",
+        "observation_ms",
+        "evidence_requirements"
+      ],
+      "title": "Experiment",
+      "type": "object"
+    },
+    "Observation": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "0.2.0",
+          "default": "0.2.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "provenance": {
+          "minLength": 1,
+          "title": "Provenance",
+          "type": "string"
+        },
+        "experiment_id": {
+          "title": "Experiment Id",
+          "type": "string"
+        },
+        "arm": {
+          "enum": [
+            "no_action",
+            "reject",
+            "accept"
+          ],
+          "title": "Arm",
+          "type": "string"
+        },
+        "run_id": {
+          "title": "Run Id",
+          "type": "string"
+        },
+        "event_time": {
+          "format": "date-time",
+          "title": "Event Time",
+          "type": "string"
+        },
+        "phase": {
+          "enum": [
+            "initial",
+            "post_action",
+            "window_end"
+          ],
+          "title": "Phase",
+          "type": "string"
+        },
+        "event_type": {
+          "const": "cookie_snapshot",
+          "default": "cookie_snapshot",
+          "title": "Event Type",
+          "type": "string"
+        },
+        "cookies": {
+          "items": {
+            "$ref": "#/$defs/CookieMetadata"
+          },
+          "title": "Cookies",
+          "type": "array"
+        },
+        "consent_state": {
+          "enum": [
+            "unset",
+            "rejected",
+            "accepted",
+            "unknown"
+          ],
+          "title": "Consent State",
+          "type": "string"
+        },
+        "consent_verified": {
+          "title": "Consent Verified",
+          "type": "boolean"
+        },
+        "capture_complete": {
+          "title": "Capture Complete",
+          "type": "boolean"
+        },
+        "limitations": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Limitations",
+          "type": "array"
+        },
+        "artifact_hash": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Artifact Hash",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "provenance",
+        "experiment_id",
+        "arm",
+        "run_id",
+        "event_time",
+        "phase",
+        "cookies",
+        "consent_state",
+        "consent_verified",
+        "capture_complete",
+        "limitations",
+        "artifact_hash"
+      ],
+      "title": "Observation",
+      "type": "object"
+    },
+    "PolicyDocument": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "0.2.0",
+          "default": "0.2.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "provenance": {
+          "minLength": 1,
+          "title": "Provenance",
+          "type": "string"
+        },
+        "url": {
+          "const": "fixture://consent-policy",
+          "default": "fixture://consent-policy",
+          "title": "Url",
+          "type": "string"
+        },
+        "final_url": {
+          "const": "fixture://consent-policy",
+          "default": "fixture://consent-policy",
+          "title": "Final Url",
+          "type": "string"
+        },
+        "fetched_at": {
+          "format": "date-time",
+          "title": "Fetched At",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "normalized_text": {
+          "maxLength": 100000,
+          "minLength": 1,
+          "title": "Normalized Text",
+          "type": "string"
+        },
+        "extraction_version": {
+          "const": "mock-exact-v1",
+          "default": "mock-exact-v1",
+          "title": "Extraction Version",
+          "type": "string"
+        },
+        "locale": {
+          "const": "en",
+          "default": "en",
+          "title": "Locale",
+          "type": "string"
+        },
+        "spans": {
+          "items": {
+            "$ref": "#/$defs/SourceSpan"
+          },
+          "title": "Spans",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "provenance",
+        "fetched_at",
+        "sha256",
+        "normalized_text",
+        "spans"
+      ],
+      "title": "PolicyDocument",
+      "type": "object"
+    },
+    "SourceSpan": {
+      "additionalProperties": false,
+      "properties": {
+        "start": {
+          "minimum": 0,
+          "title": "Start",
+          "type": "integer"
+        },
+        "end": {
+          "exclusiveMinimum": 0,
+          "title": "End",
+          "type": "integer"
+        },
+        "exact_text": {
+          "minLength": 1,
+          "title": "Exact Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "exact_text"
+      ],
+      "title": "SourceSpan",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "0.2.0",
+      "default": "0.2.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "id": {
+      "minLength": 1,
+      "title": "Id",
+      "type": "string"
+    },
+    "provenance": {
+      "minLength": 1,
+      "title": "Provenance",
+      "type": "string"
+    },
+    "run_id": {
+      "title": "Run Id",
+      "type": "string"
+    },
+    "policy": {
+      "$ref": "#/$defs/PolicyDocument"
+    },
+    "commitments": {
+      "items": {
+        "$ref": "#/$defs/Commitment"
+      },
+      "minItems": 1,
+      "title": "Commitments",
+      "type": "array"
+    },
+    "experiments": {
+      "items": {
+        "$ref": "#/$defs/Experiment"
+      },
+      "minItems": 1,
+      "title": "Experiments",
+      "type": "array"
+    },
+    "observations": {
+      "items": {
+        "$ref": "#/$defs/Observation"
+      },
+      "title": "Observations",
+      "type": "array"
+    },
+    "failures": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Failures",
+      "type": "array"
+    },
+    "software_version": {
+      "title": "Software Version",
+      "type": "string"
+    },
+    "browser_version": {
+      "title": "Browser Version",
+      "type": "string"
+    },
+    "model_version": {
+      "const": "deterministic-mock-v1",
+      "default": "deterministic-mock-v1",
+      "title": "Model Version",
+      "type": "string"
+    },
+    "fixture_mode": {
+      "enum": [
+        "correct",
+        "fault"
+      ],
+      "title": "Fixture Mode",
+      "type": "string"
+    },
+    "fixture_version": {
+      "const": "consent-cookie-v1",
+      "default": "consent-cookie-v1",
+      "title": "Fixture Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "provenance",
+    "run_id",
+    "policy",
+    "commitments",
+    "experiments",
+    "observations",
+    "failures",
+    "software_version",
+    "browser_version",
+    "fixture_mode"
+  ],
+  "title": "EvidenceBundle",
+  "type": "object"
+}

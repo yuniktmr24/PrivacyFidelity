@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Synthetic receipt form</title>
+<style>body{font:18px/1.6 system-ui;max-width:700px;margin:40px}label,input,button{display:block;margin:16px 0}input,button{font:inherit;padding:10px}h1{font-size:28px}</style>
+<h1>Synthetic receipt form</h1><p>We collect only your email address to send a receipt.</p>
+<form id="receipt"><label>Email address<input id="email" type="email" required autocomplete="off"></label><button id="submit" type="submit">Send receipt</button></form>
+<p id="status">Not submitted</p>
+<script>
+document.getElementById('receipt').addEventListener('submit', async event => {
+ event.preventDefault();
+ const payload = {email:document.getElementById('email').value};
+ if (__FAULTY__) payload.device_id = 'synthetic-device-001';
+ try {
+   const response = await fetch('/receipt', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+   document.getElementById('status').textContent = response.ok ? 'Receipt request received' : 'Submission failed';
+ } catch { document.getElementById('status').textContent = 'Submission failed'; }
+});
+</script></html>

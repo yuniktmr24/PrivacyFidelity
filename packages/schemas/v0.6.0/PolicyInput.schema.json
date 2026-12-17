@@ -1,0 +1,62 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "url": {
+      "anyOf": [
+        {
+          "maxLength": 2048,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Url"
+    },
+    "text": {
+      "anyOf": [
+        {
+          "maxLength": 100000,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Text"
+    },
+    "direct_policy": {
+      "default": false,
+      "title": "Direct Policy",
+      "type": "boolean"
+    },
+    "provider": {
+      "default": "rules",
+      "enum": [
+        "rules",
+        "ollama",
+        "openai"
+      ],
+      "title": "Provider",
+      "type": "string"
+    },
+    "openai_model": {
+      "default": "gpt-5.4-mini",
+      "enum": [
+        "gpt-5.4-mini",
+        "gpt-5.4"
+      ],
+      "title": "Openai Model",
+      "type": "string"
+    },
+    "allow_external": {
+      "default": false,
+      "title": "Allow External",
+      "type": "boolean"
+    }
+  },
+  "title": "PolicyInput",
+  "type": "object"
+}

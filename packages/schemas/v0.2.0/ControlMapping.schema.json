@@ -1,0 +1,106 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "0.2.0",
+      "default": "0.2.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "id": {
+      "minLength": 1,
+      "title": "Id",
+      "type": "string"
+    },
+    "provenance": {
+      "minLength": 1,
+      "title": "Provenance",
+      "type": "string"
+    },
+    "framework": {
+      "title": "Framework",
+      "type": "string"
+    },
+    "framework_version": {
+      "title": "Framework Version",
+      "type": "string"
+    },
+    "control_id": {
+      "title": "Control Id",
+      "type": "string"
+    },
+    "assessment_objective_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Assessment Objective Id"
+    },
+    "official_source": {
+      "title": "Official Source",
+      "type": "string"
+    },
+    "supporting_evidence_types": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Supporting Evidence Types",
+      "type": "array"
+    },
+    "partial_scope": {
+      "title": "Partial Scope",
+      "type": "string"
+    },
+    "gaps": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Gaps",
+      "type": "array"
+    },
+    "applicability": {
+      "title": "Applicability",
+      "type": "string"
+    },
+    "reviewer": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Reviewer"
+    },
+    "status": {
+      "enum": [
+        "candidate",
+        "reviewed"
+      ],
+      "title": "Status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "provenance",
+    "framework",
+    "framework_version",
+    "control_id",
+    "assessment_objective_id",
+    "official_source",
+    "supporting_evidence_types",
+    "partial_scope",
+    "gaps",
+    "applicability",
+    "reviewer",
+    "status"
+  ],
+  "title": "ControlMapping",
+  "type": "object"
+}

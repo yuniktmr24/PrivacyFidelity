@@ -1,0 +1,818 @@
+{
+  "version": "1",
+  "cases": [
+    {
+      "id": "negation",
+      "provenance": "AI-authored synthetic development example; proposed labels, not independent gold",
+      "tags": [
+        "negation"
+      ],
+      "text": "We do not sell email addresses.",
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "reviewed_at": null,
+        "independent_human_attested": false,
+        "notes": "Human must review wording, scope and all labels before benchmark use."
+      },
+      "statements": [
+        {
+          "id": "negation-s1",
+          "start": 0,
+          "end": 31,
+          "quote": "We do not sell email addresses.",
+          "actor": "We",
+          "action": "sell",
+          "data_categories": [
+            "email addresses"
+          ],
+          "recipient": null,
+          "purpose": null,
+          "modality": "prohibit",
+          "condition": null,
+          "exceptions": [],
+          "temporal_constraints": [],
+          "unresolved_references": []
+        }
+      ]
+    },
+    {
+      "id": "exception",
+      "provenance": "AI-authored synthetic development example; proposed labels, not independent gold",
+      "tags": [
+        "exception"
+      ],
+      "text": "We do not share account data except when required by law.",
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "reviewed_at": null,
+        "independent_human_attested": false,
+        "notes": "Human must review wording, scope and all labels before benchmark use."
+      },
+      "statements": [
+        {
+          "id": "exception-s1",
+          "start": 0,
+          "end": 57,
+          "quote": "We do not share account data except when required by law.",
+          "actor": "We",
+          "action": "share",
+          "data_categories": [
+            "account data"
+          ],
+          "recipient": null,
+          "purpose": null,
+          "modality": "prohibit",
+          "condition": null,
+          "exceptions": [
+            "when required by law"
+          ],
+          "temporal_constraints": [],
+          "unresolved_references": []
+        }
+      ]
+    },
+    {
+      "id": "condition",
+      "provenance": "AI-authored synthetic development example; proposed labels, not independent gold",
+      "tags": [
+        "condition"
+      ],
+      "text": "We collect survey responses when you provide them.",
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "reviewed_at": null,
+        "independent_human_attested": false,
+        "notes": "Human must review wording, scope and all labels before benchmark use."
+      },
+      "statements": [
+        {
+          "id": "condition-s1",
+          "start": 0,
+          "end": 50,
+          "quote": "We collect survey responses when you provide them.",
+          "actor": "We",
+          "action": "collect",
+          "data_categories": [
+            "survey responses"
+          ],
+          "recipient": null,
+          "purpose": null,
+          "modality": "declare",
+          "condition": "when you provide them",
+          "exceptions": [],
+          "temporal_constraints": [],
+          "unresolved_references": []
+        }
+      ]
+    },
+    {
+      "id": "timing",
+      "provenance": "AI-authored synthetic development example; proposed labels, not independent gold",
+      "tags": [
+        "timing"
+      ],
+      "text": "We delete account data within 30 days after account closure.",
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "reviewed_at": null,
+        "independent_human_attested": false,
+        "notes": "Human must review wording, scope and all labels before benchmark use."
+      },
+      "statements": [
+        {
+          "id": "timing-s1",
+          "start": 0,
+          "end": 60,
+          "quote": "We delete account data within 30 days after account closure.",
+          "actor": "We",
+          "action": "delete",
+          "data_categories": [
+            "account data"
+          ],
+          "recipient": null,
+          "purpose": null,
+          "modality": "require",
+          "condition": "after account closure",
+          "exceptions": [],
+          "temporal_constraints": [
+            "within 30 days after account closure"
+          ],
+          "unresolved_references": []
+        }
+      ]
+    },
+    {
+      "id": "reference",
+      "provenance": "AI-authored synthetic development example; proposed labels, not independent gold",
+      "tags": [
+        "reference"
+      ],
+      "text": "We collect the information listed in Section 4.",
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "reviewed_at": null,
+        "independent_human_attested": false,
+        "notes": "Human must review wording, scope and all labels before benchmark use."
+      },
+      "statements": [
+        {
+          "id": "reference-s1",
+          "start": 0,
+          "end": 47,
+          "quote": "We collect the information listed in Section 4.",
+          "actor": "We",
+          "action": "collect",
+          "data_categories": [
+            "information"
+          ],
+          "recipient": null,
+          "purpose": null,
+          "modality": "declare",
+          "condition": null,
+          "exceptions": [],
+          "temporal_constraints": [],
+          "unresolved_references": [
+            "Section 4"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "permission",
+      "provenance": "AI-authored synthetic development example; proposed labels, not independent gold",
+      "tags": [
+        "permission"
+      ],
+      "text": "We may share usage data with analytics providers.",
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "reviewed_at": null,
+        "independent_human_attested": false,
+        "notes": "Human must review wording, scope and all labels before benchmark use."
+      },
+      "statements": [
+        {
+          "id": "permission-s1",
+          "start": 0,
+          "end": 49,
+          "quote": "We may share usage data with analytics providers.",
+          "actor": "We",
+          "action": "share",
+          "data_categories": [
+            "usage data"
+          ],
+          "recipient": "analytics providers",
+          "purpose": null,
+          "modality": "permit",
+          "condition": null,
+          "exceptions": [],
+          "temporal_constraints": [],
+          "unresolved_references": []
+        }
+      ]
+    },
+    {
+      "id": "consent",
+      "provenance": "AI-authored synthetic development example; proposed labels, not independent gold",
+      "tags": [
+        "consent"
+      ],
+      "text": "We use advertising cookies only after you consent.",
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "reviewed_at": null,
+        "independent_human_attested": false,
+        "notes": "Human must review wording, scope and all labels before benchmark use."
+      },
+      "statements": [
+        {
+          "id": "consent-s1",
+          "start": 0,
+          "end": 50,
+          "quote": "We use advertising cookies only after you consent.",
+          "actor": "We",
+          "action": "use",
+          "data_categories": [
+            "advertising cookies"
+          ],
+          "recipient": null,
+          "purpose": null,
+          "modality": "declare",
+          "condition": "only after you consent",
+          "exceptions": [],
+          "temporal_constraints": [
+            "after you consent"
+          ],
+          "unresolved_references": []
+        }
+      ]
+    },
+    {
+      "id": "withdrawal",
+      "provenance": "AI-authored synthetic development example; proposed labels, not independent gold",
+      "tags": [
+        "withdrawal"
+      ],
+      "text": "We will stop using advertising cookies immediately after you withdraw consent.",
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "reviewed_at": null,
+        "independent_human_attested": false,
+        "notes": "Human must review wording, scope and all labels before benchmark use."
+      },
+      "statements": [
+        {
+          "id": "withdrawal-s1",
+          "start": 0,
+          "end": 78,
+          "quote": "We will stop using advertising cookies immediately after you withdraw consent.",
+          "actor": "We",
+          "action": "use",
+          "data_categories": [
+            "advertising cookies"
+          ],
+          "recipient": null,
+          "purpose": null,
+          "modality": "prohibit",
+          "condition": "after you withdraw consent",
+          "exceptions": [],
+          "temporal_constraints": [
+            "immediately after you withdraw consent"
+          ],
+          "unresolved_references": []
+        }
+      ]
+    },
+    {
+      "id": "purpose",
+      "provenance": "AI-authored synthetic development example; proposed labels, not independent gold",
+      "tags": [
+        "purpose"
+      ],
+      "text": "We collect your email address to send receipts.",
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "reviewed_at": null,
+        "independent_human_attested": false,
+        "notes": "Human must review wording, scope and all labels before benchmark use."
+      },
+      "statements": [
+        {
+          "id": "purpose-s1",
+          "start": 0,
+          "end": 47,
+          "quote": "We collect your email address to send receipts.",
+          "actor": "We",
+          "action": "collect",
+          "data_categories": [
+            "email address"
+          ],
+          "recipient": null,
+          "purpose": "to send receipts",
+          "modality": "declare",
+          "condition": null,
+          "exceptions": [],
+          "temporal_constraints": [],
+          "unresolved_references": []
+        }
+      ]
+    },
+    {
+      "id": "recipient",
+      "provenance": "AI-authored synthetic development example; proposed labels, not independent gold",
+      "tags": [
+        "recipient"
+      ],
+      "text": "We share payment details with our payment processor.",
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "reviewed_at": null,
+        "independent_human_attested": false,
+        "notes": "Human must review wording, scope and all labels before benchmark use."
+      },
+      "statements": [
+        {
+          "id": "recipient-s1",
+          "start": 0,
+          "end": 52,
+          "quote": "We share payment details with our payment processor.",
+          "actor": "We",
+          "action": "share",
+          "data_categories": [
+            "payment details"
+          ],
+          "recipient": "our payment processor",
+          "purpose": null,
+          "modality": "declare",
+          "condition": null,
+          "exceptions": [],
+          "temporal_constraints": [],
+          "unresolved_references": []
+        }
+      ]
+    },
+    {
+      "id": "retention",
+      "provenance": "AI-authored synthetic development example; proposed labels, not independent gold",
+      "tags": [
+        "retention"
+      ],
+      "text": "We retain access logs for seven days.",
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "reviewed_at": null,
+        "independent_human_attested": false,
+        "notes": "Human must review wording, scope and all labels before benchmark use."
+      },
+      "statements": [
+        {
+          "id": "retention-s1",
+          "start": 0,
+          "end": 37,
+          "quote": "We retain access logs for seven days.",
+          "actor": "We",
+          "action": "retain",
+          "data_categories": [
+            "access logs"
+          ],
+          "recipient": null,
+          "purpose": null,
+          "modality": "declare",
+          "condition": null,
+          "exceptions": [],
+          "temporal_constraints": [
+            "for seven days"
+          ],
+          "unresolved_references": []
+        }
+      ]
+    },
+    {
+      "id": "conditional_permission",
+      "provenance": "AI-authored synthetic development example; proposed labels, not independent gold",
+      "tags": [
+        "conditional_permission"
+      ],
+      "text": "If you enable recommendations, we may use your viewing history.",
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "reviewed_at": null,
+        "independent_human_attested": false,
+        "notes": "Human must review wording, scope and all labels before benchmark use."
+      },
+      "statements": [
+        {
+          "id": "conditional_permission-s1",
+          "start": 0,
+          "end": 63,
+          "quote": "If you enable recommendations, we may use your viewing history.",
+          "actor": "We",
+          "action": "use",
+          "data_categories": [
+            "viewing history"
+          ],
+          "recipient": null,
+          "purpose": null,
+          "modality": "permit",
+          "condition": "If you enable recommendations",
+          "exceptions": [],
+          "temporal_constraints": [],
+          "unresolved_references": []
+        }
+      ]
+    },
+    {
+      "id": "limited_exception",
+      "provenance": "AI-authored synthetic development example; proposed labels, not independent gold",
+      "tags": [
+        "limited_exception"
+      ],
+      "text": "We delete your records after closure unless retention is required by law.",
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "reviewed_at": null,
+        "independent_human_attested": false,
+        "notes": "Human must review wording, scope and all labels before benchmark use."
+      },
+      "statements": [
+        {
+          "id": "limited_exception-s1",
+          "start": 0,
+          "end": 73,
+          "quote": "We delete your records after closure unless retention is required by law.",
+          "actor": "We",
+          "action": "delete",
+          "data_categories": [
+            "records"
+          ],
+          "recipient": null,
+          "purpose": null,
+          "modality": "require",
+          "condition": "after closure",
+          "exceptions": [
+            "retention is required by law"
+          ],
+          "temporal_constraints": [
+            "after closure"
+          ],
+          "unresolved_references": []
+        }
+      ]
+    },
+    {
+      "id": "negation_permission",
+      "provenance": "AI-authored synthetic development example; proposed labels, not independent gold",
+      "tags": [
+        "negation_permission"
+      ],
+      "text": "We may not disclose your password to advertisers.",
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "reviewed_at": null,
+        "independent_human_attested": false,
+        "notes": "Human must review wording, scope and all labels before benchmark use."
+      },
+      "statements": [
+        {
+          "id": "negation_permission-s1",
+          "start": 0,
+          "end": 49,
+          "quote": "We may not disclose your password to advertisers.",
+          "actor": "We",
+          "action": "disclose",
+          "data_categories": [
+            "password"
+          ],
+          "recipient": "advertisers",
+          "purpose": null,
+          "modality": "unknown",
+          "condition": null,
+          "exceptions": [],
+          "temporal_constraints": [],
+          "unresolved_references": []
+        }
+      ]
+    },
+    {
+      "id": "cross_reference_definition",
+      "provenance": "AI-authored synthetic development example; proposed labels, not independent gold",
+      "tags": [
+        "cross_reference_definition"
+      ],
+      "text": "We use Service Data as described under Purposes.",
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "reviewed_at": null,
+        "independent_human_attested": false,
+        "notes": "Human must review wording, scope and all labels before benchmark use."
+      },
+      "statements": [
+        {
+          "id": "cross_reference_definition-s1",
+          "start": 0,
+          "end": 48,
+          "quote": "We use Service Data as described under Purposes.",
+          "actor": "We",
+          "action": "use",
+          "data_categories": [
+            "Service Data"
+          ],
+          "recipient": null,
+          "purpose": null,
+          "modality": "declare",
+          "condition": null,
+          "exceptions": [],
+          "temporal_constraints": [],
+          "unresolved_references": [
+            "Service Data",
+            "Purposes"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "opt_in",
+      "provenance": "AI-authored synthetic development example; proposed labels, not independent gold",
+      "tags": [
+        "opt_in"
+      ],
+      "text": "When you subscribe, we send newsletters to your email address.",
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "reviewed_at": null,
+        "independent_human_attested": false,
+        "notes": "Human must review wording, scope and all labels before benchmark use."
+      },
+      "statements": [
+        {
+          "id": "opt_in-s1",
+          "start": 0,
+          "end": 62,
+          "quote": "When you subscribe, we send newsletters to your email address.",
+          "actor": "We",
+          "action": "send",
+          "data_categories": [
+            "email address"
+          ],
+          "recipient": null,
+          "purpose": "newsletters",
+          "modality": "declare",
+          "condition": "When you subscribe",
+          "exceptions": [],
+          "temporal_constraints": [],
+          "unresolved_references": []
+        }
+      ]
+    },
+    {
+      "id": "no_obligation",
+      "provenance": "AI-authored synthetic development example; proposed labels, not independent gold",
+      "tags": [
+        "no_obligation"
+      ],
+      "text": "You may provide a phone number.",
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "reviewed_at": null,
+        "independent_human_attested": false,
+        "notes": "Human must review wording, scope and all labels before benchmark use."
+      },
+      "statements": [
+        {
+          "id": "no_obligation-s1",
+          "start": 0,
+          "end": 31,
+          "quote": "You may provide a phone number.",
+          "actor": "You",
+          "action": "provide",
+          "data_categories": [
+            "phone number"
+          ],
+          "recipient": null,
+          "purpose": null,
+          "modality": "permit",
+          "condition": null,
+          "exceptions": [],
+          "temporal_constraints": [],
+          "unresolved_references": []
+        }
+      ]
+    },
+    {
+      "id": "obligation",
+      "provenance": "AI-authored synthetic development example; proposed labels, not independent gold",
+      "tags": [
+        "obligation"
+      ],
+      "text": "We must obtain consent before collecting location data.",
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "reviewed_at": null,
+        "independent_human_attested": false,
+        "notes": "Human must review wording, scope and all labels before benchmark use."
+      },
+      "statements": [
+        {
+          "id": "obligation-s1",
+          "start": 0,
+          "end": 55,
+          "quote": "We must obtain consent before collecting location data.",
+          "actor": "We",
+          "action": "collect",
+          "data_categories": [
+            "location data"
+          ],
+          "recipient": null,
+          "purpose": null,
+          "modality": "require",
+          "condition": "consent obtained",
+          "exceptions": [],
+          "temporal_constraints": [
+            "before collecting location data"
+          ],
+          "unresolved_references": []
+        }
+      ]
+    },
+    {
+      "id": "exception_scope",
+      "provenance": "AI-authored synthetic development example; proposed labels, not independent gold",
+      "tags": [
+        "exception_scope"
+      ],
+      "text": "We share diagnostics only with support staff, except anonymized statistics.",
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "reviewed_at": null,
+        "independent_human_attested": false,
+        "notes": "Human must review wording, scope and all labels before benchmark use."
+      },
+      "statements": [
+        {
+          "id": "exception_scope-s1",
+          "start": 0,
+          "end": 75,
+          "quote": "We share diagnostics only with support staff, except anonymized statistics.",
+          "actor": "We",
+          "action": "share",
+          "data_categories": [
+            "diagnostics"
+          ],
+          "recipient": "support staff",
+          "purpose": null,
+          "modality": "declare",
+          "condition": null,
+          "exceptions": [
+            "anonymized statistics"
+          ],
+          "temporal_constraints": [],
+          "unresolved_references": []
+        }
+      ]
+    },
+    {
+      "id": "library-collection",
+      "provenance": "AI-authored synthetic library example for scope and cross-reference review. Proposed labels only.",
+      "tags": [
+        "regression",
+        "condition_scope",
+        "cross_reference",
+        "declare"
+      ],
+      "text": "We collect the following Personal Data for our library, as described in the \"Details We Collect\" section below: membership numbers, book requests, survey information (when you provide it), pickup locations, and loan dates.",
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "reviewed_at": null,
+        "independent_human_attested": false,
+        "notes": "Review each category in the context of the opening collection clause. The conditional phrase modifies the survey item."
+      },
+      "statements": [
+        {
+          "id": "library-1",
+          "start": 112,
+          "end": 130,
+          "quote": "membership numbers",
+          "actor": "We",
+          "action": "collect",
+          "data_categories": [
+            "membership numbers"
+          ],
+          "recipient": null,
+          "purpose": null,
+          "modality": "declare",
+          "condition": null,
+          "exceptions": [],
+          "temporal_constraints": [],
+          "unresolved_references": [
+            "Personal Data",
+            "Details We Collect"
+          ]
+        },
+        {
+          "id": "library-2",
+          "start": 132,
+          "end": 145,
+          "quote": "book requests",
+          "actor": "We",
+          "action": "collect",
+          "data_categories": [
+            "book requests"
+          ],
+          "recipient": null,
+          "purpose": null,
+          "modality": "declare",
+          "condition": null,
+          "exceptions": [],
+          "temporal_constraints": [],
+          "unresolved_references": [
+            "Personal Data",
+            "Details We Collect"
+          ]
+        },
+        {
+          "id": "library-3",
+          "start": 147,
+          "end": 187,
+          "quote": "survey information (when you provide it)",
+          "actor": "We",
+          "action": "collect",
+          "data_categories": [
+            "survey information"
+          ],
+          "recipient": null,
+          "purpose": null,
+          "modality": "declare",
+          "condition": "when you provide it",
+          "exceptions": [],
+          "temporal_constraints": [],
+          "unresolved_references": [
+            "Personal Data",
+            "Details We Collect"
+          ]
+        },
+        {
+          "id": "library-4",
+          "start": 189,
+          "end": 205,
+          "quote": "pickup locations",
+          "actor": "We",
+          "action": "collect",
+          "data_categories": [
+            "pickup locations"
+          ],
+          "recipient": null,
+          "purpose": null,
+          "modality": "declare",
+          "condition": null,
+          "exceptions": [],
+          "temporal_constraints": [],
+          "unresolved_references": [
+            "Personal Data",
+            "Details We Collect"
+          ]
+        },
+        {
+          "id": "library-5",
+          "start": 211,
+          "end": 221,
+          "quote": "loan dates",
+          "actor": "We",
+          "action": "collect",
+          "data_categories": [
+            "loan dates"
+          ],
+          "recipient": null,
+          "purpose": null,
+          "modality": "declare",
+          "condition": null,
+          "exceptions": [],
+          "temporal_constraints": [],
+          "unresolved_references": [
+            "Personal Data",
+            "Details We Collect"
+          ]
+        }
+      ]
+    }
+  ]
+}

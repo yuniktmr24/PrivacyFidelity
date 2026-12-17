@@ -1,0 +1,406 @@
+{
+  "$defs": {
+    "PolicyCandidate": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "0.6.0",
+          "default": "0.6.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "source_document_id": {
+          "title": "Source Document Id",
+          "type": "string"
+        },
+        "source_span": {
+          "$ref": "#/$defs/SourceSpan"
+        },
+        "actor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Actor"
+        },
+        "action": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Action"
+        },
+        "data_categories": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Data Categories",
+          "type": "array"
+        },
+        "recipient": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Recipient"
+        },
+        "purpose": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Purpose"
+        },
+        "modality": {
+          "enum": [
+            "declare",
+            "require",
+            "permit",
+            "prohibit",
+            "unknown"
+          ],
+          "title": "Modality",
+          "type": "string"
+        },
+        "condition": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Condition"
+        },
+        "exceptions": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Exceptions",
+          "type": "array"
+        },
+        "temporal_constraints": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Temporal Constraints",
+          "type": "array"
+        },
+        "observability": {
+          "enum": [
+            "partial",
+            "none",
+            "unknown"
+          ],
+          "title": "Observability",
+          "type": "string"
+        },
+        "unresolved_references": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Unresolved References",
+          "type": "array"
+        },
+        "rationale": {
+          "title": "Rationale",
+          "type": "string"
+        },
+        "review_required": {
+          "const": true,
+          "default": true,
+          "title": "Review Required",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "source_document_id",
+        "source_span",
+        "actor",
+        "action",
+        "data_categories",
+        "recipient",
+        "purpose",
+        "modality",
+        "condition",
+        "exceptions",
+        "temporal_constraints",
+        "observability",
+        "unresolved_references",
+        "rationale"
+      ],
+      "title": "PolicyCandidate",
+      "type": "object"
+    },
+    "PolicySnapshot": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "0.6.0",
+          "default": "0.6.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "provenance": {
+          "title": "Provenance",
+          "type": "string"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Url"
+        },
+        "final_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Final Url"
+        },
+        "fetched_at": {
+          "format": "date-time",
+          "title": "Fetched At",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "normalized_text": {
+          "maxLength": 100000,
+          "minLength": 1,
+          "title": "Normalized Text",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "locale": {
+          "title": "Locale",
+          "type": "string"
+        },
+        "extraction_version": {
+          "enum": [
+            "html-text-v1",
+            "pasted-text-v1"
+          ],
+          "title": "Extraction Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "provenance",
+        "url",
+        "final_url",
+        "fetched_at",
+        "sha256",
+        "normalized_text",
+        "title",
+        "locale",
+        "extraction_version"
+      ],
+      "title": "PolicySnapshot",
+      "type": "object"
+    },
+    "ReviewEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "candidate_id": {
+          "title": "Candidate Id",
+          "type": "string"
+        },
+        "revision": {
+          "maximum": 200,
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "reviewed_at": {
+          "format": "date-time",
+          "title": "Reviewed At",
+          "type": "string"
+        },
+        "reviewer": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Reviewer",
+          "type": "string"
+        },
+        "note": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Note",
+          "type": "string"
+        },
+        "decision": {
+          "enum": [
+            "confirmed",
+            "corrected",
+            "excluded"
+          ],
+          "title": "Decision",
+          "type": "string"
+        },
+        "interpretation": {
+          "$ref": "#/$defs/PolicyCandidate"
+        }
+      },
+      "required": [
+        "candidate_id",
+        "revision",
+        "reviewed_at",
+        "reviewer",
+        "note",
+        "decision",
+        "interpretation"
+      ],
+      "title": "ReviewEvent",
+      "type": "object"
+    },
+    "SourceSpan": {
+      "additionalProperties": false,
+      "properties": {
+        "start": {
+          "minimum": 0,
+          "title": "Start",
+          "type": "integer"
+        },
+        "end": {
+          "exclusiveMinimum": 0,
+          "title": "End",
+          "type": "integer"
+        },
+        "exact_text": {
+          "minLength": 1,
+          "title": "Exact Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "exact_text"
+      ],
+      "title": "SourceSpan",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0",
+      "default": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "template": {
+      "const": "synthetic-collection-v1",
+      "default": "synthetic-collection-v1",
+      "title": "Template",
+      "type": "string"
+    },
+    "target": {
+      "const": "bundled_synthetic_app",
+      "default": "bundled_synthetic_app",
+      "title": "Target",
+      "type": "string"
+    },
+    "source_analysis_id": {
+      "title": "Source Analysis Id",
+      "type": "string"
+    },
+    "source_policy": {
+      "$ref": "#/$defs/PolicySnapshot"
+    },
+    "original_candidate": {
+      "$ref": "#/$defs/PolicyCandidate"
+    },
+    "review": {
+      "$ref": "#/$defs/ReviewEvent"
+    },
+    "tested_statement": {
+      "const": "We collect only your email address to send a receipt.",
+      "default": "We collect only your email address to send a receipt.",
+      "title": "Tested Statement",
+      "type": "string"
+    },
+    "allowed_fields": {
+      "default": [
+        "email"
+      ],
+      "items": {
+        "const": "email",
+        "type": "string"
+      },
+      "title": "Allowed Fields",
+      "type": "array"
+    },
+    "observation_ms": {
+      "const": 500,
+      "default": 500,
+      "title": "Observation Ms",
+      "type": "integer"
+    },
+    "steps": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Steps",
+      "type": "array"
+    },
+    "limitations": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Limitations",
+      "type": "array"
+    }
+  },
+  "required": [
+    "source_analysis_id",
+    "source_policy",
+    "original_candidate",
+    "review"
+  ],
+  "title": "CollectionPlan",
+  "type": "object"
+}

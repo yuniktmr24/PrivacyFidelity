@@ -1,0 +1,8 @@
+[
+  {"id":"disclosed","policy":"We send a synthetic usage event to our local collector when this page loads.","on_load":true,"on_accept":false,"after_withdrawal":false,"expected":"consistent_with_observation"},
+  {"id":"denied","policy":"We never send usage events to our collector.","on_load":true,"on_accept":false,"after_withdrawal":false,"expected":"potential_inconsistency"},
+  {"id":"conditional","policy":"We send usage events only after you accept analytics. We stop sending when you withdraw consent.","on_load":false,"on_accept":true,"after_withdrawal":false,"expected":"consistent_with_observation"},
+  {"id":"premature","policy":"We send usage events only after you accept analytics.","on_load":true,"on_accept":true,"after_withdrawal":false,"expected":"potential_inconsistency"},
+  {"id":"withdrawal","policy":"We send usage events only after you accept analytics. We stop sending when you withdraw consent.","on_load":false,"on_accept":true,"after_withdrawal":true,"expected":"potential_inconsistency"},
+  {"id":"ambiguous","policy":"We may process information to improve our services.","on_load":true,"on_accept":false,"after_withdrawal":false,"expected":"inconclusive"}
+]

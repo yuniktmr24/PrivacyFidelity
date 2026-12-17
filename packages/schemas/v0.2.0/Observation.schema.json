@@ -1,0 +1,167 @@
+{
+  "$defs": {
+    "CookieMetadata": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "enum": [
+            "pf_ad",
+            "pf_essential"
+          ],
+          "title": "Name",
+          "type": "string"
+        },
+        "category": {
+          "enum": [
+            "advertising",
+            "essential"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "classification_source": {
+          "const": "owned-fixture-manifest-v1",
+          "default": "owned-fixture-manifest-v1",
+          "title": "Classification Source",
+          "type": "string"
+        },
+        "secure": {
+          "title": "Secure",
+          "type": "boolean"
+        },
+        "http_only": {
+          "title": "Http Only",
+          "type": "boolean"
+        },
+        "same_site": {
+          "enum": [
+            "Strict",
+            "Lax",
+            "None"
+          ],
+          "title": "Same Site",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "category",
+        "secure",
+        "http_only",
+        "same_site"
+      ],
+      "title": "CookieMetadata",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "0.2.0",
+      "default": "0.2.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "id": {
+      "minLength": 1,
+      "title": "Id",
+      "type": "string"
+    },
+    "provenance": {
+      "minLength": 1,
+      "title": "Provenance",
+      "type": "string"
+    },
+    "experiment_id": {
+      "title": "Experiment Id",
+      "type": "string"
+    },
+    "arm": {
+      "enum": [
+        "no_action",
+        "reject",
+        "accept"
+      ],
+      "title": "Arm",
+      "type": "string"
+    },
+    "run_id": {
+      "title": "Run Id",
+      "type": "string"
+    },
+    "event_time": {
+      "format": "date-time",
+      "title": "Event Time",
+      "type": "string"
+    },
+    "phase": {
+      "enum": [
+        "initial",
+        "post_action",
+        "window_end"
+      ],
+      "title": "Phase",
+      "type": "string"
+    },
+    "event_type": {
+      "const": "cookie_snapshot",
+      "default": "cookie_snapshot",
+      "title": "Event Type",
+      "type": "string"
+    },
+    "cookies": {
+      "items": {
+        "$ref": "#/$defs/CookieMetadata"
+      },
+      "title": "Cookies",
+      "type": "array"
+    },
+    "consent_state": {
+      "enum": [
+        "unset",
+        "rejected",
+        "accepted",
+        "unknown"
+      ],
+      "title": "Consent State",
+      "type": "string"
+    },
+    "consent_verified": {
+      "title": "Consent Verified",
+      "type": "boolean"
+    },
+    "capture_complete": {
+      "title": "Capture Complete",
+      "type": "boolean"
+    },
+    "limitations": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Limitations",
+      "type": "array"
+    },
+    "artifact_hash": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Artifact Hash",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "provenance",
+    "experiment_id",
+    "arm",
+    "run_id",
+    "event_time",
+    "phase",
+    "cookies",
+    "consent_state",
+    "consent_verified",
+    "capture_complete",
+    "limitations",
+    "artifact_hash"
+  ],
+  "title": "Observation",
+  "type": "object"
+}

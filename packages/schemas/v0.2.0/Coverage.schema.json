@@ -1,0 +1,55 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "0.2.0",
+      "default": "0.2.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "id": {
+      "minLength": 1,
+      "title": "Id",
+      "type": "string"
+    },
+    "provenance": {
+      "minLength": 1,
+      "title": "Provenance",
+      "type": "string"
+    },
+    "experiment_id": {
+      "title": "Experiment Id",
+      "type": "string"
+    },
+    "obligation": {
+      "title": "Obligation",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "not_attempted",
+        "attempted",
+        "exercised",
+        "evidence_sufficient",
+        "unobservable",
+        "inconclusive"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "reason": {
+      "title": "Reason",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "provenance",
+    "experiment_id",
+    "obligation",
+    "status",
+    "reason"
+  ],
+  "title": "Coverage",
+  "type": "object"
+}

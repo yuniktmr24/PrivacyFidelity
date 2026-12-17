@@ -1,0 +1,31 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "expected_revision": {
+      "maximum": 200,
+      "minimum": 1,
+      "title": "Expected Revision",
+      "type": "integer"
+    },
+    "fixture_mode": {
+      "enum": [
+        "correct",
+        "fault"
+      ],
+      "title": "Fixture Mode",
+      "type": "string"
+    },
+    "acknowledge_synthetic": {
+      "const": true,
+      "title": "Acknowledge Synthetic",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "expected_revision",
+    "fixture_mode",
+    "acknowledge_synthetic"
+  ],
+  "title": "DemoRequest",
+  "type": "object"
+}

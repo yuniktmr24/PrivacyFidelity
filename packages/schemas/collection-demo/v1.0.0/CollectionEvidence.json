@@ -1,0 +1,124 @@
+{
+  "$defs": {
+    "FieldObservation": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "event_time": {
+          "format": "date-time",
+          "title": "Event Time",
+          "type": "string"
+        },
+        "method": {
+          "const": "POST",
+          "default": "POST",
+          "title": "Method",
+          "type": "string"
+        },
+        "destination": {
+          "const": "owned synthetic fixture /receipt",
+          "default": "owned synthetic fixture /receipt",
+          "title": "Destination",
+          "type": "string"
+        },
+        "fields": {
+          "items": {
+            "enum": [
+              "email",
+              "device_id"
+            ],
+            "type": "string"
+          },
+          "maxItems": 2,
+          "title": "Fields",
+          "type": "array"
+        },
+        "artifact_hash": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Artifact Hash",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "event_time",
+        "fields",
+        "artifact_hash"
+      ],
+      "title": "FieldObservation",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0",
+      "default": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "run_id": {
+      "title": "Run Id",
+      "type": "string"
+    },
+    "observations": {
+      "items": {
+        "$ref": "#/$defs/FieldObservation"
+      },
+      "maxItems": 1,
+      "title": "Observations",
+      "type": "array"
+    },
+    "workflow_complete": {
+      "title": "Workflow Complete",
+      "type": "boolean"
+    },
+    "response_status": {
+      "anyOf": [
+        {
+          "const": 200,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Response Status"
+    },
+    "observation_ms": {
+      "const": 500,
+      "default": 500,
+      "title": "Observation Ms",
+      "type": "integer"
+    },
+    "failures": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Failures",
+      "type": "array"
+    },
+    "browser_version": {
+      "title": "Browser Version",
+      "type": "string"
+    },
+    "software_version": {
+      "default": "0.6.0",
+      "title": "Software Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "run_id",
+    "observations",
+    "workflow_complete",
+    "response_status",
+    "failures",
+    "browser_version"
+  ],
+  "title": "CollectionEvidence",
+  "type": "object"
+}

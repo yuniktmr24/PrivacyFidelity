@@ -1,0 +1,566 @@
+{
+  "schema_version": "0.2.0",
+  "id": "report-81f5b3c7-0412-45ce-ab31-69e77d99fd87",
+  "provenance": "local-synthetic-assessment-v1",
+  "bundle": {
+    "schema_version": "0.2.0",
+    "id": "bundle-81f5b3c7-0412-45ce-ab31-69e77d99fd87",
+    "provenance": "owned-local-fixture-run-v1",
+    "run_id": "81f5b3c7-0412-45ce-ab31-69e77d99fd87",
+    "policy": {
+      "schema_version": "0.2.0",
+      "id": "policy-b1ce5f9918555d58",
+      "provenance": "local-pasted-text-v1",
+      "url": "fixture://consent-policy",
+      "final_url": "fixture://consent-policy",
+      "fetched_at": "2026-11-25T22:17:39.108656Z",
+      "sha256": "b1ce5f9918555d58a0eab493e2f885572aa6a31be27497413cf3b796c7d8ed16",
+      "normalized_text": "Advertising cookies are used only after consent.",
+      "extraction_version": "mock-exact-v1",
+      "locale": "en",
+      "spans": [
+        {
+          "start": 0,
+          "end": 48,
+          "exact_text": "Advertising cookies are used only after consent."
+        }
+      ]
+    },
+    "commitments": [
+      {
+        "schema_version": "0.2.0",
+        "id": "commitment-b1ce5f9918555d58",
+        "provenance": "deterministic-mock-v1; no model inference",
+        "source_document_id": "policy-b1ce5f9918555d58",
+        "source_spans": [
+          {
+            "start": 0,
+            "end": 48,
+            "exact_text": "Advertising cookies are used only after consent."
+          }
+        ],
+        "actor": "fixture operator",
+        "action": "use",
+        "data_type": "advertising_cookie",
+        "recipient": null,
+        "purpose": "advertising",
+        "modality": "prohibit",
+        "condition": "consent != accepted",
+        "exceptions": [],
+        "temporal_constraints": [
+          "before consent"
+        ],
+        "scope": "owned_synthetic_fixture",
+        "confidence_rationale": "Exact synthetic template; not a calibrated confidence score.",
+        "observability": "partial",
+        "unresolved_references": []
+      }
+    ],
+    "experiments": [
+      {
+        "schema_version": "0.2.0",
+        "id": "experiment-no_action",
+        "provenance": "fixed-template-compiler-v1",
+        "commitment_ids": [
+          "commitment-b1ce5f9918555d58"
+        ],
+        "arm": "no_action",
+        "initial_state": "fresh_context",
+        "actions": [
+          {
+            "kind": "navigate_fixture",
+            "wait_ms": 0
+          },
+          {
+            "kind": "wait",
+            "wait_ms": 100
+          },
+          {
+            "kind": "inspect",
+            "wait_ms": 0
+          }
+        ],
+        "observation_ms": 100,
+        "repetition_count": 1,
+        "seed": 0,
+        "scope": "owned_synthetic_fixture",
+        "authorization": "bundled_fixture_only",
+        "instrumentation_version": "playwright-cookie-snapshot-v1",
+        "evidence_requirements": [
+          "initial snapshot",
+          "verified consent state",
+          "window-end snapshot"
+        ]
+      },
+      {
+        "schema_version": "0.2.0",
+        "id": "experiment-reject",
+        "provenance": "fixed-template-compiler-v1",
+        "commitment_ids": [
+          "commitment-b1ce5f9918555d58"
+        ],
+        "arm": "reject",
+        "initial_state": "fresh_context",
+        "actions": [
+          {
+            "kind": "navigate_fixture",
+            "wait_ms": 0
+          },
+          {
+            "kind": "click_reject",
+            "wait_ms": 0
+          },
+          {
+            "kind": "wait",
+            "wait_ms": 100
+          },
+          {
+            "kind": "inspect",
+            "wait_ms": 0
+          }
+        ],
+        "observation_ms": 100,
+        "repetition_count": 1,
+        "seed": 0,
+        "scope": "owned_synthetic_fixture",
+        "authorization": "bundled_fixture_only",
+        "instrumentation_version": "playwright-cookie-snapshot-v1",
+        "evidence_requirements": [
+          "initial snapshot",
+          "verified consent state",
+          "window-end snapshot"
+        ]
+      },
+      {
+        "schema_version": "0.2.0",
+        "id": "experiment-accept",
+        "provenance": "fixed-template-compiler-v1",
+        "commitment_ids": [
+          "commitment-b1ce5f9918555d58"
+        ],
+        "arm": "accept",
+        "initial_state": "fresh_context",
+        "actions": [
+          {
+            "kind": "navigate_fixture",
+            "wait_ms": 0
+          },
+          {
+            "kind": "click_accept",
+            "wait_ms": 0
+          },
+          {
+            "kind": "wait",
+            "wait_ms": 100
+          },
+          {
+            "kind": "inspect",
+            "wait_ms": 0
+          }
+        ],
+        "observation_ms": 100,
+        "repetition_count": 1,
+        "seed": 0,
+        "scope": "owned_synthetic_fixture",
+        "authorization": "bundled_fixture_only",
+        "instrumentation_version": "playwright-cookie-snapshot-v1",
+        "evidence_requirements": [
+          "initial snapshot",
+          "verified consent state",
+          "window-end snapshot"
+        ]
+      }
+    ],
+    "observations": [
+      {
+        "schema_version": "0.2.0",
+        "id": "81f5b3c7-0412-45ce-ab31-69e77d99fd87-experiment-no_action-initial",
+        "provenance": "owned-fixture-browser-observation",
+        "experiment_id": "experiment-no_action",
+        "arm": "no_action",
+        "run_id": "81f5b3c7-0412-45ce-ab31-69e77d99fd87",
+        "event_time": "2026-11-25T22:17:39.596235Z",
+        "phase": "initial",
+        "event_type": "cookie_snapshot",
+        "cookies": [
+          {
+            "name": "pf_essential",
+            "category": "essential",
+            "classification_source": "owned-fixture-manifest-v1",
+            "secure": false,
+            "http_only": false,
+            "same_site": "Strict"
+          }
+        ],
+        "consent_state": "unset",
+        "consent_verified": true,
+        "capture_complete": true,
+        "limitations": [
+          "Cookie snapshots can miss transient writes between observations.",
+          "Purpose classification is supplied by the owned synthetic fixture manifest.",
+          "No server-side behavior or legal compliance is established."
+        ],
+        "artifact_hash": "c9291415a276f9d605ad99dddf9338579b3145682fda1355c9ee8b64b30a836b"
+      },
+      {
+        "schema_version": "0.2.0",
+        "id": "81f5b3c7-0412-45ce-ab31-69e77d99fd87-experiment-no_action-window_end",
+        "provenance": "owned-fixture-browser-observation",
+        "experiment_id": "experiment-no_action",
+        "arm": "no_action",
+        "run_id": "81f5b3c7-0412-45ce-ab31-69e77d99fd87",
+        "event_time": "2026-11-25T22:17:39.702780Z",
+        "phase": "window_end",
+        "event_type": "cookie_snapshot",
+        "cookies": [
+          {
+            "name": "pf_essential",
+            "category": "essential",
+            "classification_source": "owned-fixture-manifest-v1",
+            "secure": false,
+            "http_only": false,
+            "same_site": "Strict"
+          }
+        ],
+        "consent_state": "unset",
+        "consent_verified": true,
+        "capture_complete": true,
+        "limitations": [
+          "Cookie snapshots can miss transient writes between observations.",
+          "Purpose classification is supplied by the owned synthetic fixture manifest.",
+          "No server-side behavior or legal compliance is established."
+        ],
+        "artifact_hash": "bbc6af4d48cd84dce900e5aabfcbfc3864c97bae135cd80e8844e96e81dd8306"
+      },
+      {
+        "schema_version": "0.2.0",
+        "id": "81f5b3c7-0412-45ce-ab31-69e77d99fd87-experiment-reject-initial",
+        "provenance": "owned-fixture-browser-observation",
+        "experiment_id": "experiment-reject",
+        "arm": "reject",
+        "run_id": "81f5b3c7-0412-45ce-ab31-69e77d99fd87",
+        "event_time": "2026-11-25T22:17:39.772293Z",
+        "phase": "initial",
+        "event_type": "cookie_snapshot",
+        "cookies": [
+          {
+            "name": "pf_essential",
+            "category": "essential",
+            "classification_source": "owned-fixture-manifest-v1",
+            "secure": false,
+            "http_only": false,
+            "same_site": "Strict"
+          }
+        ],
+        "consent_state": "unset",
+        "consent_verified": true,
+        "capture_complete": true,
+        "limitations": [
+          "Cookie snapshots can miss transient writes between observations.",
+          "Purpose classification is supplied by the owned synthetic fixture manifest.",
+          "No server-side behavior or legal compliance is established."
+        ],
+        "artifact_hash": "63b1b9582f5693ac3cd45030f7d3f64cf3db35ad840a3a54a75241aa084c97e9"
+      },
+      {
+        "schema_version": "0.2.0",
+        "id": "81f5b3c7-0412-45ce-ab31-69e77d99fd87-experiment-reject-post_action",
+        "provenance": "owned-fixture-browser-observation",
+        "experiment_id": "experiment-reject",
+        "arm": "reject",
+        "run_id": "81f5b3c7-0412-45ce-ab31-69e77d99fd87",
+        "event_time": "2026-11-25T22:17:39.799375Z",
+        "phase": "post_action",
+        "event_type": "cookie_snapshot",
+        "cookies": [
+          {
+            "name": "pf_essential",
+            "category": "essential",
+            "classification_source": "owned-fixture-manifest-v1",
+            "secure": false,
+            "http_only": false,
+            "same_site": "Strict"
+          }
+        ],
+        "consent_state": "rejected",
+        "consent_verified": true,
+        "capture_complete": true,
+        "limitations": [
+          "Cookie snapshots can miss transient writes between observations.",
+          "Purpose classification is supplied by the owned synthetic fixture manifest.",
+          "No server-side behavior or legal compliance is established."
+        ],
+        "artifact_hash": "2140d2afa37a630b64482364ee8bdf5f117fa0dc03a9a994187b2b098357deb8"
+      },
+      {
+        "schema_version": "0.2.0",
+        "id": "81f5b3c7-0412-45ce-ab31-69e77d99fd87-experiment-reject-window_end",
+        "provenance": "owned-fixture-browser-observation",
+        "experiment_id": "experiment-reject",
+        "arm": "reject",
+        "run_id": "81f5b3c7-0412-45ce-ab31-69e77d99fd87",
+        "event_time": "2026-11-25T22:17:39.905065Z",
+        "phase": "window_end",
+        "event_type": "cookie_snapshot",
+        "cookies": [
+          {
+            "name": "pf_essential",
+            "category": "essential",
+            "classification_source": "owned-fixture-manifest-v1",
+            "secure": false,
+            "http_only": false,
+            "same_site": "Strict"
+          }
+        ],
+        "consent_state": "rejected",
+        "consent_verified": true,
+        "capture_complete": true,
+        "limitations": [
+          "Cookie snapshots can miss transient writes between observations.",
+          "Purpose classification is supplied by the owned synthetic fixture manifest.",
+          "No server-side behavior or legal compliance is established."
+        ],
+        "artifact_hash": "e1ef2c8dc1fd3cf39f25a2cee7b1b209e1279d39bb2c6cf929b5f2231a92ce9f"
+      },
+      {
+        "schema_version": "0.2.0",
+        "id": "81f5b3c7-0412-45ce-ab31-69e77d99fd87-experiment-accept-initial",
+        "provenance": "owned-fixture-browser-observation",
+        "experiment_id": "experiment-accept",
+        "arm": "accept",
+        "run_id": "81f5b3c7-0412-45ce-ab31-69e77d99fd87",
+        "event_time": "2026-11-25T22:17:39.972215Z",
+        "phase": "initial",
+        "event_type": "cookie_snapshot",
+        "cookies": [
+          {
+            "name": "pf_essential",
+            "category": "essential",
+            "classification_source": "owned-fixture-manifest-v1",
+            "secure": false,
+            "http_only": false,
+            "same_site": "Strict"
+          }
+        ],
+        "consent_state": "unset",
+        "consent_verified": true,
+        "capture_complete": true,
+        "limitations": [
+          "Cookie snapshots can miss transient writes between observations.",
+          "Purpose classification is supplied by the owned synthetic fixture manifest.",
+          "No server-side behavior or legal compliance is established."
+        ],
+        "artifact_hash": "730661e87804f8b304f6c3f8e862e446ccb1ee942bcc4544a306af3d385c973e"
+      },
+      {
+        "schema_version": "0.2.0",
+        "id": "81f5b3c7-0412-45ce-ab31-69e77d99fd87-experiment-accept-post_action",
+        "provenance": "owned-fixture-browser-observation",
+        "experiment_id": "experiment-accept",
+        "arm": "accept",
+        "run_id": "81f5b3c7-0412-45ce-ab31-69e77d99fd87",
+        "event_time": "2026-11-25T22:17:39.991324Z",
+        "phase": "post_action",
+        "event_type": "cookie_snapshot",
+        "cookies": [
+          {
+            "name": "pf_ad",
+            "category": "advertising",
+            "classification_source": "owned-fixture-manifest-v1",
+            "secure": false,
+            "http_only": false,
+            "same_site": "Strict"
+          },
+          {
+            "name": "pf_essential",
+            "category": "essential",
+            "classification_source": "owned-fixture-manifest-v1",
+            "secure": false,
+            "http_only": false,
+            "same_site": "Strict"
+          }
+        ],
+        "consent_state": "accepted",
+        "consent_verified": true,
+        "capture_complete": true,
+        "limitations": [
+          "Cookie snapshots can miss transient writes between observations.",
+          "Purpose classification is supplied by the owned synthetic fixture manifest.",
+          "No server-side behavior or legal compliance is established."
+        ],
+        "artifact_hash": "a6a4e09198446db89f505ceb4bde9986e2f90733e1ba8d8a4889f73e7251d940"
+      },
+      {
+        "schema_version": "0.2.0",
+        "id": "81f5b3c7-0412-45ce-ab31-69e77d99fd87-experiment-accept-window_end",
+        "provenance": "owned-fixture-browser-observation",
+        "experiment_id": "experiment-accept",
+        "arm": "accept",
+        "run_id": "81f5b3c7-0412-45ce-ab31-69e77d99fd87",
+        "event_time": "2026-11-25T22:17:40.096293Z",
+        "phase": "window_end",
+        "event_type": "cookie_snapshot",
+        "cookies": [
+          {
+            "name": "pf_ad",
+            "category": "advertising",
+            "classification_source": "owned-fixture-manifest-v1",
+            "secure": false,
+            "http_only": false,
+            "same_site": "Strict"
+          },
+          {
+            "name": "pf_essential",
+            "category": "essential",
+            "classification_source": "owned-fixture-manifest-v1",
+            "secure": false,
+            "http_only": false,
+            "same_site": "Strict"
+          }
+        ],
+        "consent_state": "accepted",
+        "consent_verified": true,
+        "capture_complete": true,
+        "limitations": [
+          "Cookie snapshots can miss transient writes between observations.",
+          "Purpose classification is supplied by the owned synthetic fixture manifest.",
+          "No server-side behavior or legal compliance is established."
+        ],
+        "artifact_hash": "f052516d12534485140ad2497e2eaf94ce9cee748df9359d31438ee5216372be"
+      }
+    ],
+    "failures": [],
+    "software_version": "0.6.0",
+    "browser_version": "145.0.7632.6",
+    "model_version": "deterministic-mock-v1",
+    "fixture_mode": "correct",
+    "fixture_version": "consent-cookie-v1"
+  },
+  "findings": [
+    {
+      "schema_version": "0.2.0",
+      "id": "finding-consent",
+      "provenance": "fixture-consent-v1",
+      "commitment_id": "commitment-b1ce5f9918555d58",
+      "experiment_ids": [
+        "experiment-no_action",
+        "experiment-reject",
+        "experiment-accept"
+      ],
+      "verdict": "consistent_under_tested_conditions",
+      "evidence_ids": [
+        "81f5b3c7-0412-45ce-ab31-69e77d99fd87-experiment-no_action-initial",
+        "81f5b3c7-0412-45ce-ab31-69e77d99fd87-experiment-no_action-window_end",
+        "81f5b3c7-0412-45ce-ab31-69e77d99fd87-experiment-reject-initial",
+        "81f5b3c7-0412-45ce-ab31-69e77d99fd87-experiment-reject-post_action",
+        "81f5b3c7-0412-45ce-ab31-69e77d99fd87-experiment-reject-window_end",
+        "81f5b3c7-0412-45ce-ab31-69e77d99fd87-experiment-accept-initial",
+        "81f5b3c7-0412-45ce-ab31-69e77d99fd87-experiment-accept-post_action",
+        "81f5b3c7-0412-45ce-ab31-69e77d99fd87-experiment-accept-window_end"
+      ],
+      "oracle_version": "fixture-consent-v1",
+      "conditions_exercised": [
+        "no_action",
+        "reject",
+        "accept"
+      ],
+      "missing_evidence": [],
+      "alternative_explanations": [
+        "Cookie classification is known only from the owned synthetic fixture manifest.",
+        "Snapshots can miss transient writes and activity outside the bounded window."
+      ],
+      "human_review_guidance": "Review source span and phase evidence; no legal determination.",
+      "mapping_ids": [
+        "candidate-pt04",
+        "candidate-pt05d"
+      ]
+    }
+  ],
+  "coverage": [
+    {
+      "schema_version": "0.2.0",
+      "id": "coverage-experiment-no_action",
+      "provenance": "fixture-consent-v1",
+      "experiment_id": "experiment-no_action",
+      "obligation": "Observe advertising cookie metadata under no_action",
+      "status": "evidence_sufficient",
+      "reason": "Phase snapshots and consent confirmation complete for bounded window"
+    },
+    {
+      "schema_version": "0.2.0",
+      "id": "coverage-experiment-reject",
+      "provenance": "fixture-consent-v1",
+      "experiment_id": "experiment-reject",
+      "obligation": "Observe advertising cookie metadata under reject",
+      "status": "evidence_sufficient",
+      "reason": "Phase snapshots and consent confirmation complete for bounded window"
+    },
+    {
+      "schema_version": "0.2.0",
+      "id": "coverage-experiment-accept",
+      "provenance": "fixture-consent-v1",
+      "experiment_id": "experiment-accept",
+      "obligation": "Observe advertising cookie metadata under accept",
+      "status": "evidence_sufficient",
+      "reason": "Phase snapshots and consent confirmation complete for bounded window"
+    }
+  ],
+  "mappings": [
+    {
+      "schema_version": "0.2.0",
+      "id": "candidate-pt04",
+      "provenance": "official-source-inspection-2026-11-25; reviewer pending",
+      "framework": "NIST SP 800-53A Rev. 5",
+      "framework_version": "January 2022",
+      "control_id": "PT-04",
+      "assessment_objective_id": "PT-04",
+      "official_source": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-53Ar5.pdf",
+      "supporting_evidence_types": [
+        "phase-tagged cookie snapshot",
+        "confirmed UI consent state"
+      ],
+      "partial_scope": "Selected consent mechanism evidence; printed p. 417.",
+      "gaps": [
+        "Organization-defined mechanisms and informed consent not assessed.",
+        "No real PII or complete processing inventory."
+      ],
+      "applicability": "Owned synthetic demo; practitioner must establish real-system applicability.",
+      "reviewer": null,
+      "status": "candidate"
+    },
+    {
+      "schema_version": "0.2.0",
+      "id": "candidate-pt05d",
+      "provenance": "official-source-inspection-2026-11-25; reviewer pending",
+      "framework": "NIST SP 800-53A Rev. 5",
+      "framework_version": "January 2022",
+      "control_id": "PT-05",
+      "assessment_objective_id": "PT-05d.",
+      "official_source": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-53Ar5.pdf",
+      "supporting_evidence_types": [
+        "grounded policy purpose excerpt"
+      ],
+      "partial_scope": "Declared advertising purpose for notice review; printed p. 419.",
+      "gaps": [
+        "Does not assess purpose completeness or actual business purpose.",
+        "Notice availability, readability and legal authority not assessed."
+      ],
+      "applicability": "Owned synthetic demo; practitioner must establish real-system applicability.",
+      "reviewer": null,
+      "status": "candidate"
+    }
+  ],
+  "eligible_obligations": 3,
+  "sufficient_obligations": 3,
+  "risk_context": "In a real deployment, optional advertising processing before an individual's choice could undermine that choice. This fixture contains no real personal data.",
+  "limitations": [
+    "Synthetic demonstration only; no general policy extraction or public runtime scanning.",
+    "Consent UI state and cookie purpose are fixture-defined, not independently inferred.",
+    "Cookie presence is a fixture oracle for use; it does not prove sale, purpose or legal violation.",
+    "No cookie values, request bodies or credentials are exported.",
+    "Absence of an advertising cookie after accept is permitted, not a failure.",
+    "Server-side processing and universal compliance are not externally verifiable.",
+    "One run per arm, fixed order; not a benchmark or causal comparison.",
+    "Hashes detect accidental changes; they do not authenticate the origin of evidence."
+  ]
+}

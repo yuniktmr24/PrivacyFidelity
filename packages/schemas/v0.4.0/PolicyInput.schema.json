@@ -1,0 +1,47 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "url": {
+      "anyOf": [
+        {
+          "maxLength": 2048,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Url"
+    },
+    "text": {
+      "anyOf": [
+        {
+          "maxLength": 100000,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Text"
+    },
+    "direct_policy": {
+      "default": false,
+      "title": "Direct Policy",
+      "type": "boolean"
+    },
+    "provider": {
+      "default": "rules",
+      "enum": [
+        "rules",
+        "ollama"
+      ],
+      "title": "Provider",
+      "type": "string"
+    }
+  },
+  "title": "PolicyInput",
+  "type": "object"
+}

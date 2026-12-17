@@ -1,0 +1,137 @@
+{
+  "$defs": {
+    "Action": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "navigate_fixture",
+            "wait",
+            "click_reject",
+            "click_accept",
+            "inspect"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "wait_ms": {
+          "default": 0,
+          "maximum": 2000,
+          "minimum": 0,
+          "title": "Wait Ms",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "Action",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "0.2.0",
+      "default": "0.2.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "id": {
+      "minLength": 1,
+      "title": "Id",
+      "type": "string"
+    },
+    "provenance": {
+      "minLength": 1,
+      "title": "Provenance",
+      "type": "string"
+    },
+    "commitment_ids": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Commitment Ids",
+      "type": "array"
+    },
+    "arm": {
+      "enum": [
+        "no_action",
+        "reject",
+        "accept"
+      ],
+      "title": "Arm",
+      "type": "string"
+    },
+    "initial_state": {
+      "const": "fresh_context",
+      "default": "fresh_context",
+      "title": "Initial State",
+      "type": "string"
+    },
+    "actions": {
+      "items": {
+        "$ref": "#/$defs/Action"
+      },
+      "maxItems": 6,
+      "minItems": 1,
+      "title": "Actions",
+      "type": "array"
+    },
+    "observation_ms": {
+      "maximum": 2000,
+      "minimum": 1,
+      "title": "Observation Ms",
+      "type": "integer"
+    },
+    "repetition_count": {
+      "const": 1,
+      "default": 1,
+      "title": "Repetition Count",
+      "type": "integer"
+    },
+    "seed": {
+      "const": 0,
+      "default": 0,
+      "title": "Seed",
+      "type": "integer"
+    },
+    "scope": {
+      "const": "owned_synthetic_fixture",
+      "default": "owned_synthetic_fixture",
+      "title": "Scope",
+      "type": "string"
+    },
+    "authorization": {
+      "const": "bundled_fixture_only",
+      "default": "bundled_fixture_only",
+      "title": "Authorization",
+      "type": "string"
+    },
+    "instrumentation_version": {
+      "const": "playwright-cookie-snapshot-v1",
+      "default": "playwright-cookie-snapshot-v1",
+      "title": "Instrumentation Version",
+      "type": "string"
+    },
+    "evidence_requirements": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Evidence Requirements",
+      "type": "array"
+    }
+  },
+  "required": [
+    "id",
+    "provenance",
+    "commitment_ids",
+    "arm",
+    "actions",
+    "observation_ms",
+    "evidence_requirements"
+  ],
+  "title": "Experiment",
+  "type": "object"
+}

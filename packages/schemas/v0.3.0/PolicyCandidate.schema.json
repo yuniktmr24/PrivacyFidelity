@@ -1,0 +1,182 @@
+{
+  "$defs": {
+    "SourceSpan": {
+      "additionalProperties": false,
+      "properties": {
+        "start": {
+          "minimum": 0,
+          "title": "Start",
+          "type": "integer"
+        },
+        "end": {
+          "exclusiveMinimum": 0,
+          "title": "End",
+          "type": "integer"
+        },
+        "exact_text": {
+          "minLength": 1,
+          "title": "Exact Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "exact_text"
+      ],
+      "title": "SourceSpan",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "0.3.0",
+      "default": "0.3.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "source_document_id": {
+      "title": "Source Document Id",
+      "type": "string"
+    },
+    "source_span": {
+      "$ref": "#/$defs/SourceSpan"
+    },
+    "actor": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Actor"
+    },
+    "action": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Action"
+    },
+    "data_categories": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Data Categories",
+      "type": "array"
+    },
+    "recipient": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Recipient"
+    },
+    "purpose": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Purpose"
+    },
+    "modality": {
+      "enum": [
+        "require",
+        "permit",
+        "prohibit",
+        "unknown"
+      ],
+      "title": "Modality",
+      "type": "string"
+    },
+    "condition": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Condition"
+    },
+    "exceptions": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Exceptions",
+      "type": "array"
+    },
+    "temporal_constraints": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Temporal Constraints",
+      "type": "array"
+    },
+    "observability": {
+      "enum": [
+        "partial",
+        "none",
+        "unknown"
+      ],
+      "title": "Observability",
+      "type": "string"
+    },
+    "unresolved_references": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Unresolved References",
+      "type": "array"
+    },
+    "rationale": {
+      "title": "Rationale",
+      "type": "string"
+    },
+    "review_required": {
+      "const": true,
+      "default": true,
+      "title": "Review Required",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "id",
+    "source_document_id",
+    "source_span",
+    "actor",
+    "action",
+    "data_categories",
+    "recipient",
+    "purpose",
+    "modality",
+    "condition",
+    "exceptions",
+    "temporal_constraints",
+    "observability",
+    "unresolved_references",
+    "rationale"
+  ],
+  "title": "PolicyCandidate",
+  "type": "object"
+}

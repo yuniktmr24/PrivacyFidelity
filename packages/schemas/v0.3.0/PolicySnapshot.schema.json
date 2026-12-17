@@ -1,0 +1,87 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "0.3.0",
+      "default": "0.3.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "provenance": {
+      "title": "Provenance",
+      "type": "string"
+    },
+    "url": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Url"
+    },
+    "final_url": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Final Url"
+    },
+    "fetched_at": {
+      "format": "date-time",
+      "title": "Fetched At",
+      "type": "string"
+    },
+    "sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Sha256",
+      "type": "string"
+    },
+    "normalized_text": {
+      "maxLength": 100000,
+      "minLength": 1,
+      "title": "Normalized Text",
+      "type": "string"
+    },
+    "title": {
+      "title": "Title",
+      "type": "string"
+    },
+    "locale": {
+      "title": "Locale",
+      "type": "string"
+    },
+    "extraction_version": {
+      "enum": [
+        "html-text-v1",
+        "pasted-text-v1"
+      ],
+      "title": "Extraction Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "provenance",
+    "url",
+    "final_url",
+    "fetched_at",
+    "sha256",
+    "normalized_text",
+    "title",
+    "locale",
+    "extraction_version"
+  ],
+  "title": "PolicySnapshot",
+  "type": "object"
+}

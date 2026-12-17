@@ -1,0 +1,326 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PrivacyFidelity assessment v0.1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "run_id",
+    "started_at",
+    "target",
+    "policy_analysis_only",
+    "tool_version",
+    "model_version",
+    "prompt_version",
+    "observation_window",
+    "commitments",
+    "observations",
+    "findings",
+    "limitations"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "0.1"
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "started_at": {
+      "type": "string",
+      "minLength": 1
+    },
+    "target": {
+      "type": "string",
+      "minLength": 1
+    },
+    "policy_analysis_only": {
+      "type": "boolean"
+    },
+    "tool_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "model_version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "prompt_version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "observation_window": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "commitments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "actor",
+          "action",
+          "data_category",
+          "recipient",
+          "purpose",
+          "modality",
+          "condition",
+          "temporal_scope",
+          "policy_source",
+          "policy_sha256",
+          "quote",
+          "start_char",
+          "end_char",
+          "extraction_method"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "actor": {
+            "type": "string",
+            "minLength": 1
+          },
+          "action": {
+            "type": "string",
+            "minLength": 1
+          },
+          "data_category": {
+            "type": "string",
+            "minLength": 1
+          },
+          "recipient": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "purpose": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "modality": {
+            "enum": [
+              "affirmed",
+              "denied",
+              "conditional",
+              "ambiguous"
+            ]
+          },
+          "condition": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "temporal_scope": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "policy_source": {
+            "type": "string",
+            "minLength": 1
+          },
+          "policy_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "quote": {
+            "type": "string",
+            "minLength": 1
+          },
+          "start_char": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "end_char": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "extraction_method": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "observations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "journey_id",
+          "timestamp",
+          "consent_state",
+          "kind",
+          "data_category",
+          "destination_origin",
+          "artifact_reference",
+          "capture_limitations"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "journey_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "timestamp": {
+            "type": "string",
+            "minLength": 1
+          },
+          "consent_state": {
+            "enum": [
+              "unset",
+              "accepted",
+              "rejected",
+              "withdrawn",
+              "unknown"
+            ]
+          },
+          "kind": {
+            "enum": [
+              "request",
+              "storage",
+              "consent_transition"
+            ]
+          },
+          "data_category": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "destination_origin": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "artifact_reference": {
+            "type": "string",
+            "minLength": 1
+          },
+          "capture_limitations": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "commitment_id",
+          "observation_ids",
+          "outcome",
+          "reason",
+          "limitations",
+          "human_review",
+          "nist_mappings"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "commitment_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "observation_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "outcome": {
+            "enum": [
+              "potential_inconsistency",
+              "consistent_with_observation",
+              "inconclusive",
+              "not_tested"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "limitations": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "human_review": {
+            "enum": [
+              "pending",
+              "reviewed"
+            ]
+          },
+          "nist_mappings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "framework_version",
+                "subcategory",
+                "mapping_status"
+              ],
+              "properties": {
+                "framework_version": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "subcategory": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "mapping_status": {
+                  "enum": [
+                    "proposed",
+                    "reviewed"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  }
+}

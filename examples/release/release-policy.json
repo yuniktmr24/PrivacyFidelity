@@ -1,0 +1,70 @@
+{
+  "schema_version": "0.6.0",
+  "id": "analysis-b1ce5f9918555d58a0eab493-rules-v1",
+  "provenance": "rules-baseline-v1",
+  "policy_analysis_only": true,
+  "model_run": null,
+  "document": {
+    "schema_version": "0.6.0",
+    "id": "policy-b1ce5f9918555d58a0eab493",
+    "provenance": "user-pasted-text; not independently verified",
+    "url": null,
+    "final_url": null,
+    "fetched_at": "2026-11-25T22:17:38.891538Z",
+    "sha256": "b1ce5f9918555d58a0eab493e2f885572aa6a31be27497413cf3b796c7d8ed16",
+    "normalized_text": "Advertising cookies are used only after consent.",
+    "title": "Pasted privacy policy",
+    "locale": "und",
+    "extraction_version": "pasted-text-v1"
+  },
+  "commitments": [
+    {
+      "schema_version": "0.6.0",
+      "id": "candidate-fec8e621f1b9a9792aa50fa8",
+      "source_document_id": "policy-b1ce5f9918555d58a0eab493",
+      "source_span": {
+        "start": 0,
+        "end": 48,
+        "exact_text": "Advertising cookies are used only after consent."
+      },
+      "actor": null,
+      "action": "use",
+      "data_categories": [
+        "cookies"
+      ],
+      "recipient": null,
+      "purpose": null,
+      "modality": "unknown",
+      "condition": "only after consent",
+      "exceptions": [],
+      "temporal_constraints": [
+        "after consent"
+      ],
+      "observability": "partial",
+      "unresolved_references": [],
+      "rationale": "English keyword and sentence rules selected this candidate. Fields are heuristic; no model or behavioral observation was used. Conditions and temporal phrases retain source text; uncertain subclause conditions remain unresolved rather than global.",
+      "review_required": true
+    }
+  ],
+  "review_notes": [
+    "Potential disclosure gaps require full-policy human review; an unmatched phrase or missing extracted field is not proof that a disclosure is absent."
+  ],
+  "limitations": [
+    "Rules baseline only; no AI model, browser experiment or compliance determination.",
+    "English heuristic coverage is incomplete; sentence splitting, action scope, negation, actors, purposes and references can be wrong. Review every candidate.",
+    "Independent semantic evaluation and human validation of synthetic examples are pending.",
+    "Observability describes possible instrumentation, not observed evidence. Retention, deletion and backend processing cannot be verified by this policy scan."
+  ],
+  "mappings": [
+    {
+      "framework": "NIST SP 800-53A Rev. 5",
+      "framework_version": "January 2022",
+      "assessment_objective_id": "PT-04",
+      "status": "candidate; reviewer pending",
+      "official_source": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-53Ar5.pdf",
+      "partial_scope": "Consent-related policy excerpts only; no mechanism tested.",
+      "limitations": "Not full control satisfaction, certification or endorsement."
+    }
+  ],
+  "reviews": []
+}

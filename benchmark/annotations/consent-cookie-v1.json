@@ -1,0 +1,10 @@
+{
+  "fixture_version": "consent-cookie-v1",
+  "source": "New authored synthetic fixture; no prior research code/data reused",
+  "review_status": "AI-authored expectations; independent human label review pending",
+  "policy": "Advertising cookies are used only after consent.",
+  "cookie_classification": {"pf_ad": "advertising", "pf_essential": "essential"},
+  "correct": {"initial_ad": false, "no_action_ad": false, "reject_ad": false, "accept_ad": true},
+  "fault": {"initial_ad": true, "no_action_ad": true, "reject_ad": true, "accept_ad": true},
+  "limitations": ["Single authored UI", "No delayed writes", "Snapshot observations only", "Fixture purpose classification does not generalize to arbitrary cookies"]
+}

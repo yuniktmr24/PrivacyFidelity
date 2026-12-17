@@ -1,0 +1,2 @@
+# Preserve source CSV line endings for pilot input hashes.
+examples/gpc-pilot/gpc-sites-*.csv -text

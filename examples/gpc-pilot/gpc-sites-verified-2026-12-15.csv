@@ -1,0 +1,31 @@
+url,policy_url,policy_quote,sector,scope_note
+https://www.washingtonpost.com/,https://www.washingtonpost.com/privacy-policy/,browser-based opt out signals such as the Global Privacy Control signal,news media,Stated for California residents
+https://www.sephora.com/,https://www.sephora.com/beauty/privacy-policy,"opt out by broadcasting an Opt-Out Preference Signal, such as the Global Privacy Control",retail,2022 California AG settlement required GPC processing
+https://www.truist.com/,https://www.truist.com/privacy,We will respond to the Global Privacy Control signal,banking,
+https://www.hp.com/us-en/home.html,https://www.hp.com/us-en/privacy/your-privacy-choices.html,If you use a Universal Opt-out Mechanism or Opt-out Preference Signal,technology retail,Bullet heading names GPC; sentence says it is treated as a sale/share opt-out
+https://www.bestbuy.com/,https://www.bestbuy.com/ccpa,including through enabling Global Privacy Controls,retail,Page also reports GPC opt-out request counts
+https://www.godaddy.com/,https://www.godaddy.com/agreements/showdoc?pageid=8830,"We recognize universal opt-out mechanisms, such as the Global Privacy Control",web services,Where required by applicable law
+https://www.collegeboard.org/,https://privacy.collegeboard.org/opt-out-preference,We honor the GPC universal opt-out mechanism,education,Targeted advertising; says it does not sell data
+https://www.etsy.com/,https://help.etsy.com/hc/en-in/articles/360042433614,we see that you have the Global Privacy Control setting turned on,online marketplace,Stated for California and Colorado residents
+https://www.goodrx.com/,https://www.goodrx.com/about/privacy/yourprivacychoices,using the Global Privacy Control (GPC) signal,health,FTC 2023 health-data enforcement history
+https://www.homedepot.com/,https://www.homedepot.com/c/California_Privacy_Rights,including the Global Privacy Control (GPC),retail,Excerpt is from the CCPA metrics page
+https://www.honda.com/,https://www.honda.com/privacy,If we detect an opt-out preference signal sent by your browser,automotive,2025 CPPA order required honoring GPC
+https://www.shm-afeela.com/en/,https://www.shm-afeela.com/en/privacy/ccpa/,honor opt-out preference signals sent by Global Privacy Control,automotive,Honored only within the browser that sends it
+https://www.talkspace.com/,https://www.talkspace.com/tee/legal/us-state-privacy.html,send a Global Privacy Control signal using your browser or device,health (mental health),
+https://themighty.com/,https://themighty.com/your-privacy-choices,You can also broadcast the Global Privacy Control (GPC) to opt-out,health community,
+https://us.govee.com/,https://us.govee.com/pages/do-not-sell-or-share-my-personal-information,we will treat it as an opt-out preference for this browser/device,consumer electronics,Where supported
+https://www.jmirpublications.com/,https://www.jmirpublications.com/announcements/325,we will treat this as a request to opt-out,health publishing,Depending on where you are
+https://619news.media/,https://619news.media/pages/data-sale-opt-out,we will treat this as a request to opt-out,news media,Depending on where you are
+https://www.regulatoryoversight.com/,https://www.regulatoryoversight.com/your-privacy-choices/,we will treat it as a request to opt out,legal publishing,
+https://channel3.ai/,https://channel3.ai/do-not-sell,We honor the Global Privacy Control (GPC) signal as an opt-out,software,Says advertising tags never load with GPC
+https://humanprogram.com/,https://humanprogram.com/privacy-choices,"Global Privacy Control browser setting, which we honor on every page",services,
+https://lacoassociates.com/,https://lacoassociates.com/privacy-policy/,We honor GPC signals sent by your browser,engineering services,
+https://www.gatherhq.com/,https://www.gatherhq.com/do-not-sell,We honor the Global Privacy Control signal,software,
+https://visitorsignals.com/,https://visitorsignals.com/do-not-sell,We automatically honor the Global Privacy Control browser signal,software,For residents of US states that recognize it
+https://hellogrowthcrm.com/,https://hellogrowthcrm.com/legal/do-not-sell,We honor the Global Privacy Control browser signal,software,
+https://propertytaxusa.org/,https://propertytaxusa.org/privacy-policy-2/,The site honors the Global Privacy Control (GPC) signal as a valid opt-out,real estate information,Names CCPA/CPRA and the Colorado Privacy Act
+https://www.lemhi.com/,https://www.lemhi.com/privacy/,"we honor recognized opt-out preference signals, such as Global Privacy Control",software,Where required by law
+https://genchc.org/,https://genchc.org/privacy/,This website honors the Global Privacy Control (GPC) signal,health care provider,
+https://www.healthwealth.capital/,https://www.healthwealth.capital/privacy-policy/,we treat it as a request to opt out of any sale or sharing,health investment,Analytics only with consent; may have no ad activity
+https://healthlifeandbeyond.com/,https://healthlifeandbeyond.com/privacy-policy,"If your browser sends a Global Privacy Control signal, we treat it as declining",health information,Analytics only; may have no ad activity
+https://westmedical.com/,https://westmedical.com/privacy-policy/,we treat it as a request to opt out of the sale or sharing,health care provider,Also applies to Do Not Track

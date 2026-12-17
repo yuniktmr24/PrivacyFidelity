@@ -1,0 +1,722 @@
+{
+  "$defs": {
+    "GpcArmObservation": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "arm": {
+          "enum": [
+            "gpc_off",
+            "gpc_on"
+          ],
+          "title": "Arm",
+          "type": "string"
+        },
+        "event_time": {
+          "format": "date-time",
+          "title": "Event Time",
+          "type": "string"
+        },
+        "page_loaded": {
+          "title": "Page Loaded",
+          "type": "boolean"
+        },
+        "signal_header_sent": {
+          "title": "Signal Header Sent",
+          "type": "boolean"
+        },
+        "signal_visible_to_page": {
+          "title": "Signal Visible To Page",
+          "type": "boolean"
+        },
+        "advertising_requests": {
+          "items": {
+            "const": "/ad-pixel",
+            "type": "string"
+          },
+          "maxItems": 4,
+          "title": "Advertising Requests",
+          "type": "array"
+        },
+        "cookies": {
+          "items": {
+            "$ref": "#/$defs/GpcCookie"
+          },
+          "maxItems": 3,
+          "title": "Cookies",
+          "type": "array"
+        },
+        "artifact_hash": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Artifact Hash",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "arm",
+        "event_time",
+        "page_loaded",
+        "signal_header_sent",
+        "signal_visible_to_page",
+        "advertising_requests",
+        "cookies",
+        "artifact_hash"
+      ],
+      "title": "GpcArmObservation",
+      "type": "object"
+    },
+    "GpcCookie": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "enum": [
+            "pf_ad",
+            "pf_ad_srv",
+            "pf_essential"
+          ],
+          "title": "Name",
+          "type": "string"
+        },
+        "category": {
+          "enum": [
+            "advertising",
+            "essential"
+          ],
+          "title": "Category",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "category"
+      ],
+      "title": "GpcCookie",
+      "type": "object"
+    },
+    "GpcEvidence": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0.0",
+          "default": "1.0.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "run_id": {
+          "title": "Run Id",
+          "type": "string"
+        },
+        "observations": {
+          "items": {
+            "$ref": "#/$defs/GpcArmObservation"
+          },
+          "maxItems": 2,
+          "title": "Observations",
+          "type": "array"
+        },
+        "observation_ms": {
+          "const": 500,
+          "default": 500,
+          "title": "Observation Ms",
+          "type": "integer"
+        },
+        "failures": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Failures",
+          "type": "array"
+        },
+        "browser_version": {
+          "title": "Browser Version",
+          "type": "string"
+        },
+        "software_version": {
+          "default": "0.6.0",
+          "title": "Software Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "observations",
+        "failures",
+        "browser_version"
+      ],
+      "title": "GpcEvidence",
+      "type": "object"
+    },
+    "GpcFinding": {
+      "additionalProperties": false,
+      "properties": {
+        "verdict": {
+          "enum": [
+            "contradicted",
+            "consistent_under_tested_conditions",
+            "inconclusive"
+          ],
+          "title": "Verdict",
+          "type": "string"
+        },
+        "activity_with_signal": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Activity With Signal",
+          "type": "array"
+        },
+        "activity_without_signal": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Activity Without Signal",
+          "type": "array"
+        },
+        "evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "explanation": {
+          "title": "Explanation",
+          "type": "string"
+        }
+      },
+      "required": [
+        "verdict",
+        "activity_with_signal",
+        "activity_without_signal",
+        "evidence_ids",
+        "explanation"
+      ],
+      "title": "GpcFinding",
+      "type": "object"
+    },
+    "GpcPlan": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0.0",
+          "default": "1.0.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "template": {
+          "const": "synthetic-gpc-v1",
+          "default": "synthetic-gpc-v1",
+          "title": "Template",
+          "type": "string"
+        },
+        "target": {
+          "const": "bundled_synthetic_app",
+          "default": "bundled_synthetic_app",
+          "title": "Target",
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "reviewed_analysis",
+            "fixed_synthetic_statement"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "source_analysis_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Analysis Id"
+        },
+        "source_policy": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PolicySnapshot"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "original_candidate": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PolicyCandidate"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "review": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ReviewEvent"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "tested_statement": {
+          "default": "We honor Global Privacy Control signals as a request to opt out of the sale or sharing of your personal information.",
+          "title": "Tested Statement",
+          "type": "string"
+        },
+        "arms": {
+          "items": {
+            "enum": [
+              "gpc_off",
+              "gpc_on"
+            ],
+            "type": "string"
+          },
+          "title": "Arms",
+          "type": "array"
+        },
+        "observation_ms": {
+          "const": 500,
+          "default": 500,
+          "title": "Observation Ms",
+          "type": "integer"
+        },
+        "steps": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Steps",
+          "type": "array"
+        },
+        "limitations": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Limitations",
+          "type": "array"
+        }
+      },
+      "required": [
+        "source"
+      ],
+      "title": "GpcPlan",
+      "type": "object"
+    },
+    "GpcVideo": {
+      "additionalProperties": false,
+      "properties": {
+        "arm": {
+          "enum": [
+            "gpc_off",
+            "gpc_on"
+          ],
+          "title": "Arm",
+          "type": "string"
+        },
+        "sha256": {
+          "title": "Sha256",
+          "type": "string"
+        },
+        "bytes": {
+          "title": "Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "arm",
+        "sha256",
+        "bytes"
+      ],
+      "title": "GpcVideo",
+      "type": "object"
+    },
+    "PolicyCandidate": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "0.6.0",
+          "default": "0.6.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "source_document_id": {
+          "title": "Source Document Id",
+          "type": "string"
+        },
+        "source_span": {
+          "$ref": "#/$defs/SourceSpan"
+        },
+        "actor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Actor"
+        },
+        "action": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Action"
+        },
+        "data_categories": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Data Categories",
+          "type": "array"
+        },
+        "recipient": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Recipient"
+        },
+        "purpose": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Purpose"
+        },
+        "modality": {
+          "enum": [
+            "declare",
+            "require",
+            "permit",
+            "prohibit",
+            "unknown"
+          ],
+          "title": "Modality",
+          "type": "string"
+        },
+        "condition": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Condition"
+        },
+        "exceptions": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Exceptions",
+          "type": "array"
+        },
+        "temporal_constraints": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Temporal Constraints",
+          "type": "array"
+        },
+        "observability": {
+          "enum": [
+            "partial",
+            "none",
+            "unknown"
+          ],
+          "title": "Observability",
+          "type": "string"
+        },
+        "unresolved_references": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Unresolved References",
+          "type": "array"
+        },
+        "rationale": {
+          "title": "Rationale",
+          "type": "string"
+        },
+        "review_required": {
+          "const": true,
+          "default": true,
+          "title": "Review Required",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "source_document_id",
+        "source_span",
+        "actor",
+        "action",
+        "data_categories",
+        "recipient",
+        "purpose",
+        "modality",
+        "condition",
+        "exceptions",
+        "temporal_constraints",
+        "observability",
+        "unresolved_references",
+        "rationale"
+      ],
+      "title": "PolicyCandidate",
+      "type": "object"
+    },
+    "PolicySnapshot": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "0.6.0",
+          "default": "0.6.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "provenance": {
+          "title": "Provenance",
+          "type": "string"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Url"
+        },
+        "final_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Final Url"
+        },
+        "fetched_at": {
+          "format": "date-time",
+          "title": "Fetched At",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "normalized_text": {
+          "maxLength": 100000,
+          "minLength": 1,
+          "title": "Normalized Text",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "locale": {
+          "title": "Locale",
+          "type": "string"
+        },
+        "extraction_version": {
+          "enum": [
+            "html-text-v1",
+            "pasted-text-v1"
+          ],
+          "title": "Extraction Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "provenance",
+        "url",
+        "final_url",
+        "fetched_at",
+        "sha256",
+        "normalized_text",
+        "title",
+        "locale",
+        "extraction_version"
+      ],
+      "title": "PolicySnapshot",
+      "type": "object"
+    },
+    "ReviewEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "candidate_id": {
+          "title": "Candidate Id",
+          "type": "string"
+        },
+        "revision": {
+          "maximum": 200,
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "reviewed_at": {
+          "format": "date-time",
+          "title": "Reviewed At",
+          "type": "string"
+        },
+        "reviewer": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Reviewer",
+          "type": "string"
+        },
+        "note": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Note",
+          "type": "string"
+        },
+        "decision": {
+          "enum": [
+            "confirmed",
+            "corrected",
+            "excluded"
+          ],
+          "title": "Decision",
+          "type": "string"
+        },
+        "interpretation": {
+          "$ref": "#/$defs/PolicyCandidate"
+        }
+      },
+      "required": [
+        "candidate_id",
+        "revision",
+        "reviewed_at",
+        "reviewer",
+        "note",
+        "decision",
+        "interpretation"
+      ],
+      "title": "ReviewEvent",
+      "type": "object"
+    },
+    "SourceSpan": {
+      "additionalProperties": false,
+      "properties": {
+        "start": {
+          "minimum": 0,
+          "title": "Start",
+          "type": "integer"
+        },
+        "end": {
+          "exclusiveMinimum": 0,
+          "title": "End",
+          "type": "integer"
+        },
+        "exact_text": {
+          "minLength": 1,
+          "title": "Exact Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "exact_text"
+      ],
+      "title": "SourceSpan",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0",
+      "default": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "completed_at": {
+      "format": "date-time",
+      "title": "Completed At",
+      "type": "string"
+    },
+    "fixture_mode": {
+      "enum": [
+        "correct",
+        "fault"
+      ],
+      "title": "Fixture Mode",
+      "type": "string"
+    },
+    "plan": {
+      "$ref": "#/$defs/GpcPlan"
+    },
+    "evidence": {
+      "$ref": "#/$defs/GpcEvidence"
+    },
+    "finding": {
+      "$ref": "#/$defs/GpcFinding"
+    },
+    "videos": {
+      "items": {
+        "$ref": "#/$defs/GpcVideo"
+      },
+      "title": "Videos",
+      "type": "array"
+    }
+  },
+  "required": [
+    "id",
+    "completed_at",
+    "fixture_mode",
+    "plan",
+    "evidence",
+    "finding"
+  ],
+  "title": "GpcResult",
+  "type": "object"
+}

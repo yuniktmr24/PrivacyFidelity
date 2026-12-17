@@ -1,4 +1,4 @@
-"""Local synchronous commands. No public runtime URL command is exposed."""
+"""Local synchronous commands. The only public runtime command, gpc-pilot, is opt-in and gated."""
 
 import argparse
 import sys
@@ -46,8 +46,48 @@ def main() -> int:
     ui = commands.add_parser("serve", help="Open the local URL/pasted-policy interface")
     ui.add_argument("--port", type=int, default=8766)
     commands.add_parser("configure-openai", help="Save an OpenAI key locally with hidden input")
+    gpc_demo = commands.add_parser("gpc-demo", help="Run the owned synthetic Global Privacy Control test")
+    gpc_demo.add_argument("--fixture", choices=["correct", "fault"], default="correct")
+    gpc_demo.add_argument("--output", type=Path, default=Path("artifacts/gpc-demo.json"))
+    pilot = commands.add_parser("gpc-pilot", help="Opt-in passive GPC check of public pages you list")
+    pilot.add_argument("--sites", type=Path, required=True, help="CSV with url[,policy_url,policy_quote]")
+    pilot.add_argument("--ad-domains", type=Path, help="Advertising hostnames, one per line")
+    pilot.add_argument("--output-dir", type=Path, default=Path("artifacts/gpc-pilot"))
+    pilot.add_argument("--max-sites", type=int, default=100)
+    pilot.add_argument("--settle-ms", type=int, default=5000)
+    pilot.add_argument("--pause-ms", type=int, default=2000)
+    pilot.add_argument("--authorize-public-scan", action="store_true",
+                       help="Confirm you approve loading the listed public pages (passive loads only)")
     args = parser.parse_args()
     try:
+        if args.command == "gpc-demo":
+            from .gpc_demo import execute as execute_gpc
+            from .gpc_demo import fixed_plan
+
+            result = execute_gpc(fixed_plan(), args.fixture)
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            args.output.write_text(result.model_dump_json(indent=2) + "\n", encoding="utf-8")
+            print(f"{result.finding.verdict}; {args.output}")
+            return 1 if result.evidence.failures else 0
+        if args.command == "gpc-pilot":
+            from .gpc_pilot import load_listed_domains, load_sites, run_pilot, write_outputs
+
+            if not args.authorize_public_scan:
+                print("Public scanning is off by default. Re-run with --authorize-public-scan to confirm "
+                      "you approve passive loads of the listed pages.", file=sys.stderr)
+                return 2
+            if not 0 <= args.pause_ms <= 60_000:
+                raise ValueError("pause out of range")
+            sites, sites_hash = load_sites(args.sites, args.max_sites)
+            listed, listed_hash = (load_listed_domains(args.ad_domains) if args.ad_domains
+                                   else (None, None))
+            run = run_pilot(sites, sites_hash, listed, listed_hash, args.settle_ms, args.pause_ms)
+            json_path, csv_path = write_outputs(run, args.output_dir)
+            counts: dict[str, int] = {}
+            for r in run.results:
+                counts[r.verdict] = counts.get(r.verdict, 0) + 1
+            print("; ".join(f"{k}: {v}" for k, v in sorted(counts.items())) + f"; {json_path}; {csv_path}")
+            return 0
         if args.command == "configure-openai":
             from .openai_config import configure_key
 

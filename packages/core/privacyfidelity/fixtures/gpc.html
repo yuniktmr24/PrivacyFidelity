@@ -1,0 +1,17 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Synthetic GPC storefront</title>
+<style>body{font:18px/1.6 system-ui;max-width:700px;margin:40px}h1{font-size:28px}code{background:#eef}</style>
+<h1>Synthetic storefront</h1>
+<p>__STATEMENT__</p>
+<p>Opt-out signal seen by this page: <code id="signal">pending</code></p>
+<p id="status">Loading</p>
+<script>
+const signal = navigator.globalPrivacyControl === true;
+document.getElementById('signal').textContent = signal ? 'detected' : 'absent';
+document.cookie = 'pf_essential=1; path=/; SameSite=Lax';
+// Synthetic advertising activity. The correct variant suppresses it when the signal is present.
+if (!signal || __FAULTY__) {
+  document.cookie = 'pf_ad=1; path=/; SameSite=Lax';
+  fetch('/ad-pixel', {method: 'GET', cache: 'no-store'}).catch(() => {});
+}
+document.getElementById('status').textContent = 'Page loaded';
+</script></html>

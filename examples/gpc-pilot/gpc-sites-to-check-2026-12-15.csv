@@ -1,0 +1,7 @@
+url,policy_url,policy_quote,sector,scope_note
+https://www.nytimes.com/,https://help.nytimes.com/hc/en-us/articles/10940941449492-The-New-York-Times-Company-Privacy-Policy,,news media,Policy has a GPC section; page blocked to my fetcher
+https://www.reddit.com/,https://www.reddit.com/policies/privacy-policy,,social media,"Secondary tracker: opt-out in some jurisdictions, account holders only"
+https://www.target.com/,,,retail,Secondary tracker says Target recognizes GPC
+https://www.walmart.com/,,,retail,GPC sentence seen only on Walmart's marketplace developer notice
+https://www.healthline.com/,,,health information,2025 California AG settlement requires processing GPC
+https://pedalpub.com/,,,entertainment,Privacy-choices panel mentioned GPC; policy URL not confirmed

@@ -116,3 +116,7 @@ Choose **Rules baseline → Try collection sample → Analyze policy**, confirm 
 PrivacyFidelity is licensed under the [Apache License, Version 2.0](LICENSE).
 
 For software citations, use [CITATION.cff](CITATION.cff) and identify the version you used. The [release notes](docs/RELEASE_NOTES.md), [validation record](docs/RELEASE_VALIDATION.md) and [synthetic examples](examples/release/README.md) describe the scope and limitations of 0.6.0.
+
+### Global Privacy Control (GPC) tests
+
+`privacyfidelity gpc-demo --fixture correct|fault` runs the owned storefront twice, without and with the GPC signal, and reports whether advertising activity continues when the signal is present. `privacyfidelity gpc-pilot` is an opt-in, passive check of public pages you list; it refuses to run without `--authorize-public-scan`. Results are review signals, not legal findings. See [GPC design, limits and reproduction](docs/GPC.md).

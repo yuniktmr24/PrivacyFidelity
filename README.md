@@ -119,6 +119,8 @@ For software citations, use [CITATION.cff](CITATION.cff) and identify the versio
 
 ### Global Privacy Control (GPC) tests
 
+For the separate passive identifier experiment, run `python -m privacyfidelity.gpc_passive_demo` with the project environment active. The observer has no prior knowledge of the generated value. The exercise accepts no URL and runs entirely on loopback. See the [passive observation protocol](docs/GPC_PASSIVE.md) for scope, count definitions and privacy limits.
+
 Run `privacyfidelity gpc-flow --output artifacts/gpc-flow.json` for the local synthetic identifier experiment. It checks exact field transmission in query parameters, forms and JSON against an owned receiver. It accepts no external targets and does not change the public pilot.
 
 The synthetic `privacyfidelity gpc-demo --fixture correct|fault` command uses the owned storefront. On this development branch, `privacyfidelity gpc-pilot` compares two fresh GPC-off visits with one GPC-on visit, checks both signal channels and reports host and cookie recurrence separately. The public-page command requires `--authorize-public-scan`. See [GPC design, limits and reproduction](docs/GPC.md).

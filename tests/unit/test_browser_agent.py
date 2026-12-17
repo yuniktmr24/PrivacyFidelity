@@ -80,7 +80,7 @@ def test_remember_input_and_avoid_reopening_view():
 def test_session_and_cancel(monkeypatch):
     started = Event()
 
-    def hold(html, policy, progress, stop):
+    def hold(html, policy, progress, stop, **kwargs):
         started.set()
         stop.wait(5)
         return {"outcome": "stopped", "steps": []}

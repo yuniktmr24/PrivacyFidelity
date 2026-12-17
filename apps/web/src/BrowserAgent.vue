@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
+import StorageEvidence from './StorageEvidence.vue'
 import harbor from './harbor.html?raw'
 
 defineProps<{ready?:boolean; refreshing:boolean}>()
@@ -7,12 +8,18 @@ defineEmits<{refresh:[]}>()
 type Action = {label:string; op:string; kind:string; name?:string}
 type Step = {heading:string; step:number; phase:string; action:Action; available:Action[]; choice:number;
   offered:number[]; matches:{input_step:number; storage:string; key_id:string}[]}
-type Report = {phase:string; steps:Step[]; limit:number; started:string; statement:string;
+type Report = {origin:string;app_url?:string;policy_url?:string;source?:number;paragraph_count?:number;
+  claim?:string;cookie_statement?:string;cookie_source?:number;cookie_counts?:{count:number}[];
+  deferred?:{source:number;quote:string}[];blocked_presentational_resources?:number;phase:string; steps:Step[]; limit:number; started:string; statement:string;
   app_sha256:string; policy_sha256:string; elapsed_seconds?:number; goal?:{field:string; storage:string};
   outcome:string; reason?:string; inference:unknown[]; chromium?:string}
 type Job = {id:string; status:string; report:Report}
 const defaultPolicy = 'We never save your contact email in localStorage.'
-const sample=ref(true), statement=ref(defaultPolicy), source=ref(''), consent=ref(false)
+type Mode='sample'|'file'|'url'
+const mode=ref<Mode>('sample'), url=ref(''), runMode=ref<Mode>('sample')
+const config=ref<{origins:string[];example:string;policy:string}>({origins:[],example:'',policy:''})
+const sample=computed(()=>mode.value==='sample')
+const statement=ref(defaultPolicy), source=ref(''), consent=ref(false)
 const id=ref(''), csrf=ref(''), busy=ref(false), stopping=ref(false), error=ref(''), pending=ref(false)
 const job=ref<Job|null>(null)
 const report=computed(()=>job.value?.report)
@@ -22,7 +29,8 @@ const complete=computed(()=>job.value?.status==='finished')
 const candidate=computed(()=>complete.value && report.value?.outcome==='candidate')
 const active=computed(()=>busy.value || pending.value)
 const storageKey='pf-browser-run'
-const runSample=ref(true)
+const observed=computed(()=>complete.value && report.value?.outcome==='observed')
+const configured=computed(()=>sample.value||!!(consent.value && (mode.value==='file'?source.value.trim():url.value.trim())))
 let restore=false
 const label:Record<string,string>={click:'Click',test:'Enter test value',filler:'Enter filler',enter:'Press Enter',select:'Select'}
 const marker=computed(()=>discovery.value.flatMap(s=>s.matches).find(m=>report.value?.goal?.storage==='both'||m.storage===report.value?.goal?.storage))
@@ -30,10 +38,11 @@ const selected=ref(-1)
 const inspected=computed(()=>selected.value<0?discovery.value.at(-1):discovery.value[selected.value])
 let timer=0, disposed=false
 
-function choose(useSample:boolean){
-  if(sample.value===useSample) return
-  sample.value=useSample; consent.value=false; source.value=''
-  statement.value=useSample?defaultPolicy:''; error.value=''
+function choose(next:Mode){
+  if(mode.value===next) return
+  mode.value=next; consent.value=false; source.value=''
+  url.value=next==='url'?config.value.example:''
+  statement.value=next==='url'?config.value.policy:next==='sample'?defaultPolicy:''; error.value=''
 }
 async function load(event:Event){
   const file=(event.target as HTMLInputElement).files?.[0]
@@ -61,8 +70,9 @@ async function poll(){
   try{
     const current=await request<Job>('/v1/browser-agent/'+id.value)
     if(disposed) return
-    if(restore && current.report.statement){
-      statement.value=current.report.statement
+    if(restore && (current.report.statement||current.report.app_url)){
+      url.value=current.report.app_url||''
+      statement.value=current.report.policy_url || (current.report.app_url?'':current.report.statement)
       restore=false
     }
     job.value=current
@@ -76,10 +86,11 @@ async function start(){
   try{
     csrf.value=(await request<{csrf_token:string}>('/v1/session')).csrf_token
     const response=await request<{id:string}>('/v1/browser-agent',{
-      html:sample.value?harbor:source.value,policy:statement.value,authorized:'owned-synthetic'})
-    id.value=response.id; runSample.value=sample.value
+      ...(mode.value==='url'?{url:url.value.trim()}:{html:sample.value?harbor:source.value}),
+      policy:statement.value,authorized:'owned-synthetic'})
+    id.value=response.id; runMode.value=mode.value
     sessionStorage.setItem(storageKey,id.value)
-    sessionStorage.setItem(storageKey+'-source',sample.value?'sample':'file')
+    sessionStorage.setItem(storageKey+'-source',mode.value)
     job.value=null;busy.value=true
     await poll()
   }catch(e){explain(e)}finally{pending.value=false}
@@ -95,10 +106,16 @@ function save(){
   window.setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
 onMounted(async()=>{
+  try{config.value=await request('/v1/browser-agent-config')}
+  catch{error.value='Local URL configuration is unavailable.'}
   const stored=sessionStorage.getItem(storageKey)
-  if(!stored||!/^[a-f0-9]{32}$/.test(stored))return
-  runSample.value=sessionStorage.getItem(storageKey+'-source')!=='file'
-  choose(runSample.value);restore=true
+  if(!stored||!/^[a-f0-9]{32}$/.test(stored)){
+    if(new URLSearchParams(location.search).get('target')==='local')choose('url')
+    return
+  }
+  const prior=sessionStorage.getItem(storageKey+'-source')
+  runMode.value=prior==='url'||prior==='file'?prior:'sample'
+  choose(runMode.value);restore=true
   id.value=stored;busy.value=true
   try{
     csrf.value=(await request<{csrf_token:string}>('/v1/session')).csrf_token
@@ -113,7 +130,7 @@ onBeforeUnmount(()=>{disposed=true;window.clearTimeout(timer)})
   <div class="headline">
     <div><p class="eyebrow">EXPERIMENTAL MODE</p>
     <h1>Browser agent<span class="mint">.</span></h1>
-    <p>Give the agent a privacy promise. Watch it find a path through an offline app and check browser storage.</p></div>
+    <p>Choose a local app and its policy. The agent selects a browser test, explores the interface and replays its findings.</p></div>
     <div class="model"><span :class="{'status-dot':true,off:!ready}"></span>
       {{refreshing?'Checking model…':ready?'Qwen3 8B · Local':'Local model unavailable'}}
       <button v-if="!ready&&!refreshing" class="text-button" @click="$emit('refresh')">Check again</button></div>
@@ -123,9 +140,10 @@ onBeforeUnmount(()=>{disposed=true;window.clearTimeout(timer)})
       <div class="section-top"><span class="step">01</span><h2>Test setup</h2></div>
       <fieldset :disabled="active">
         <legend>Application</legend>
-        <div class="tabs">
-          <button type="button" :class="{active:sample}" :aria-pressed="sample" @click="choose(true)">Sample app</button>
-          <button type="button" :class="{active:!sample}" :aria-pressed="!sample" @click="choose(false)">Local HTML</button>
+        <div class="tabs modes">
+          <button type="button" :class="{active:sample}" :aria-pressed="sample" @click="choose('sample')">Sample app</button>
+          <button type="button" :class="{active:mode==='file'}" :aria-pressed="mode==='file'" @click="choose('file')">Local HTML</button>
+          <button type="button" :class="{active:mode==='url'}" :aria-pressed="mode==='url'" @click="choose('url')">Local URL</button>
         </div>
         <div v-if="sample" class="app">
           <svg width="42" height="42" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="10" fill="#23454a"/>
@@ -133,21 +151,35 @@ onBeforeUnmount(()=>{disposed=true;window.clearTimeout(timer)})
             <path d="M10 26h24l-5 6H15z M14 26V16h16v10M18 16v-5h8v5M18 21h2m4 0h2M10 35h24"/></g></svg>
           <div><b>Harbor</b><p>Fictional lost property service</p></div>
         </div>
+        <div v-else-if="mode==='url'">
+          <label for="local-target">Application URL</label>
+          <input id="local-target" v-model="url" required type="url" placeholder="http://127.0.0.1:PORT/"/>
+          <p v-if="config.origins.length" class="help">Approved local servers · {{config.origins.join(', ')}}</p>
+          <p v-else class="help">No local servers configured. Set PF_AGENT_ORIGINS when starting the workspace.</p>
+          <div v-if="url===config.example && url" class="links">
+            <a :href="url" target="_blank" rel="noopener noreferrer">Open app ↗</a>
+            <a v-if="statement===config.policy" :href="config.policy" target="_blank" rel="noopener noreferrer">Read policy ↗</a>
+          </div>
+        </div>
         <div v-else>
           <label for="html">Choose an app you own or may test</label>
           <input id="html" type="file" accept=".html,.htm" @change="load"/>
           <p class="help">One trusted, self-contained HTML file up to 100 KB with inline scripts. Chromium runs it locally with external requests blocked. Reselect the file after a refresh.</p>
         </div>
-        <label class="statement" for="promise">Privacy promise</label>
+        <label class="statement" for="promise">{{mode==='url'?'Privacy policy URL or text':'Privacy promise'}}</label>
+        <textarea v-if="mode==='url'" id="promise" v-model="statement" rows="3" maxlength="12000" required placeholder="Same-origin policy URL or full policy text"></textarea>
+        <template v-else>
         <textarea id="promise" v-model="statement" maxlength="1000" rows="3" required placeholder="We never store your search term in localStorage."></textarea>
         <p class="help">Use a single unconditional promise about a field in <code>localStorage</code> or <code>sessionStorage</code>.</p>
+        </template>
+        <p v-if="mode==='url'" class="help">Up to 12,000 UTF-8 bytes. The agent selects one explicit storage practice and can check a no-cookie statement. External services are blocked.</p>
         <label v-if="!sample" class="checkbox"><input type="checkbox" v-model="consent" required>
-          This app is authorized for offline testing and contains synthetic data only.</label>
+          I have permission to test this local app with synthetic data only.</label>
       </fieldset>
       <div v-if="error" class="error-box" role="alert">{{error}}</div>
       <p v-if="!ready&&!refreshing" class="help">Start Ollama with qwen3:8b installed, then check again.</p>
       <button v-if="busy" type="button" class="secondary wide" :disabled="stopping" @click="stop">{{stopping?'Stopping after current operation…':'Stop exploration'}}</button>
-      <button v-else type="submit" class="primary wide" :disabled="!ready||active||!statement.trim()||(!sample&&(!consent||!source.trim()))">
+      <button v-else type="submit" class="primary wide" :disabled="!ready||active||!statement.trim()||!configured">
         {{pending?'Preparing…':complete?'Start new run':'Start exploration'}} <span aria-hidden="true">→</span></button>
       <p class="privacy-note">Up to 12 decisions, then a fresh replay for a match in the named store. Only the latest run is shown. Export before starting another.</p>
     </form>
@@ -168,12 +200,13 @@ onBeforeUnmount(()=>{disposed=true;window.clearTimeout(timer)})
         <p>The agent chooses from visible controls. Each step will appear here with the storage evidence it produced.</p>
       </div>
       <template v-else>
-        <p v-if="report.app_sha256" class="help">{{runSample?'Harbor':'Local HTML'}} · App {{report.app_sha256.slice(0,12)}}</p>
+        <p v-if="report.app_sha256" class="help">{{report.app_url || (runMode==='sample'?'Harbor':'Local HTML')}} · App {{report.app_sha256.slice(0,12)}}</p>
+        <p v-if="report.source" class="help">Selected paragraph {{report.source}} of {{report.paragraph_count}} · {{report.goal?.field || 'Interpreting field'}} <span v-if="report.claim">· {{report.claim}}</span></p>
         <blockquote v-if="report.statement">{{report.statement}}</blockquote>
         <div v-if="busy" class="progress-box" role="status"><span class="spinner"></span>{{stopping?'Waiting for the current operation to finish':report.phase}}</div>
         <div v-if="complete" class="result" :class="{candidate}" role="status">
-          <strong>{{candidate?'Potential discrepancy reproduced':report.outcome==='stopped'?'Stopped':'Inconclusive'}}</strong>
-          <p v-if="candidate&&marker">The marker entered in “{{discovery[marker.input_step-1]?.action.label}}” appeared in <code>{{marker.storage}}</code> after step {{discovery.length}} and again on replay. Check the field and policy interpretation.</p>
+          <strong>{{candidate?'Potential discrepancy reproduced':observed?'Disclosed storage observed':report.outcome==='stopped'?'Stopped':'Inconclusive'}}</strong>
+          <p v-if="(candidate||observed)&&marker">The marker entered in “{{discovery[marker.input_step-1]?.action.label}}” appeared in <code>{{marker.storage}}</code> after step {{discovery.length}} and again on replay. Review the field and cited passage.</p>
           <p v-else>{{report.reason}}</p>
         </div>
         <div class="counts" v-if="report.started">
@@ -186,14 +219,23 @@ onBeforeUnmount(()=>{disposed=true;window.clearTimeout(timer)})
             <small class="hit" v-if="step.matches.length">{{step.matches[0].storage}}</small>
           </button>
         </div>
+        <StorageEvidence v-if="inspected" :key="id" :id="id" :step="inspected.step" :total="report.steps.length" :origin="report.origin"/>
         <div v-if="inspected" class="inspect">
           <b>Step {{inspected.step}} · {{inspected.offered.length}} available actions</b>
-          <p>{{inspected.matches.length?'Marker observed in '+inspected.matches.map(x=>x.storage).join(', ')+'.':'No literal test marker in this storage snapshot.'}}
-          {{replay[inspected.step-1]?' Replayed in a fresh browser context.':''}}</p>
           <details><summary>Actions the model could choose</summary>
             <ul><li v-for="n in inspected.offered" :key="n" :class="{mint:n===inspected.choice}">{{label[inspected.available[n-1].op]}} · {{inspected.available[n-1].label}} {{inspected.available[n-1].name}} {{n===inspected.choice?'✓':''}}</li></ul>
           </details>
         </div>
+        <div v-if="report.cookie_statement" class="inspect">
+          <b>Cookie snapshots · Paragraph {{report.cookie_source}}</b>
+          <p v-if="!report.cookie_counts?.length">No snapshots captured.</p>
+          <p v-else>{{report.cookie_counts.some(c=>c.count)?'Cookies observed. Review the run.':'No cookies present in '+report.cookie_counts.length+' snapshots. Transient writes could be missed.'}}</p>
+          <details><summary>Policy passage</summary><p>{{report.cookie_statement}}</p></details>
+        </div>
+        <details v-if="report.deferred?.length"><summary>Other passages left untested</summary>
+          <p v-for="d in report.deferred" :key="d.source" class="help">{{d.source}} · {{d.quote}}</p>
+        </details>
+        <p v-if="report.app_url" class="help">Local copy only. External requests and background services were restricted.{{report.blocked_presentational_resources?' Some visual resources were blocked.':''}} No conclusions about servers or backups.</p>
         <details v-if="report.app_sha256" class="provenance"><summary>Run details</summary>
           <p>App SHA-256 · {{report.app_sha256}}</p><p>Policy SHA-256 · {{report.policy_sha256}}</p>
           <p>Model calls · {{report.inference.length}} <span v-if="report.chromium"> / Chromium {{report.chromium}}</span></p>
@@ -221,6 +263,11 @@ onBeforeUnmount(()=>{disposed=true;window.clearTimeout(timer)})
 fieldset{padding:0;margin:0;border:0;min-width:0}
 legend{font-size:14px;margin-bottom:9px;padding:0}
 .tabs{margin-bottom:17px}
+.modes button{font-size:13px;padding:10px 4px;line-height:1.3}
+.links{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:13px}
+input[type=url]{font-size:14px;min-width:0}
+.result:not(.candidate){color:#bbebdc}
+
 .app p{font-size:13px}
 .statement{margin:24px 0 8px}
 textarea{min-height:108px;font-size:15px}

@@ -33,3 +33,5 @@ On December 16, 2026, Yunik requested AI extraction and test selection with a fr
 ## Experimental browser agent
 
 On December 16, 2026, Yunik Tamrakar proposed a separate browser mode that discovers its own path through unfamiliar applications without per-app workflows. Codex implemented the local agent, interface, evidence collection, tests and documentation and authored the fictional HTML applications and policies. Live trials used local Qwen3 8B and Chromium. The illustrated apps were authored within the project. They do not establish independent effectiveness or production readiness. The public release remains separate.
+
+December 16–17, 2026. Yunik Tamrakar requested a storage evidence viewer and an open-source application test from just the application and policy URLs. Codex implemented the viewer and loopback URL mode, selected and ran the separately licensed Typewell application locally, adjusted the planner after failed attempts and created the regression tests and documentation. Typewell and its policy are the work of their respective contributors. This is a development exercise without independent evaluation, project affiliation or endorsement.

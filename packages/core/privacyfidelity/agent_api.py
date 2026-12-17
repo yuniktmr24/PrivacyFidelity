@@ -1,5 +1,6 @@
 """In-memory browser runs with the policy workspace's session and CSRF boundary."""
 
+import os
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
@@ -12,12 +13,14 @@ from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from . import browser_agent as agent
+from .agent_site import Site, SiteError, address, origins
 
 
 class Trial(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, str_strip_whitespace=False)
-    html: str = Field(min_length=1, max_length=100000)
-    policy: str = Field(min_length=1, max_length=1000)
+    html: str | None = Field(default=None, min_length=1, max_length=100000)
+    url: str | None = Field(default=None, min_length=1, max_length=500)
+    policy: str = Field(min_length=1, max_length=12000)
     authorized: Literal["owned-synthetic"]
 
 
@@ -26,6 +29,7 @@ class Run:
     owner: str
     stop: Event = field(default_factory=Event)
     status: str = "running"
+    evidence: list[agent.Row] = field(default_factory=list)
     report: agent.Row = field(
         default_factory=lambda: dict(phase="Waiting for the local browser", steps=[])
     )
@@ -48,8 +52,22 @@ class Runs:
             with self.lock:
                 job.report = deepcopy(row)
 
+        def remember(row: agent.Row) -> None:
+            with self.lock:
+                job.evidence.append(row)
+
         try:
-            final = agent.run(trial.html, trial.policy, publish, job.stop)
+            if trial.url:
+                publish(dict(phase="Reading the local app and policy", steps=[]))
+                site = Site.load(trial.url, trial.policy)
+                final = agent.run(
+                    site.html, site.policy, publish, job.stop, site=site, evidence=remember
+                )
+            else:
+                assert trial.html is not None
+                final = agent.run(trial.html, trial.policy, publish, job.stop, evidence=remember)
+        except SiteError as exc:
+            final = dict(job.report, phase="Finished", outcome="inconclusive", reason=str(exc))
         except Exception:
             final = dict(
                 job.report,
@@ -62,6 +80,15 @@ class Runs:
             job.status = "finished"
 
     def attach(self, app: FastAPI, identity: Callable[..., str], pool: ThreadPoolExecutor) -> None:
+        @app.get("/v1/browser-agent-config")
+        def config() -> agent.Row:
+            policy = os.getenv("PF_AGENT_EXAMPLE_POLICY", "")
+            try:
+                origin, _ = address(policy)
+            except SiteError:
+                origin = policy = ""
+            return dict(origins=origins(), example=origin + "/" if origin else "", policy=policy)
+
         @app.post("/v1/browser-agent", status_code=202)
         async def launch(request: Request) -> dict[str, str]:
             sid = identity(request, mutation=True)
@@ -74,15 +101,24 @@ class Runs:
                     raise HTTPException(413, "Use a smaller HTML file.")
             try:
                 trial = Trial.model_validate_json(body)
-                if (
-                    not trial.policy.strip()
+                if bool(trial.url) == bool(trial.html) or not trial.policy.strip():
+                    raise ValueError
+                if trial.url:
+                    origin, _ = address(trial.url)
+                    if "://" in trial.policy.strip().split()[0]:
+                        address(trial.policy.strip(), origin)
+                elif (
+                    not trial.html
                     or not trial.html.strip()
                     or len(trial.html.encode()) > 100000
+                    or len(trial.policy) > 1000
                 ):
                     raise ValueError
+            except SiteError as exc:
+                raise HTTPException(422, str(exc)) from None
             except ValueError:
                 raise HTTPException(
-                    422, "Confirm a synthetic HTML app under 100 KB and one privacy statement."
+                    422, "Confirm the authorized target and provide one valid app and policy."
                 ) from None
             with self.lock:
                 if any(job.status == "running" for job in self.jobs.values()):
@@ -110,6 +146,12 @@ class Runs:
             with self.lock:
                 job = owned(key, sid)
                 return dict(id=key, status=job.status, report=job.report)
+
+        @app.get("/v1/browser-agent/{key}/evidence")
+        def storage(key: str, request: Request) -> list[agent.Row]:
+            sid = identity(request)
+            with self.lock:
+                return list(owned(key, sid).evidence)
 
         @app.post("/v1/browser-agent/{key}/stop")
         def stop(key: str, request: Request) -> dict[str, bool]:

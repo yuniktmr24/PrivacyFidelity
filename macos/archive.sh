@@ -1,0 +1,15 @@
+#!/bin/sh
+set -eu
+SRC="$(cd "$(dirname "$0")" && pwd)"
+B="$(cd "$1" && pwd)"
+mkdir -p "$2"
+OUT="$(cd "$2" && pwd)"
+NAME="PrivacyFidelity-0.7.0a1-macOS-arm64.zip"
+test ! -e "$OUT/$NAME"
+"${PYTHON:-python3}" "$SRC/audit.py" "$B/PrivacyFidelity.app"
+cd "$B"
+ditto -c -k --keepParent --norsrc PrivacyFidelity.app "$OUT/$NAME"
+cd "$OUT"
+unzip -tq "$NAME"
+shasum -a 256 "$NAME" > "$NAME.sha256"
+cat "$NAME.sha256"

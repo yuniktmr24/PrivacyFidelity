@@ -2,6 +2,10 @@
 
 PrivacyFidelity is a local workspace for comparing privacy promises with observable software behavior. It brings the policy reviewer, Juniper Studio, the experimental browser agent, Global Privacy Control checks and desktop evidence replay into one Python installation. This preview is separate from public v0.6.0. Independent accuracy, reproducibility on other machines and external adoption remain open.
 
+## Apple Silicon preview
+
+The [standalone macOS app](macos/README.md) bundles Python, the UI and Chromium in one application. To try a local Mac build, open PrivacyFidelity.app and choose **Run both versions**. The Mac ZIP and the Python tester ZIP are separate packages. The local Mac build still needs Developer ID signing and notarization for distribution.
+
 ## Run the UI
 
 Install Python 3.12 or 3.13. From this checkout or the extracted tester ZIP, run the following command. On Windows use `py -3 install.py`.

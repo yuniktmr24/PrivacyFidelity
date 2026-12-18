@@ -53,3 +53,9 @@ December 16–17, 2026. Yunik Tamrakar requested a storage evidence viewer and a
 On December 17, 2026, Yunik Tamrakar requested one installable workspace for outside testing. Codex combined the local development branches and pending changes, added the Test lab, packaged the compiled interface, and prepared the installer and automated checks. The demonstration cases are project-authored. The preview has no public release or independent evaluation claim.
 
 Open questions include fresh installation on other platforms, what assistance an unfamiliar reviewer needs and whether others can reproduce a finding and correction on unseen examples.
+
+## Local Mac preview
+
+On December 17, 2026, Yunik Tamrakar requested a standalone Mac app that a tester could run without installing Python. Codex implemented the AppKit and WebKit window, native menus, icon, packaged runtime, local signing steps and scripted tests on one Apple Silicon Mac. The extracted build passed the synthetic native walkthrough. The distribution assessment rejected the ad hoc build.
+
+Open questions include usability on another Mac, interactive file handling, deployment on older macOS versions and signed distribution.

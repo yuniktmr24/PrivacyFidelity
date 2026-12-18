@@ -13,7 +13,7 @@ A useful first check is an estimate form that needs a postal code and package we
 ```yaml
 - name: Check the rate estimate
   id: privacy
-  uses: yuniktmr24/PrivacyFidelity@13bcc78dee1c68a68abf8ef8eaa4c40831e8100a
+  uses: yuniktmr24/PrivacyFidelity@ca3c26019c6add000db4253bb96d8397db9b07ae
   with:
     rules: .privacy/rates.json
     base-url: http://127.0.0.1:4173
@@ -60,12 +60,32 @@ Expect `critical_review`. Swap the two URLs to exercise `retested_fix`. The [hos
 | `submit`, `method` | Final button selector and HTTP method. POST is the default. PUT and PATCH are supported. |
 | `required` | At least one field that must appear in all three requests to demonstrate the intended submission. Required fields must be allowed under both rules. |
 | `rule.allowed` | Every field the reviewed commitment permits. A field may be allowed without being required. |
-| `critical` | Labels that trigger priority review if newly observed. The team sets this list. Use an empty array if every new field should receive ordinary review. |
+| `critical` | Labels that trigger priority review if newly observed. The team sets this list. An empty array disables explicit critical matches. Optional AI assessment can still escalate a new field. |
 | `rule.notice` | Optional visible selector and exact trimmed text to verify just before submission. Without it the check evaluates the supplied field rules only. |
 | `proposed` | Optional replacement for `rule` on the candidate. If the original uses a notice, provide the new notice too. Both field sets are checked against both rules. A rule change cannot count as a verified repair. |
 | `evidence` | Defaults to `request`. In `receiver` mode a cooperating test service must return a comma-separated list in `X-Receipt-Fields` and a lowercase SHA-256 digest of the submitted bytes in `X-Receipt-SHA256`. See [the Larkspur configuration](../examples/larkspur/privacy.json). A matching acknowledgment provides evidence about the test receiver only. |
 
 Use field labels of up to 64 ASCII letters, digits, underscores or hyphens starting with a letter. Use a separate Action step or matrix entry per workflow. Keep the same scope across the two builds. An explicitly named critical field has priority over a simultaneous policy change.
+
+## Assess a new field with a local model
+
+Add `sensitivity: local` under `with` in the pinned step above **only for disposable synthetic tests where additional submissions are safe**. The default is `'off'`. Keep `fail-on: never` for initial evaluation. To compare the same change with and without inference, run separate jobs with the following matrix and set `sensitivity: ${{ matrix.sensitivity }}`.
+
+```yaml
+strategy:
+  fail-fast: false
+  matrix:
+    sensitivity: ['off', local]
+```
+
+Use an x64 Ubuntu 24.04 runner. Allow time and disk for roughly 4.2 GB of downloads in each enabled job, even if the comparison finds no changes. The [runner helper](../scripts/run_privacy_action.sh) checks the Ollama archive and starts a temporary service on loopback. The [classifier](../packages/core/privacyfidelity/sensitivity.py) verifies the Qwen3 4B Instruct model digest before inference. It requires no API key. The hosted job needs outbound network access to install the tools and weights.
+
+1. Chromium compares the base with two fresh candidate submissions. The original rule decision is recorded first. An explicit critical match takes priority.
+2. For up to three added fields in sorted order, the Action looks for a stable string that matches one visible source on the **base** page. The candidate must retain that source and label. The Action substitutes two different synthetic markers in fresh sessions. Each must change only the target field in the observed request and preserve response status.
+3. The local model receives a short source label and a general sensitivity rubric. The Action withholds the new key, submitted value, markers, page content outside the label and PR description. It accepts only a fixed set of category and sensitivity labels. The summary identifies each addition by ordinal and omits the source text.
+4. A critical model assessment promotes the result to `critical_review`. A lower rating or an ambiguous source preserves the rules decision and the review requirement. In local mode, `rules-route` preserves the original route and `sensitivity` reports `critical`, `sensitive`, `routine`, `uncertain`, `unavailable` or `not_needed`. With enforcement, model unavailability fails an otherwise passing comparison that required inference. This denotes a technical failure, distinct from an AI finding.
+
+Source matching expects a unique, directly visible string of 4–128 characters and a short English label. Hidden, transformed, newly introduced, ambiguous or unlabeled sources can remain unassessed. A candidate can manipulate its behavior. The runner assumes a trusted synthetic test environment, including page labels. Treat model classifications as suggestions for human investigation. For every addition to fail regardless of AI, use `fail-on: review`.
 
 ## Interpret results
 
@@ -73,7 +93,7 @@ The Action writes a summary and emits `route`, `needs-review` (a string containi
 
 | Route | Interpretation |
 |---|---|
-| `critical_review` | A newly observed field on the critical list appeared on both candidate runs. |
+| `critical_review` | A new field appeared on both candidate runs and matched the explicit list or received a critical AI assessment. |
 | `new_discrepancy` | A new field exceeds the candidate's permitted set. |
 | `policy_review` | The team supplied a changed notice or allowed field set. |
 | `existing_discrepancy` | A field outside the rule remains. |
@@ -89,8 +109,8 @@ Only the last two routes return `needs-review=false`. Start with `fail-on: never
 - Use authorized, synthetic, self-contained apps on disposable runners. Separate any privileged reporting or deployment job. Use read-only repository access, avoid secrets, and keep the workflow and rules under trusted review. Running a pull request's server executes its code. Browser request filtering does not isolate that server or make untrusted code safe. See [GitHub's secure use guidance](https://docs.github.com/en/actions/reference/security/secure-use).
 - The current adapter checks a single same-origin JSON request up to 64 KiB. It expects one matching submission through a short observation window ending 300 ms after the response. Other traffic, side effects, late events, nested data, headers, cookies, backend use and retention are outside its conclusions. Use a fixture that does not depend on external resources. Missing controls and unsupported captures can yield an inconclusive result.
 - Reports show reviewed field labels and counts of unlisted fields. They omit request values, bodies and unlisted names. Treat rules and job visibility accordingly. Browser evidence alone cannot establish receipt. A service can receive a request and return an error.
-- These examples use explicit field rules and deterministic comparisons. They do not infer legal compliance or automatically interpret a full privacy policy.
+- Rules and deterministic comparisons run first. Optional AI assessments can be wrong. They do not infer legal compliance or automatically interpret a full privacy policy.
 
 ## Development record
 
-The pinned revision is an experimental Action. It was exercised with two project-authored examples. The GitHub check used a sparse checkout within this repository. Reproduction by another team, independent evaluation and wider application coverage remain open.
+The pinned revision is experimental. The first remote test used a sparse checkout in this repository. A later test in a separate project-owned repository compared an unchanged synthetic form with a one-line change that submitted a new field under an opaque key. The critical list was empty. With AI off, the new field required review. With AI enabled, two source substitutions succeeded, the model classified the source as a credential and the check escalated to critical review. Both unchanged runs passed. This single example does not measure accuracy or independent adoption.

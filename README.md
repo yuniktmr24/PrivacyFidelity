@@ -4,7 +4,7 @@ PrivacyFidelity is a local workspace for comparing privacy promises with observa
 
 ## Reusable GitHub Action
 
-Use [PrivacyFidelity in your own workflow](docs/PRIVACY_ACTION.md) to compare a JSON submission in two local builds. Supply a reviewed JSON file and two app origins. The Action drives Chromium, repeats the candidate and reports field changes without logging values. Start in advisory mode. The [parcel form](examples/parcel-demo/app.py) requires no PrivacyFidelity imports. The earlier receipt demonstration below remains scoped to its own fixture.
+Use [PrivacyFidelity in your own workflow](docs/PRIVACY_ACTION.md) to compare a JSON submission in two local builds. Supply a reviewed JSON file and two app origins. The Action drives Chromium, repeats the candidate and reports field changes without logging values. Start in advisory mode. Disposable synthetic tests can also [assess new fields with a runner-local model](docs/PRIVACY_ACTION.md#assess-a-new-field-with-a-local-model). The [parcel form](examples/parcel-demo/app.py) requires no PrivacyFidelity imports. The earlier receipt demonstration below remains scoped to its own fixture.
 
 ## Pull request demonstration
 

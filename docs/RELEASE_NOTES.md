@@ -1,3 +1,24 @@
+# PrivacyFidelity 0.7.0a2
+
+This Python preview brings the test lab, policy analysis and synthetic exercises into one local workspace. Start with **Run both versions** to compare a planted cookie fault with its correction. Use **Independent evaluation** to record what you could complete and where you needed help.
+
+## Changes since 0.6.0
+
+- Run cookie consent and Global Privacy Control comparisons, replay saved evidence and export the reports.
+- Review a synthetic checkout, change the implementation and verify a correction in Juniper Studio. Full policy review proposes up to four types of test for the local simulation.
+- Explore a separate browser agent on authorized local examples. Replay synthetic desktop evidence without capturing a screen.
+- Use optional one-run credentials for hosted planning or keep the core examples offline after setup.
+
+## Fixes in the second alpha
+
+The withdrawal check now requires evidence of immediate analytics cookie removal. For example, a promise to remove a cookie on the next visit goes to follow-up. Previously the planner could select an immediate check and flag a discrepancy too early. The package builder now compares wheel contents with the candidate source, checks for reviewer assets and emits a ZIP checksum.
+
+## Installation and limits
+
+Extract the Python tester ZIP, read its README and run `python3 install.py --check` with Python 3.12 or 3.13. The initial install needs network access. A policy URL supplies text for analysis. It does not authorize tests on that site. Model interpretations need review and can miss exceptions. Results describe the observed conditions only.
+
+The native Mac build is for local development and is excluded from this distribution. Fresh setup on other systems, independent practitioner evaluation and broader planner accuracy remain open.
+
 # PrivacyFidelity 0.6.0
 
 PrivacyFidelity helps practitioners inspect privacy-policy statements, review their interpretation and explore the evidence needed to test them. It supports URL/pasted English text, a credential-free rules baseline, optional model providers, exact source links, preserved human review history and JSON/HTML exports.

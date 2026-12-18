@@ -177,6 +177,59 @@ def test_no_automatic_approval(studio_predictions, change, quote):
     assert review["items"][0]["extraction"]["probe"] == "receipt"
 
 
+@pytest.mark.parametrize(
+    "text,source_id",
+    [
+        ("When you withdraw analytics permission, we remove the analytics cookie "
+         "on your next visit, which can be up to 24 hours later.", 1),
+        ("We remove the analytics cookie within 24 hours of withdrawal.", 1),
+        ("After withdrawal we delete the analytics cookie.", 1),
+        ("We do not immediately remove the analytics cookie when you withdraw.", 1),
+        ("We immediately clear the analytics cookie on withdrawal. This can take a day.", 1),
+        ("Removal may take two hours. On withdrawal we immediately clear the analytics cookie.", 2),
+        ("We remove the analytics cookie after withdrawal. We clear your cart immediately.", 1),
+        ("If you opt out we remove the analytics cookie. We clear your cart immediately.", 1),
+        ("We remove the advertising cookie immediately upon withdrawal.", 1),
+        ("We immediately remove the analytics cookie when you close your account.", 1),
+    ],
+)
+def test_withdrawal_requires_immediate_source_evidence(studio_predictions, text, source_id):
+    rows, _ = studio_predictions
+    rows[:] = [dict(rows[4], source_id=source_id, commitment="We delete it immediately.")]
+    review = demo.new_review()
+    demo.extract(review, text)
+    item, = review["items"]
+    assert item["extraction"]["probe"] == "withdrawal"
+    assert item["stage"] == "outside" and not item["feature"]
+    assert "immediate" in item["plan"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "When you withdraw consent, we immediately delete the analytics cookie.",
+        "We clear the analytics cookie upon withdrawal.",
+        "The analytics cookie is removed immediately when you revoke consent.",
+        "On withdrawal we clear the analytics cookie. The cookie must disappear immediately.",
+    ],
+)
+def test_immediate_withdrawal_can_run(studio_predictions, text):
+    rows, _ = studio_predictions
+    rows[:] = [dict(rows[4], source_id=1, commitment=text)]
+    review = demo.new_review()
+    demo.extract(review, text)
+    item, = review["items"]
+    assert item["stage"] == "ready" and item["feature"] == "withdrawal"
+
+
+def test_withdrawal_conflict_in_model_interpretation(studio_predictions):
+    rows, _ = studio_predictions
+    rows[:] = [dict(rows[4], source_id=1, commitment="Removal on your next visit.")]
+    review = demo.new_review()
+    demo.extract(review, "We clear the analytics cookie immediately upon withdrawal.")
+    assert review["items"][0]["stage"] == "outside"
+
+
 def test_overlapping_probes_cannot_mutate_the_same_setting(studio_predictions):
     rows, _ = studio_predictions
     rows[:] = [dict(rows[1], source_id=1), dict(rows[1], source_id=2)]

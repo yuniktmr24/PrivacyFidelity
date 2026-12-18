@@ -1,4 +1,4 @@
-# PrivacyFidelity · 0.7 preview
+# PrivacyFidelity · 0.7.0a2 preview
 
 PrivacyFidelity is a local workspace for comparing privacy promises with observable software behavior. It brings the policy reviewer, Juniper Studio, the experimental browser agent, Global Privacy Control checks and desktop evidence replay into one Python installation. This preview is separate from public v0.6.0. Independent accuracy, reproducibility on other machines and external adoption remain open.
 
@@ -75,7 +75,7 @@ In **Policy analysis** select **Hosted AI — OpenAI**. In **Full policy review*
 
 Policy analysis accepts up to 100,000 characters and 100,000 UTF-8 bytes for OpenAI. Juniper planning is limited to 12,000 UTF-8 bytes. Longer inputs are rejected without truncation. The default persistent local testing ceiling is $1. Failed calls with uncertain billing retain their reservation. Reports show token usage and estimated cost. Policy text is sent to OpenAI; storage is disabled in requests, but provider retention still applies. See [setup, costs, test evidence and limitations](docs/OPENAI_VALIDATION.md).
 
-Current live check: OpenAI returned HTTP 429 (quota or rate limit); successful hosted extraction remains unverified. Rules and Ollama remain available.
+The preview checks use simulated provider responses. A prior trial with an earlier planner exposed a timing error. See [planner limits and fixes](docs/JUNIPER_FULL_POLICY.md#what-each-test-can-establish).
 
 ## Local AI with Ollama
 
@@ -154,7 +154,7 @@ Choose **Rules baseline → Try collection sample → Analyze policy**, confirm 
 
 PrivacyFidelity is licensed under the [Apache License, Version 2.0](LICENSE).
 
-For software citations, use [CITATION.cff](CITATION.cff) and identify the version you used. The [release notes](docs/RELEASE_NOTES.md), [validation record](docs/RELEASE_VALIDATION.md) and [synthetic examples](examples/release/README.md) describe the scope and limitations of 0.6.0.
+For software citations, use [CITATION.cff](CITATION.cff) and identify the version you used. See the [preview release notes](docs/RELEASE_NOTES.md), [validation record](docs/RELEASE_VALIDATION.md) and [weekly release checklist](docs/RELEASING.md). The [historical synthetic examples](examples/release/README.md) describe 0.6.0.
 
 ### Global Privacy Control (GPC) tests
 

@@ -22,7 +22,8 @@ def ui_server():
     process = subprocess.Popen([sys.executable, '-m', 'uvicorn',
                                 'privacyfidelity.policy_api:create_app', '--factory',
                                 '--host', '127.0.0.1', '--port', str(port), '--no-access-log',
-                                '--log-level', 'error'], cwd=ROOT)
+                                '--log-level', 'error'], cwd=ROOT,
+                               env={**os.environ, 'PYTHONPATH': str(ROOT / 'packages/core')})
     origin = f'http://127.0.0.1:{port}'
     try:
         for _ in range(100):

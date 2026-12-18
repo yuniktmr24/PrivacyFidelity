@@ -22,7 +22,7 @@ def sha(path):
 def build(output):
     output.mkdir(parents=True, exist_ok=True)
     destination = output / (NAME + ".zip")
-    if destination.exists():
+    if destination.exists() or destination.with_suffix(".zip.sha256").exists():
         raise SystemExit("Choose an unused output folder.")
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp) / NAME
@@ -55,10 +55,20 @@ def build(output):
         )
         wheel = root / f"privacyfidelity-{VERSION}-py3-none-any.whl"
         with ZipFile(wheel) as z:
+            expected = {f.relative_to(clean / "packages/core").as_posix(): f
+                        for f in (clean / package).rglob("*") if f.is_file() and f.suffix != ".pyc"}
+            packaged = {name for name in z.namelist() if name.startswith("privacyfidelity/")}
+            if packaged != expected.keys() or any(
+                z.read(name) != path.read_bytes() for name, path in expected.items()
+            ):
+                raise ValueError("The wheel does not match the candidate source files")
             if z.testzip() or not all(
                 name in z.namelist()
                 for name in (
                     "privacyfidelity/web/index.html",
+                    "privacyfidelity/web/assets/review-center.html",
+                    "privacyfidelity/web/assets/review-center.js",
+                    "privacyfidelity/web/assets/review-center.css",
                     "privacyfidelity/evaluation/review.js",
                     "privacyfidelity/fixtures/Panel.swift",
                     "privacyfidelity/fixtures/gpc.html",
@@ -90,6 +100,7 @@ def build(output):
                 (ROOT / "docs" / name)
                 .read_text(encoding="utf-8")
                 .replace("../README.md#run-the-ui", "README.md#start-the-app")
+                .replace("../README.md#hosted-ai-with-openai", "README.md#hosted-ai-with-openai")
                 .replace(
                     "Install the normal development environment or run "
                     "`.venv/bin/python -m pip install -e '.[desktop]'`.",
@@ -108,7 +119,9 @@ def build(output):
         with ZipFile(destination, "x", compression=ZIP_DEFLATED) as z:
             for f in sorted(root.iterdir()):
                 z.write(f, NAME + "/" + f.name)
-        print(f"{sha(destination)}  {destination.name}")
+        checksum = f"{sha(destination)}  {destination.name}"
+        destination.with_suffix(".zip.sha256").write_text(checksum + "\n", encoding="ascii")
+        print(checksum)
 
 
 if __name__ == "__main__":

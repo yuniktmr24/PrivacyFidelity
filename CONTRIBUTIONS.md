@@ -59,3 +59,9 @@ Open questions include fresh installation on other platforms, what assistance an
 On December 17, 2026, Yunik Tamrakar requested a standalone Mac app that a tester could run without installing Python. Codex implemented the AppKit and WebKit window, native menus, icon, packaged runtime, local signing steps and scripted tests on one Apple Silicon Mac. The extracted build passed the synthetic native walkthrough. The distribution assessment rejected the ad hoc build.
 
 Open questions include usability on another Mac, interactive file handling, deployment on older macOS versions and signed distribution.
+
+## Second preview
+
+On December 17, 2026, Yunik Tamrakar requested fixes from the prerelease review and a weekly release schedule. Codex tightened the withdrawal check, added regression cases, isolated browser test imports, checked packaged files against source, and updated the release process and version metadata.
+
+Open questions include planner performance on unfamiliar wording, installation on another computer and native signing.

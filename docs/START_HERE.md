@@ -1,4 +1,4 @@
-# PrivacyFidelity 0.7 preview
+# PrivacyFidelity 0.7.0a2 preview
 
 Review a privacy promise, observe a known discrepancy and check the correction locally. This is a prerelease for testing. It contains synthetic examples. It does not issue compliance determinations.
 
@@ -34,6 +34,10 @@ If testing for a colleague, record the app version, operating system, steps atte
 - **Desktop agents** in Test lab replays a synthetic example or a sanitized desktop bundle locally. It never launches an agent. Real desktop probing is an opt-in macOS CLI feature. Install its image support with `python3 install.py --desktop --check`, then see [desktop probe](DESKTOP_PROBE.md). Use a dedicated synthetic session.
 - **Policy analysis** can fetch a public notice when you supply a URL. A separate hosted OpenAI option accepts your own one-run key and requires explicit acknowledgement and paid API access. No hosted processing is required for the quick test.
 - The installed environment path is printed at startup. Its command is `bin/privacyfidelity` on macOS and Linux or `Scripts\privacyfidelity.exe` on Windows. Run it with `--help` for the complete CLI, including evidence replay and additional GPC tools. Public-site measurement is off by default.
+
+## Hosted AI with OpenAI
+
+The optional hosted workflows send policy text and instructions to OpenAI and require paid API access. Provider retention rules can apply. Use a trusted local workspace, fictional policies and the masked one-run field for a project key. The app clears the field on submission or a model change. Clipboard history, extensions and browser tools can still expose secrets. The local demonstrations work without a key.
 
 ## Troubleshooting and data
 

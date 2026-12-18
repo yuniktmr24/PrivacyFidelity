@@ -1,3 +1,19 @@
+# PrivacyFidelity 0.7.0a2 preview checks
+
+Codex tested this candidate locally on December 17, 2026, on macOS ARM64 with Python 3.12.7. The tests used synthetic data. The application and package inputs were compared with the staged branch files before committing.
+
+## Results
+
+- The complete suite passed 622 tests and 6 subtests with one Starlette dependency deprecation warning. The browser test server loaded this checkout without a parent PYTHONPATH override. Ruff passed and strict mypy checked 46 source files.
+- Vue type checking and the Vite build passed with the existing frontend dependencies. The reviewer checklist includes the new version in its UI and export.
+- Controlled model proposals exercised explicit, delayed, ambiguous and conflicting withdrawal timing. Replaying the earlier next-visit proposal moved it from ready to follow-up. These checks used saved or simulated proposals. No new live inference was performed.
+- The tester ZIP passed its archive and manifest checks. The installer created a new virtual environment in an empty temporary home and downloaded Python dependencies. The environment reused the existing Playwright Chromium installation. The dependency check and all four consent and GPC comparisons and replays passed. All 70 application files matched across source, wheel and installation.
+- The installed workspace smoke test opened the local workflows, returned to the test lab and downloaded both JSON reports. The native Mac version metadata and archive script passed syntax checks only.
+
+## Scope and open questions
+
+This is a local development record. The trial does not establish independent installation, a fresh browser download, general model accuracy, external adoption or a release. A separate machine, other platforms, new policy wording and a signed and notarized Mac build remain open. See the [weekly release checklist](RELEASING.md) for publication checks.
+
 # PrivacyFidelity 0.6.0 release checks
 
 On December 16, 2026, Codex tested an isolated source snapshot on macOS ARM64. These are local software checks. They do not measure extraction accuracy or provide independent security assurance.

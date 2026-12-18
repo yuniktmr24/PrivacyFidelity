@@ -26,6 +26,8 @@ Use the bundled example or a fictional English notice without personal or confid
 | Advertising | Inspect the named advertising cookie in separate unset, decline and accept contexts. | Snapshots can miss transient writes. |
 | Withdrawal | Establish the analytics cookie, withdraw consent and inspect it again after reload in the same context. | Only this cookie and browser state are checked. |
 
+Withdrawal requires evidence of immediate analytics cookie removal. A model may select this check even when a promise allows the site until a later visit. The planner checks the cited wording and adjacent sentences. It sends delayed, conflicting or unclear deadlines to follow-up. A reload cannot establish that a separate visit occurred. The guard recognizes a limited set of English expressions. It may also withhold a valid proposal or miss a qualification elsewhere in the notice.
+
 The model selects among these four measurement contracts by meaning. No generated code or destination is accepted. The server validates the output structure, looks up original source spans by fragment ID and withholds uncertain, qualified or duplicate test proposals. A citation may be real while its interpretation is wrong. There is no guarantee of an exhaustive extraction or correct scope. Review the raw suggestion in the report under `items[].extraction` and the eligible test under `items[].feature`. An empty feature cannot be run. An unsupported item requires other evidence, even when the model assigns a contradictory fit label. For example, a retention period calls for records over time. A website visit alone cannot establish all downstream activity. The exercise does not evaluate legal compliance.
 
 ## Session and evidence boundaries
@@ -37,6 +39,8 @@ The latest report is written after each change to `artifacts/full-policy/<sessio
 **Restart full review** creates a new session and preserves the prior report on disk. Stopping the server ends the active session. Earlier reports are not reloaded into the dashboard. Neither action resets the separate receipt exercise's archived files.
 
 ## Change log and open questions
+
+December 17, 2026. Added a timing check to the withdrawal workflow and regression examples for delayed removal. New model outputs and longer-range qualifications still need evaluation.
 
 December 16, 2026. Added the full policy practice option to the local evaluation branch. These fixed workflows are separate from the public release, GPC pilot and proposed matched manual evaluation.
 

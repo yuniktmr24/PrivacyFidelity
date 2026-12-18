@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "privacyfidelity"
-version = "0.7.0a1"
+version = "0.7.0a2"
 description = "Local synthetic privacy commitment assessment prototype"
 license = "Apache-2.0"
 license-files = ["LICENSE"]

@@ -43,7 +43,7 @@ function answer(id) {
   return {id, outcome, assistance: outcome!==outcomes[0] && help.includes(value?.assistance) ? value.assistance : help[0]}
 }
 function summary() {
-  return {schema:key,version:'0.7.0a1',source:'self-report',tasks:tasks.map(([id])=>answer(id))}
+  return {schema:key,version:'0.7.0a2',source:'self-report',tasks:tasks.map(([id])=>answer(id))}
 }
 function store() {
   try { sessionStorage.setItem(key, JSON.stringify(responses)) }

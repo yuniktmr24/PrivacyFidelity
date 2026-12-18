@@ -361,7 +361,7 @@
       "type": "string"
     },
     "software_version": {
-      "default": "0.7.0a1",
+      "default": "0.7.0a2",
       "title": "Software Version",
       "type": "string"
     },

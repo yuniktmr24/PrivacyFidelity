@@ -1,4 +1,4 @@
 {
   "notice": "email_only",
-  "fields": ["email", "member_id"]
+  "fields": ["email"]
 }

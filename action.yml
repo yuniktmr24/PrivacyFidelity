@@ -1,0 +1,48 @@
+name: PrivacyFidelity
+description: Compare JSON request fields in two local app builds and replay the candidate
+inputs:
+  rules:
+    description: Path to a trusted, reviewed workflow JSON file in the caller's workspace
+    required: true
+  base-url:
+    description: Original local application origin (http://127.0.0.1:PORT)
+    required: true
+  candidate-url:
+    description: Updated local application origin (http://127.0.0.1:PORT)
+    required: true
+  fail-on:
+    description: 'never (report only), critical (also fails inconclusive), or review'
+    default: never
+outputs:
+  route:
+    description: Decision for this workflow
+    value: ${{ steps.audit.outputs.route }}
+  needs-review:
+    description: True for a finding, changed rule or incomplete evidence
+    value: ${{ steps.audit.outputs.needs_review }}
+  added-count:
+    description: Number of additional fields, or unknown
+    value: ${{ steps.audit.outputs.added_count }}
+runs:
+  using: composite
+  steps:
+    - name: Prepare an isolated Chromium test environment
+      id: setup
+      shell: bash
+      run: |
+        set -euo pipefail
+        envdir="$(mktemp -d "$RUNNER_TEMP/privacyfidelity.XXXXXXXX")"
+        python3 -I -m venv "$envdir"
+        "$envdir/bin/python" -I -m pip install --quiet --disable-pip-version-check playwright==1.58.0
+        "$envdir/bin/python" -I -m playwright install chromium --only-shell
+        echo "python=$envdir/bin/python" >> "$GITHUB_OUTPUT"
+    - name: Compare the original and updated workflow
+      id: audit
+      shell: bash
+      env:
+        PF_PYTHON: ${{ steps.setup.outputs.python }}
+        PF_RULES: ${{ inputs.rules }}
+        PF_BASE: ${{ inputs.base-url }}
+        PF_CANDIDATE: ${{ inputs.candidate-url }}
+        PF_FAIL_ON: ${{ inputs.fail-on }}
+      run: '"$PF_PYTHON" -I -B "$GITHUB_ACTION_PATH/scripts/privacy_action.py"'

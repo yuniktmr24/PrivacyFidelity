@@ -17,6 +17,7 @@ from typing import Any
 from .collection_demo import STATEMENT
 from .evaluation.observe import FIELDS, Capture, observe
 from .evaluation.studio import sample_fields
+from .field_diff import compare_fields
 
 APP = Path("examples/larkspur")
 CONFIG = APP / "receipt.json"
@@ -161,20 +162,14 @@ def compare(old: str, new: str, captures: tuple[Capture, Capture, Capture]) -> s
         or len({x.browser for x in captures}) != 1
     ):
         return "inconclusive"
-    before, after = set(a.received), set(b.received)
-    if "member_id" in after - before:
-        return "critical_review"
-    if (after - before) - ALLOWED[new]:
-        return "new_discrepancy"
-    if old != new:
-        return "policy_review"
-    if after - ALLOWED[new]:
-        return "existing_discrepancy"
-    if after - before:
-        return "expanded_collection"
-    if before - ALLOWED[old]:
-        return "retested_fix"
-    return "no_new_discrepancy"
+    return compare_fields(
+        set(a.received),
+        set(b.received),
+        allowed=ALLOWED[old],
+        proposed=ALLOWED[new],
+        critical={"member_id"},
+        rule_changed=old != new,
+    )
 
 
 def report(base: str, candidate: str) -> tuple[str, str]:

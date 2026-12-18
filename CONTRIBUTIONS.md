@@ -69,3 +69,7 @@ Open questions include planner performance on unfamiliar wording, installation o
 ## Larkspur pull request demonstration
 
 On December 17, 2026, Yunik Tamrakar proposed a GitHub Actions privacy regression check, escalation of critical findings and paired demonstration pull requests for a defect and its repair. Codex implemented the synthetic concert checkout, browser comparison, workflow, tests and instructions under his direction. The field mapping changes are deliberate test cases. No external reviewer or organizational use is implied.
+
+## Reusable privacy Action
+
+On December 17, 2026, Yunik Tamrakar requested an Action other teams can run in their own repositories. Codex extracted the comparison logic, implemented the configurable browser adapter, wrote the parcel form and integration examples, and exercised them on project-authored cases. These are controlled demonstrations. Independent reproduction and adoption remain open.

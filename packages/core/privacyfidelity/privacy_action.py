@@ -12,6 +12,7 @@ from urllib.parse import urlsplit
 from playwright.sync_api import Browser, Error, Route, sync_playwright
 
 from .field_diff import compare_fields
+from .sensitivity import Observation, Probe, assess, inventory
 
 SAMPLES = {
     "email": "visitor@example.test",
@@ -34,7 +35,7 @@ CLEAR = {"no_new_discrepancy", "retested_fix"}
 MODES = {"never", "critical", "review"}
 
 
-class Unavailable(Exception):
+class Unavailable(ValueError):
     """All messages are constants. Never include browser content or user input."""
 
 
@@ -151,13 +152,15 @@ def origin(value: str) -> str:
     return value.removesuffix("/")
 
 
-@dataclass(frozen=True)
-class Observation:
-    names: set[str]
-    status: int
-
-
-def extract(body: bytes, headers: dict[str, str], status: int, test: Scenario) -> Observation:
+def extract(
+    body: bytes,
+    headers: dict[str, str],
+    status: int,
+    test: Scenario,
+    *,
+    retain: bool = False,
+    sources: dict[str, str] | None = None,
+) -> Observation:
     require(0 < len(body) <= 65536, "Expected a bounded JSON request body.")
     data = json.loads(body.decode("utf-8"), object_pairs_hook=object_keys)
     require(
@@ -174,10 +177,19 @@ def extract(body: bytes, headers: dict[str, str], status: int, test: Scenario) -
             and headers.get("x-receipt-sha256") == hashlib.sha256(body).hexdigest(),
             "Receiver acknowledgment missing or inconsistent.",
         )
-    return Observation(names, status)
+    return Observation(names, status, data if retain else {}, sources or {})
 
 
-def measure(browser: Browser, url: str, test: Scenario, policy: Rule) -> Observation:
+def measure(
+    browser: Browser,
+    url: str,
+    test: Scenario,
+    policy: Rule,
+    *,
+    retain: bool = False,
+    collect_sources: bool = False,
+    probe: Probe | None = None,
+) -> Observation:
     context = browser.new_context(service_workers="block")
     context.set_default_timeout(5000)
     endpoint = url + test.endpoint
@@ -214,6 +226,9 @@ def measure(browser: Browser, url: str, test: Scenario, policy: Rule) -> Observa
                 element.is_visible() and element.inner_text().strip() == policy.notice,
                 "The displayed disclosure did not match the reviewed text.",
             )
+        sources = inventory(page) if collect_sources else {}
+        if probe:
+            probe.apply(page)
         require(not matches, "The selected endpoint was called before submission.")
         with page.expect_response(
             lambda r: r.url == endpoint and r.request.method == test.method
@@ -228,7 +243,14 @@ def measure(browser: Browser, url: str, test: Scenario, policy: Rule) -> Observa
             == "application/json",
             "Expected an application/json request.",
         )
-        return extract(request.post_data_buffer or b"", response.headers, response.status, test)
+        return extract(
+            request.post_data_buffer or b"",
+            response.headers,
+            response.status,
+            test,
+            retain=retain,
+            sources=sources,
+        )
     finally:
         context.close()
 
@@ -276,8 +298,12 @@ def exit_code(mode: str, route: str) -> int:
 
 def main() -> int:
     mode = os.getenv("PF_FAIL_ON", "never")
-    route, added = "inconclusive", "unknown"
+    ai = os.getenv("PF_SENSITIVITY", "off")
+    enabled = ai == "local"
+    sensitivity = "not_needed" if enabled else "off"
+    route, added, rules_route = "inconclusive", "unknown", "inconclusive"
     try:
+        require(ai in {"off", "local"}, "Choose off or local for sensitivity.")
         require(mode in MODES, "Choose never, critical or review for fail-on.")
         a, b = origin(os.getenv("PF_BASE", "")), origin(os.getenv("PF_CANDIDATE", ""))
         require(a != b, "Choose distinct origins for the two builds.")
@@ -285,24 +311,41 @@ def main() -> int:
         with sync_playwright() as pw:
             browser = pw.chromium.launch(args=["--no-proxy-server"])
             try:
-                before = measure(browser, a, test, test.old)
-                after = measure(browser, b, test, test.new)
-                repeat = measure(browser, b, test, test.new)
+                before = measure(
+                    browser, a, test, test.old, retain=enabled, collect_sources=enabled
+                )
+                after = measure(browser, b, test, test.new, retain=enabled)
+                repeat = measure(browser, b, test, test.new, retain=enabled)
+                runs = (before, after, repeat)
+                route, detail = compare(test, runs)
+                rules_route = route
+                added = str(len(after.names - before.names))
+                if enabled and route != "critical_review" and after.names - before.names:
+                    sensitivity, evidence = assess(
+                        runs,
+                        lambda p: measure(browser, b, test, test.new, retain=True, probe=p),
+                    )
+                    detail += f"\n\n{evidence}\n\nRules alone: {rules_route}."
+                    if sensitivity == "critical":
+                        route = "critical_review"
+                        detail += " AI escalated this finding for human review."
             finally:
                 browser.close()
-        route, detail = compare(test, (before, after, repeat))
-        added = str(len(after.names - before.names))
     except Unavailable as problem:
         detail = str(problem)
     except (Error, OSError, ValueError, RecursionError):
         detail = "Check configuration, app readiness, selectors and JSON capture."
     code = exit_code(mode, route)
+    if sensitivity == "unavailable" and mode != "never" and code == 0:
+        code = 2
     review = route not in CLEAR
     summary = f"## PrivacyFidelity · {route}\n\n{MESSAGES[route]}\n\n{detail}\n"
     print(summary)
     if output := os.getenv("GITHUB_OUTPUT"):
         with open(output, "a", encoding="utf-8") as out:
             out.write(f"route={route}\nneeds_review={str(review).lower()}\nadded_count={added}\n")
+            if ai != "off":
+                out.write(f"rules_route={rules_route}\nsensitivity={sensitivity}\n")
         if review:
             level = "error" if code else "warning"
             print(f"::{level} title=PrivacyFidelity::{MESSAGES[route]}")

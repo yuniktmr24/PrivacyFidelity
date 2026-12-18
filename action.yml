@@ -10,10 +10,19 @@ inputs:
   candidate-url:
     description: Updated local application origin (http://127.0.0.1:PORT)
     required: true
+  sensitivity:
+    description: 'off or local (experimental, synthetic environments only, extra submissions)'
+    default: 'off'
   fail-on:
     description: 'never (report only), critical (also fails inconclusive), or review'
     default: never
 outputs:
+  rules-route:
+    description: Decision before local AI assessment when enabled
+    value: ${{ steps.audit.outputs.rules_route }}
+  sensitivity:
+    description: Local AI assessment status when enabled
+    value: ${{ steps.audit.outputs.sensitivity }}
   route:
     description: Decision for this workflow
     value: ${{ steps.audit.outputs.route }}
@@ -44,5 +53,6 @@ runs:
         PF_RULES: ${{ inputs.rules }}
         PF_BASE: ${{ inputs.base-url }}
         PF_CANDIDATE: ${{ inputs.candidate-url }}
+        PF_SENSITIVITY: ${{ inputs.sensitivity }}
         PF_FAIL_ON: ${{ inputs.fail-on }}
-      run: '"$PF_PYTHON" -I -B "$GITHUB_ACTION_PATH/scripts/privacy_action.py"'
+      run: bash "$GITHUB_ACTION_PATH/scripts/run_privacy_action.sh"

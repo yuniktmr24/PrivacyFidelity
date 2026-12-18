@@ -1,0 +1,70 @@
+name: PrivacyFidelity remote Action test
+on:
+  push:
+    branches: [codex/reusable-privacy-action]
+    paths: ['.github/workflows/portable-privacy-check.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  parcel:
+    name: Parcel form · ${{ matrix.case }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {case: baseline, before: clean, after: clean, route: no_new_discrepancy, outcome: success, review: 'false', added: '0'}
+          - {case: regression, before: clean, after: extra, route: critical_review, outcome: failure, review: 'true', added: '1'}
+          - {case: repair, before: extra, after: clean, route: retested_fix, outcome: success, review: 'false', added: '0'}
+          - {case: incomplete, before: clean, after: missing, route: inconclusive, outcome: failure, review: 'true', added: unknown}
+    steps:
+      - name: Check out only the consumer app and its rules
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /examples/parcel-demo/
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Start two local builds
+        env:
+          BEFORE: ${{ matrix.before }}
+          AFTER: ${{ matrix.after }}
+        run: |
+          set -euo pipefail
+          test ! -e packages && test ! -e action.yml && test ! -e scripts
+          python examples/parcel-demo/app.py 4173 "$BEFORE" > /dev/null 2>&1 &
+          python examples/parcel-demo/app.py 4174 "$AFTER" > /dev/null 2>&1 &
+          for port in 4173 4174; do
+            curl --fail --silent --retry 5 --retry-connrefused "http://127.0.0.1:$port/estimate" > /dev/null
+          done
+      - name: Invoke the pinned remote Action
+        id: privacy
+        continue-on-error: true
+        uses: yuniktmr24/PrivacyFidelity@13bcc78dee1c68a68abf8ef8eaa4c40831e8100a
+        with:
+          rules: examples/parcel-demo/privacy.json
+          base-url: http://127.0.0.1:4173
+          candidate-url: http://127.0.0.1:4174
+          fail-on: critical
+      - name: Verify the decision and whether the step failed
+        env:
+          ROUTE: ${{ steps.privacy.outputs.route }}
+          REVIEW: ${{ steps.privacy.outputs.needs-review }}
+          ADDED: ${{ steps.privacy.outputs.added-count }}
+          OUTCOME: ${{ steps.privacy.outcome }}
+          EXPECT_ROUTE: ${{ matrix.route }}
+          EXPECT_REVIEW: ${{ matrix.review }}
+          EXPECT_ADDED: ${{ matrix.added }}
+          EXPECT_OUTCOME: ${{ matrix.outcome }}
+        run: |
+          set -euo pipefail
+          printf 'route=%s review=%s added=%s outcome=%s\n' "$ROUTE" "$REVIEW" "$ADDED" "$OUTCOME"
+          test "$ROUTE" = "$EXPECT_ROUTE"
+          test "$REVIEW" = "$EXPECT_REVIEW"
+          test "$ADDED" = "$EXPECT_ADDED"
+          test "$OUTCOME" = "$EXPECT_OUTCOME"

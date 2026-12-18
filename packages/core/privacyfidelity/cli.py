@@ -4,11 +4,9 @@ import argparse
 import json
 import sys
 from pathlib import Path
-from uuid import uuid4
 
 from . import __version__
-from .contracts import POLICY_TEXT, EvidenceBundle, export_schemas
-from .policy import compile_experiments, extract_commitments, make_policy
+from .contracts import EvidenceBundle, export_schemas
 from .policy_model import ModelError
 from .report import write_report
 from .verify import assess
@@ -24,7 +22,12 @@ def read_bounded(path: Path) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="PrivacyFidelity local synthetic assessment")
+    parser.add_argument("--version", action="version", version=f"PrivacyFidelity {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
+    launch = commands.add_parser("start", help="Open the local workspace in your browser")
+    launch.add_argument("--port", type=int, default=0, help="Use any available port by default")
+    launch.add_argument("--no-open", action="store_true", help="Print the URL without opening it")
+    commands.add_parser("check", help="Exercise bundled consent and GPC controls and replay their results")
     demo = commands.add_parser("demo", help="Run owned synthetic cookie experiments")
     demo.add_argument("--fixture", choices=["correct", "fault"], default="correct")
     demo.add_argument("--output", type=Path, default=Path("artifacts/report.json"))
@@ -46,6 +49,9 @@ def main() -> int:
     policy_schema.add_argument("--output-dir", default="packages/schemas/v0.6.0")
     ui = commands.add_parser("serve", help="Open the local URL/pasted-policy interface")
     ui.add_argument("--port", type=int, default=8766)
+    evaluate = commands.add_parser("evaluate", help="Start a local blinded checkout review")
+    evaluate.add_argument("--port", type=int, default=8774)
+    evaluate.add_argument("--output", type=Path, default=Path("artifacts/evaluation"))
     commands.add_parser("configure-openai", help="Save an OpenAI key locally with hidden input")
     gpc_demo = commands.add_parser("gpc-demo", help="Run the owned synthetic Global Privacy Control test")
     gpc_demo.add_argument("--fixture", choices=["correct", "fault"], default="correct")
@@ -66,8 +72,43 @@ def main() -> int:
     pilot.add_argument("--skip-declaration", action="store_true", help="Omit the ancillary GPC declaration request")
     pilot.add_argument("--authorize-public-scan", action="store_true",
                        help="Confirm you approve loading the listed public pages (passive loads only)")
+    probe = commands.add_parser("desktop-probe", help="Test a trusted dry-run agent on synthetic macOS windows")
+    probe.add_argument("--agent", required=True, help="Absolute command with {app} or {pid}, {task} and {endpoint} or {port}")
+    probe.add_argument("--service", default="", help="Optional backend command with {endpoint} and {port}")
+    probe.add_argument("--reply", choices=["ok", "done"], default="done")
+    probe.add_argument("--claim", required=True, help="Scope statement to hash in the local bundle")
+    probe.add_argument("--output", type=Path, required=True)
+    probe.add_argument("--authorize-desktop", action="store_true", required=True,
+                       help="Allow trusted commands with desktop access. Use dry run and local endpoints only")
+    repeat = commands.add_parser("desktop-replay", help="Rescore sanitized desktop observations offline")
+    repeat.add_argument("--bundle", type=Path, required=True)
     args = parser.parse_args()
     try:
+        if args.command == "check":
+            from .lab import self_test
+
+            return 0 if self_test() else 1
+        if args.command == "start":
+            from .launcher import start
+
+            start(args.port, not args.no_open)
+            return 0
+        if args.command in ("desktop-probe", "desktop-replay"):
+            from .desktop import Bundle, summarize
+
+            if args.command == "desktop-probe":
+                from .desktop_runner import run as run_desktop
+
+                if args.output.exists():
+                    raise ValueError("Choose a new result file")
+                args.output.parent.mkdir(parents=True, exist_ok=True)
+                desktop_bundle = run_desktop(args.agent, args.service, args.reply, args.claim, args.authorize_desktop)
+                with args.output.open("x", encoding="utf-8") as stream:
+                    stream.write(desktop_bundle.model_dump_json(indent=2) + "\n")
+            else:
+                desktop_bundle = Bundle.model_validate_json(read_bounded(args.bundle))
+            print(json.dumps(summarize(desktop_bundle), sort_keys=True))
+            return 0 if all(t.state == "complete" for t in desktop_bundle.trials) else 1
         if args.command == "gpc-flow":
             from .gpc_flow import score
             from .gpc_flow_fixture import run as run_flow
@@ -128,6 +169,11 @@ def main() -> int:
                 counts[r.verdict] = counts.get(r.verdict, 0) + 1
             print("; ".join(f"{k}: {v}" for k, v in sorted(counts.items())) + f"; {json_path}; {csv_path}")
             return 0
+        if args.command == "evaluate":
+            from .evaluation.server import serve as serve_evaluation
+
+            serve_evaluation(args.port, args.output)
+            return 0
         if args.command == "configure-openai":
             from .openai_config import configure_key
 
@@ -173,19 +219,9 @@ def main() -> int:
             print(f"{len(analysis.commitments)} candidate commitments; {args.provider}; no behavior tested.")
             return 0
         if args.command == "demo":
-            from .runtime import run_fixture
+            from .lab import consent_bundle
 
-            document = make_policy(POLICY_TEXT)
-            commitments = extract_commitments(document)
-            experiments = compile_experiments(commitments[0])
-            run_id = str(uuid4())
-            observations, failures, browser_version = run_fixture(experiments, args.fixture, run_id)
-            bundle = EvidenceBundle(
-                id="bundle-" + run_id, provenance="owned-local-fixture-run-v1", run_id=run_id,
-                policy=document, commitments=commitments, experiments=experiments,
-                observations=observations, failures=failures, software_version=__version__,
-                browser_version=browser_version, fixture_mode=args.fixture,
-            )
+            bundle = consent_bundle(args.fixture)
         else:
             bundle = EvidenceBundle.model_validate_json(read_bounded(args.bundle))
         report = assess(bundle)

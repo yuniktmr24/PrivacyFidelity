@@ -14,6 +14,10 @@ Codex and its coding agents generated substantial portions of the Python impleme
 
 Independent review of labels, mapping applicability, extraction accuracy and cross-platform reproducibility remains open. See [release checks](docs/RELEASE_VALIDATION.md).
 
+## Desktop probe
+
+On December 17, 2026, the project lead requested a reusable desktop agent assessment and a second application test without new integration code. Codex implemented the macOS windows, loopback receiver, marker scoring, CLI, tests and documentation. Cross-platform reproduction, independent review and testing additional agents remain open.
+
 ## GPC development branch
 
 Claude implemented the initial GPC adapters under the project lead’s direction. On December 16, 2026, Codex implemented and tested the repeated-visit pilot, signal and baseline checks, public suffix handling, redacted reporting and updated documentation. The project lead requested the changes and the pilot. Independent review of the methodology and any field interpretation remains open.
@@ -21,3 +25,31 @@ Claude implemented the initial GPC adapters under the project lead’s direction
 At the project lead’s request, Codex implemented a separate local GPC field experiment on December 16, 2026, including the page, receiver, expected labels, detector, tests and analysis. Agreement between these components is an internal calibration. Independent implementation and evaluation remain open.
 
 On December 16, 2026, the project lead requested passive detection and a separate test with no retained identifiers. Codex implemented the observer, owned loopback cases and tests on the GPC development branch. The results measure controlled cases only. Independent review and field feasibility remain open.
+
+## Juniper Studio evaluation branch
+
+On December 16, 2026, Yunik Tamrakar requested a second application with blinded cases, discrepancy discovery and verification of corrections. Codex authored the workshop checkout, proposed scenarios and labels, observer, reviewer interface, coordinator comparison, tests and guides. They share project authorship. Scripted browser runs simulate both the participant and the application. Independent authorship, human evaluation, reviewer agreement and external use remain unestablished.
+
+Yunik requested a built-in alternative to inspecting each receipt in browser developer tools. Codex implemented and tested the network viewer and the request-body comparison on December 16, 2026. Human evaluation remains pending.
+
+On December 16, 2026, Yunik identified that the receipt exercise treated a transaction error as uncertainty about verified data collection. He directed separate judgments for the received fields and the transaction. Codex revised the exercise, scoring, display and tests and authored the proposed v2 case mix. The design has not been independently validated.
+
+On December 16, 2026, Yunik reported that refreshing returned him to the first unfinished case and suggested a restart option. Codex added and tested selected-case navigation across refreshes, an export and confirmation dialog, and separate results for each restart.
+
+On December 16, 2026, Yunik proposed making the dashboard a page in PrivacyFidelity. Codex integrated the same exercise under `/samples/evaluation/`, added workspace navigation and tested the mounted and standalone versions in scripted local browser sessions.
+
+On December 16, 2026, Yunik requested a separate end-to-end Juniper Studio demo with a full policy and multiple commitments. Codex authored the fictional notice, browser workflows, synthetic receiver, review interface, report and regression tests using the existing rules engine and receipt assessment. This rehearsal has fixed examples. Independent label review and human evaluation remain open.
+
+On December 16, 2026, Yunik requested AI extraction and test selection with a fresh policy. Codex implemented the local structured planner and interface, authored the new fictional test policy and reference decisions, and ran the scripted exercise. The reference decisions are project-authored. Independent evaluation is pending.
+
+## Experimental browser agent
+
+On December 16, 2026, Yunik Tamrakar proposed a separate browser mode that discovers its own path through unfamiliar applications without per-app workflows. Codex implemented the local agent, interface, evidence collection, tests and documentation and authored the fictional HTML applications and policies. Live trials used local Qwen3 8B and Chromium. The illustrated apps were authored within the project. They do not establish independent effectiveness or production readiness. The public release remains separate.
+
+December 16–17, 2026. Yunik Tamrakar requested a storage evidence viewer and an open-source application test from just the application and policy URLs. Codex implemented the viewer and loopback URL mode, selected and ran the separately licensed Typewell application locally, adjusted the planner after failed attempts and created the regression tests and documentation. Typewell and its policy are the work of their respective contributors. This is a development exercise without independent evaluation, project affiliation or endorsement.
+
+## Unified preview
+
+On December 17, 2026, Yunik Tamrakar requested one installable workspace for outside testing. Codex combined the local development branches and pending changes, added the Test lab, packaged the compiled interface, and prepared the installer and automated checks. The demonstration cases are project-authored. The preview has no public release or independent evaluation claim.
+
+Open questions include fresh installation on other platforms, what assistance an unfamiliar reviewer needs and whether others can reproduce a finding and correction on unseen examples.

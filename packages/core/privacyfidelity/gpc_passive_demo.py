@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import os
 import sys
 from contextlib import contextmanager
 from itertools import product
@@ -16,7 +15,7 @@ from .gpc_flow import ENCODINGS, Encoding
 from .gpc_flow_fixture import _Handler, _serve
 from .gpc_measurement import Role, schedule
 from .gpc_passive import Counts, Decision, PassiveVisit, Scope, compare, require_private_mode
-from .runtime import ROOT
+from .runtime import configure_browser
 
 EXPECTED: dict[str, Decision] = {
     "retained": "match_with_gpc",
@@ -160,7 +159,7 @@ def _visit(browser: Browser, role: Role, case: str, scope: Scope) -> Counts:
 
 def run() -> dict[str, object]:
     require_private_mode()
-    os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", str(ROOT / ".browsers"))
+    configure_browser()
     rows = []
     cells = list(product(ENCODINGS, EXPECTED))
     orders = schedule(len(cells), 20261216, 1)

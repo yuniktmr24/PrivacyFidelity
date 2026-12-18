@@ -7,7 +7,6 @@ import hashlib
 import io
 import ipaddress
 import json
-import os
 import re
 import time
 from collections.abc import Callable
@@ -30,7 +29,7 @@ from .gpc_measurement import ArmResult as ArmResult
 from .gpc_measurement import Measurement, Role, measure, schedule
 from .gpc_measurement import classify as classify
 from .policy_fetch import resolve_public
-from .runtime import ROOT
+from .runtime import configure_browser
 
 MAX_SITES = 500
 MAX_INPUT_BYTES = 1_000_000
@@ -421,7 +420,7 @@ def run_pilot(
     if not 1 <= workers <= 4 or not 0 <= pause_ms <= 60_000 or not 1 <= len(sites) <= MAX_SITES:
         raise ValueError("Invalid worker, pause or site count.")
     started = datetime.now(UTC)
-    os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", str(ROOT / ".browsers"))
+    configure_browser()
     orders = schedule(len(sites), seed, round_number)
     targets = [validate_target(site.url, allow_local) for site in sites]
     if any(urlsplit(site.url).query or urlsplit(site.url).fragment for site in sites):

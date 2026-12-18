@@ -16,6 +16,14 @@ from playwright.sync_api import BrowserContext, Page, Route, sync_playwright
 from .contracts import POLICY_TEXT, CookieMetadata, Experiment, Observation
 
 ROOT = Path(__file__).resolve().parents[3]
+
+
+def configure_browser() -> None:
+    """Honor explicit overrides and old checkout installs, otherwise use Playwright defaults."""
+    if (ROOT / "pyproject.toml").is_file() and (ROOT / ".browsers").is_dir():
+        os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", str(ROOT / ".browsers"))
+
+
 LIMITATIONS = [
     "Cookie snapshots can miss transient writes between observations.",
     "Purpose classification is supplied by the owned synthetic fixture manifest.",
@@ -127,7 +135,7 @@ def run_fixture(experiments: list[Experiment], mode: Literal["correct", "fault"]
     observations: list[Observation] = []
     failures: list[str] = []
     browser_version = "unavailable"
-    os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", str(ROOT / ".browsers"))
+    configure_browser()
     try:
         with fixture_server(mode) as origin, sync_playwright() as playwright:
             browser = playwright.chromium.launch(headless=True, chromium_sandbox=True)

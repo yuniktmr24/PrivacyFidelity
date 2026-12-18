@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -27,7 +26,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from . import __version__
 from .contracts import digest
 from .policy_contracts import PolicyAnalysis, PolicyCandidate, PolicySnapshot, ReviewEvent
-from .runtime import ROOT, _video_caption
+from .runtime import _video_caption, configure_browser
 
 STATEMENT = ('We honor Global Privacy Control signals as a request to opt out of the sale or '
              'sharing of your personal information.')
@@ -277,7 +276,7 @@ def execute(plan: GpcPlan, mode: Literal['correct', 'fault'], video_root: Path |
     observations: list[GpcArmObservation] = []
     failures: list[str] = []
     version = 'unavailable'
-    os.environ.setdefault('PLAYWRIGHT_BROWSERS_PATH', str(ROOT / '.browsers'))
+    configure_browser()
     try:
         with fixture_server(mode) as origin, sync_playwright() as playwright:
             browser = playwright.chromium.launch(headless=True, chromium_sandbox=True)

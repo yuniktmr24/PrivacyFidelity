@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import os
 import secrets
 from contextlib import contextmanager
 from datetime import UTC, datetime
@@ -17,7 +16,7 @@ from playwright.sync_api import Browser, Error, Route, sync_playwright
 from .gpc_demo import GPC_INIT_SCRIPT
 from .gpc_flow import Case, Encoding, Experiment, Fields, Trial, Visit, classify, detect, matrix
 from .gpc_measurement import Role
-from .runtime import ROOT
+from .runtime import configure_browser
 
 
 def _html(destination: str, case: Case, encoding: Encoding, uid: str, email: str) -> bytes:
@@ -225,7 +224,7 @@ def visit(browser: Browser, role: Role, case: Case, encoding: Encoding) -> Visit
 
 
 def run() -> Experiment:
-    os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", str(ROOT / ".browsers"))
+    configure_browser()
     started = datetime.now(UTC).isoformat()
     trials = []
     try:

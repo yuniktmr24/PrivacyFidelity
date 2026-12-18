@@ -261,6 +261,14 @@ def validate_extraction(document: PolicySnapshot, content: str,
 
 
 def analyze_with_model(document: PolicySnapshot) -> PolicyAnalysis:
+    content, run = infer_local(document, prompt=SYSTEM_PROMPT, version_id=PROMPT_VERSION,
+                               schema=extraction_schema(), payload=model_input(document))
+    return validate_extraction(document, content, run)
+
+
+def infer_local(document: PolicySnapshot, *, prompt: str, version_id: str, schema: dict[str, Any],
+                payload: str) -> tuple[str, ModelRun]:
+    """Shared local transport. Each caller must validate its own structured output."""
     document = PolicySnapshot.model_validate(document.model_dump())
     if (len(document.normalized_text) > MAX_INPUT
             or len(document.normalized_text.encode("utf-8")) > MAX_INPUT):
@@ -276,9 +284,9 @@ def analyze_with_model(document: PolicySnapshot) -> PolicyAnalysis:
             raise ModelError("Could not identify the local Ollama version.")
         result = _request("/api/chat", {
             "model": MODEL, "stream": False, "think": False, "keep_alive": "5m",
-            "format": extraction_schema(),
-            "messages": [{"role": "system", "content": SYSTEM_PROMPT},
-                         {"role": "user", "content": model_input(document)}],
+            "format": schema,
+            "messages": [{"role": "system", "content": prompt},
+                         {"role": "user", "content": payload}],
             "options": {"temperature": 0, "seed": 0, "num_ctx": 32768, "num_predict": 4096},
         }, timeout=MODEL_SECONDS)
         message = result.get("message")
@@ -289,9 +297,9 @@ def analyze_with_model(document: PolicySnapshot) -> PolicyAnalysis:
         if _installed_digest() != model_digest:
             raise ModelError("The local model changed during analysis. Retry with a stable model installation.")
         run = ModelRun(model=MODEL, model_digest=model_digest, runtime_version=version,
-                       prompt_version=PROMPT_VERSION, prompt_sha256=digest(SYSTEM_PROMPT),
+                       prompt_version=version_id, prompt_sha256=digest(prompt),
                        temperature=0.0, input_characters=len(document.normalized_text),
                        elapsed_seconds=round(time.monotonic() - started, 3))
-        return validate_extraction(document, message["content"], run)
+        return message["content"], run
     finally:
         _MODEL_SLOT.release()

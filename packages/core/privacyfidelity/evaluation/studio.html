@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Juniper Studio · Workshop booking</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.55 system-ui,sans-serif;margin:auto;max-width:900px;padding:4vw;background:#f5f0e7;color:#342f22}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:20px}
+header b{font:italic 29px Georgia}small,footer{font-size:13px;color:#665f51}
+main{margin:34px auto;display:grid;grid-template-columns:1fr 1.1fr;background:#fffaf2;overflow:hidden;border-radius:18px}
+svg{height:100%;width:100%;background:#e2b67f}section{padding:clamp(22px,4vw,44px)}
+h1{font:42px/1.05 Georgia;margin:18px 0}strong{color:#974733;font-size:12px;letter-spacing:.13em}
+button{background:#294e41;color:white;padding:15px 20px;font:600 15px system-ui;cursor:pointer;border-radius:30px;border:0;width:100%}
+button:disabled{opacity:.6}footer{border-top:1px solid #cbc0ac;padding-top:16px}
+@media(max-width:660px){main{display:block}svg{height:205px}header,footer{flex-wrap:wrap;gap:8px}}
+</style>
+<link rel="stylesheet" href="../../../assets/network.css">
+<script defer src="../../../assets/network.js"></script>
+<script defer src="../../../assets/studio.js"></script>
+</head>
+<body>
+<header><b>Juniper Studio</b><small>Sample shop · No payments or emails</small></header>
+<main>
+<svg viewBox="0 0 340 432" role="img" aria-label="Still life with handmade terracotta and olive vessels" preserveAspectRatio="xMidYMid slice">
+<circle cx="85" cy="101" r="65" fill="#ffda8d"/>
+<path d="M0 314 Q150 281 340 312V432H0Z" fill="#ba774b"/>
+<ellipse cx="191" cy="355" rx="140" ry="18" fill="#713a2a" opacity=".4"/>
+<path d="M116 191Q124 98 200 36M119 153Q97 114 67 91M146 101Q161 117 212 87" stroke="#3d5037" stroke-width="4" fill="none"/>
+<path fill="#465634" d="M162 79Q154 15 218 19Q204 72 162 79M106 123Q47 134 41 75Q103 65 106 123M148 104Q173 64 232 87Q188 132 148 104"/>
+<path fill="#9c442c" d="M78 156H155V210Q237 258 164 349H70Q-5 258 78 210Z"/>
+<path d="M54 245Q117 261 180 245M50 258Q112 276 184 258" stroke="#ffd493" stroke-width="5" fill="none"/>
+<circle cx="278" cy="290" r="30" stroke="#354638" stroke-width="17" fill="none"/>
+<path fill="#445841" d="M162 245Q150 327 186 365H251Q291 328 277 245Z"/>
+<ellipse cx="219" cy="245" rx="58" ry="10" fill="#26352a"/>
+</svg>
+<section>
+<strong>CLAY WORKSHOP · 01</strong>
+<h1>Hand-built ceramics</h1>
+<p>Saturday · 10 am – noon<br>Studio A · One seat</p>
+<div id="reserve"><p>Shape a small vessel from stoneware clay. Materials and firing included.</p>
+<button id="book">Reserve a seat</button></div>
+<div id="checkout" hidden>
+<p>Seat reserved for a fictional guest.</p>
+<p><small>Receipt policy</small><br><span id="policy">We collect only your email address to send a receipt.</span></p>
+<button id="send">Request receipt</button>
+<p role="status" id="result"></p>
+</div>
+</section>
+</main>
+<div id="manual-evidence" hidden tabindex="-1" aria-label="Receipt network evidence"></div>
+<footer><b>Local simulation</b><span>Only the receipt request is under review.</span></footer>
+</body></html>

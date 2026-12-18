@@ -3,14 +3,13 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.resources import files
 from pathlib import Path
 from threading import Thread
-from typing import Iterator, Literal
+from typing import Iterator, Literal, Sequence
 from urllib.parse import urlsplit
 from uuid import uuid4
 
@@ -20,7 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from . import __version__
 from .contracts import digest
 from .policy_contracts import PolicyAnalysis, PolicyCandidate, PolicySnapshot, ReviewEvent
-from .runtime import ROOT, _video_caption
+from .runtime import _video_caption, configure_browser
 
 STATEMENT = 'We collect only your email address to send a receipt.'
 LIMITATIONS = [
@@ -131,14 +130,22 @@ def preview(analysis: PolicyAnalysis, candidate_id: str) -> CollectionPlan:
 
 def assess(evidence: CollectionEvidence) -> CollectionFinding:
     evidence = CollectionEvidence.model_validate_json(evidence.model_dump_json())
-    if (evidence.failures or not evidence.workflow_complete or evidence.response_status != 200
-            or len(evidence.observations) != 1 or 'email' not in evidence.observations[0].fields):
+    observation = evidence.observations[0] if len(evidence.observations) == 1 else None
+    return assess_submission(
+        observation.fields if observation else [],
+        observation.id if observation else '',
+        complete=not evidence.failures and evidence.workflow_complete and evidence.response_status == 200,
+    )
+
+
+def assess_submission(fields: Sequence[str], evidence_id: str, *, complete: bool) -> CollectionFinding:
+    """Shared email-only decision. Each adapter checks its own transport and field schema."""
+    if not complete or not evidence_id or 'email' not in fields or len(set(fields)) != len(fields):
         return CollectionFinding(verdict='inconclusive', unexpected_fields=[], evidence_ids=[],
                                  explanation='Submission, response or capture evidence is incomplete; no consistency conclusion is supported.')
-    observation = evidence.observations[0]
-    unexpected: list[str] = sorted(set(observation.fields) - {'email'})
+    unexpected = sorted(set(fields) - {'email'})
     return CollectionFinding(verdict='contradicted' if unexpected else 'consistent_under_tested_conditions',
-                             unexpected_fields=unexpected, evidence_ids=[observation.id],
+                             unexpected_fields=unexpected, evidence_ids=[evidence_id],
                              explanation=('The submitted JSON included fields outside the explicit email-only scope.'
                                           if unexpected else 'Only the email field was observed in this receipt submission.'))
 
@@ -201,7 +208,7 @@ def execute(plan: CollectionPlan, mode: Literal['correct', 'fault'], video_root:
     failures: list[str] = []
     version, complete = 'unavailable', False
     response_status: Literal[200] | None = None
-    os.environ.setdefault('PLAYWRIGHT_BROWSERS_PATH', str(ROOT / '.browsers'))
+    configure_browser()
     try:
         with fixture_server(mode) as origin, sync_playwright() as playwright:
             browser = playwright.chromium.launch(headless=True, chromium_sandbox=True)

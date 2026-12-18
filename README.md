@@ -1,14 +1,30 @@
-# PrivacyFidelity
+# PrivacyFidelity · 0.7 preview
 
-PrivacyFidelity is a local prototype for reviewing privacy policies and testing two privacy commitments in a synthetic web application. It links extracted statements to the source text, records human corrections and exports the results as JSON or HTML.
-
-Start with the [credential-free walkthrough](docs/DEMO_WALKTHROUGH.md). The rules baseline requires no AI service. Optional providers include local Ollama and hosted OpenAI.
-
-In 0.6.0, browser tests run only against the bundled consent and receipt fixtures. Analyzing a website’s policy does not test that website’s behavior. Extraction accuracy has not been independently evaluated.
+PrivacyFidelity is a local workspace for comparing privacy promises with observable software behavior. It brings the policy reviewer, Juniper Studio, the experimental browser agent, Global Privacy Control checks and desktop evidence replay into one Python installation. This preview is separate from public v0.6.0. Independent accuracy, reproducibility on other machines and external adoption remain open.
 
 ## Run the UI
 
-Python 3.12+, Node 22 and pnpm 10.11.0 are required. Install from a source checkout. The standalone Python wheel omits the web UI.
+Install Python 3.12 or 3.13. From this checkout or the extracted tester ZIP, run the following command. On Windows use `py -3 install.py`.
+
+```sh
+python3 install.py
+```
+
+The launcher creates an isolated environment and installs a headless Chromium browser. The local workspace opens on an available port. Start with **Test lab → Run both versions**. Check for an expected contradiction and a corrected result. Run `python3 install.py --check` for the four automated checks. The quick test needs no model, account, desktop permission or Node installation. See [first-run steps and troubleshooting](docs/START_HERE.md).
+
+| Workspace | What you can do | Requirements |
+| --- | --- | --- |
+| Test lab | Compare consent and GPC controls. Download reports. Replay desktop observations. | Included |
+| Policy analysis | Review source-linked English statements and try the bundled consent and receipt tests | Included rules baseline, optional AI |
+| Sample evaluation | Inspect receipts and verify a correction on a simulated checkout | Included, [reviewer guide](docs/STUDIO_REVIEWER.md) |
+| Full policy review | Plan tests from the Juniper Studio notice | Local Ollama with Qwen3 8B, [guide](docs/JUNIPER_FULL_POLICY.md) |
+| Browser agent | Explore local HTML or an authorized loopback app and inspect replay evidence | Local Ollama with Qwen3 8B, [guide](docs/BROWSER_AGENT.md) |
+
+For advanced use, run `privacyfidelity --help` from the installed environment. The [desktop probe](docs/DESKTOP_PROBE.md) is an opt-in macOS CLI feature. Commands that launch programs or take screen captures are unavailable through the dashboard. The separate [GPC pilot](docs/GPC.md) requires explicit authorization. A policy URL is used for reading its text only.
+
+## Developer setup
+
+The Python wheel includes the compiled UI. Rebuild the frontend when editing Vue sources. The web build writes directly into `packages/core/privacyfidelity/web`. Commit the rebuilt assets with the sources. To use the development tools, install Node 22+ and pnpm 10.11.0 and run these commands on macOS or Linux.
 
 ```sh
 python3.12 -m venv .venv
@@ -24,6 +40,18 @@ Open http://127.0.0.1:8766. Choose **Try synthetic sample**, then **Analyze poli
 
 A public direct URL verified locally on 2026-11-25 is https://policies.python.org/python.org/Privacy-Notice/. Public content and availability can change; this is a retrieval smoke check, not an accuracy benchmark. Python.org links to this separate policy subdomain, so automatic same-host discovery from its homepage does not follow that link.
 
+## Sample evaluation
+
+Choose **Sample evaluation** in the workspace header or open [the dashboard](http://127.0.0.1:8766/samples/evaluation/) on the same server. **Policy analysis** takes you back. If you have policy input or a report open, the sample opens in a separate tab to preserve it.
+
+The six Juniper Studio cases test one synthetic receipt promise. They use their own sample data and never run against a policy or URL entered in the workspace. Opening the dashboard starts one shared exercise per running server. Switching pages in the same tab keeps the selected case when tab storage is available. **Restart evaluation** starts a new assignment across all tabs. Prior reports remain under `artifacts/evaluation/`. Export before stopping the server to keep a portable copy.
+
+For a participant session, use the [standalone reviewer setup](docs/STUDIO_COORDINATOR.md) to provide just the exercise. It uses the same dashboard without the policy workspace.
+
+## Full policy review
+
+Choose **Full policy review** in the workspace header for a separate [Juniper Studio walkthrough](docs/JUNIPER_FULL_POLICY.md). Start at [the full notice](http://127.0.0.1:8766/samples/evaluation/full-policy/) on the default workspace port. Use the sample notice or paste fictional text. Local Qwen3 8B through Ollama extracts commitments and proposes relevant tests from four defined browser workflows. Review each proposal before running it on the local simulation. Inspect the evidence, change workshop settings, verify in fresh Chromium and export the assessment. The full notice stays in the local report. Keep private data out of this exercise. The six-case exercise and its saved results stay separate.
+
 ## Review interpretations before testing
 
 Cards are **Extracted policy statements**, always marked **Behavior not tested**. Declared practices, obligations, permissions and prohibitions are separate interpretations; missing fields are extraction uncertainty, not proof of policy omissions. Conditions with uncertain scope and section references remain visible for review.
@@ -36,7 +64,7 @@ See [review validation](docs/REVIEW_VALIDATION.md) and [semantic evaluation prot
 
 ## Hosted AI with OpenAI
 
-Run `.venv/bin/privacyfidelity configure-openai` in an interactive terminal and enter your key at the hidden prompt. Refresh model status in the UI, select **Hosted AI — OpenAI**, choose GPT-5.4 mini (default) or GPT-5.4, and acknowledge paid external processing. The key stays server-side in the Git-ignored, owner-only `.private/openai-key` file. An environment `OPENAI_API_KEY` takes precedence.
+Run `.venv/bin/privacyfidelity configure-openai` in an interactive terminal and enter your key at the hidden prompt. Refresh model status in the UI, select **Hosted AI — OpenAI**, choose GPT-5.4 mini (default) or GPT-5.4, and acknowledge paid external processing. On macOS or Linux the key stays in an owner-only plaintext file under `.private` in the checkout or `~/.privacyfidelity/.private` for an installed wheel. An environment `OPENAI_API_KEY` takes precedence.
 
 OpenAI accepts up to 100,000 characters and 100,000 UTF-8 bytes per policy. Longer inputs are rejected without truncation. The default persistent local testing ceiling is $1. Failed calls with uncertain billing retain their reservation. Reports show token usage and estimated cost. Policy text is sent to OpenAI; storage is disabled in requests, but provider retention still applies. See [setup, costs, test evidence and limitations](docs/OPENAI_VALIDATION.md).
 
@@ -66,8 +94,8 @@ Reports include model digest (checked before and after inference), runtime versi
 - English keyword/sentence rules produce review candidates, uncertainty, source offsets, timestamps and hashes. Negation, exceptions, action scope, actors and purposes can be misread or missed. No policy completeness or compliance score is inferred.
 - URL retrieval accepts public HTTP(S) HTML on ports 80/443, without credentials/query parameters. All DNS answers and redirects are checked; connections use a vetted numeric address with original-host TLS verification. Retrieval is limited to 20 seconds, 1 MiB and 100,000 normalized characters. It follows at most one same-host privacy link after bounded redirects. It does not execute JavaScript, load subresources, log in, read PDFs or accept compressed responses. Paste text if retrieval is unsupported.
 - The API binds to loopback, uses session-scoped reports and CSRF tokens, rejects cross-origin requests, and bounds jobs/workers. Sessions expire after one hour; expired records are purged on the next API access or process shutdown. UI replacement/reset deletes the prior job; an in-flight bounded retrieval may finish before its temporary worker data is released. Downloads are files you retain separately.
-- Source text is kept in process memory, not persisted by the API. CLI output/downloads contain the source snapshot. Use public or authorized text. Rules and Ollama do not send policy text to an external AI service. Selecting OpenAI with acknowledgement sends the submitted policy text to that provider.
-- Public behavioral scans are disabled. Candidate NIST associations are partial assessment context, pinned to January 2022 guidance, not control satisfaction, certification or endorsement. This local boundary is not a reviewed public-worker deployment.
+- The policy reviewer keeps source text in process memory. Studio can persist full fictional notices and coordinator records on disk. CLI output/downloads contain the source snapshot. Use public or authorized text. Rules and Ollama do not send policy text to an external AI service. Selecting OpenAI with acknowledgement sends the submitted policy text to that provider.
+- Public behavioral scans are disabled in the web workspace. Candidate NIST associations are partial assessment context, pinned to January 2022 guidance, not control satisfaction, certification or endorsement. This local boundary is not a reviewed public-worker deployment.
 
 ## CLI and synthetic behavioral demo
 
@@ -93,9 +121,13 @@ Build the UI first, install Chromium, then run:
 .venv/bin/privacyfidelity policy-schemas
 ```
 
-Latest recorded functional suite: **332 tests and 6 subtests passed** (see [collection validation](docs/COLLECTION_DEMO_VALIDATION.md)); Ruff, strict mypy and frontend TypeScript/build passed. See [current Ollama integration validation](docs/OLLAMA_VALIDATION.md), [prior policy UI validation](docs/POLICY_UI_VALIDATION.md) and [historical fixture validation](docs/VALIDATION.md). The suite uses synthetic/owned fixtures; the external retrieval smoke check is separate. The [example CI workflow](docs/ci.example.yml) describes the source checks. Hosted CI is inactive in this snapshot. The Compose file is an experimental CLI example. Cross-platform portability and public deployment security remain open.
+Historical 0.6.0 suite: **332 tests and 6 subtests passed** (see [collection validation](docs/COLLECTION_DEMO_VALIDATION.md)); Ruff, strict mypy and frontend TypeScript/build passed. See [current Ollama integration validation](docs/OLLAMA_VALIDATION.md), [prior policy UI validation](docs/POLICY_UI_VALIDATION.md) and [historical fixture validation](docs/VALIDATION.md). The suite uses synthetic/owned fixtures; the external retrieval smoke check is separate. The [example CI workflow](docs/ci.example.yml) describes the source checks. Hosted CI is inactive in this snapshot. The Compose file is an experimental CLI example. Cross-platform portability and public deployment security remain open.
 
 `packages/core/privacyfidelity` contains typed API/retrieval/rules/runtime/reporting code; `apps/web` contains Vue; `packages/schemas/v0.6.0` contains current policy/model contracts (v0.3.0–v0.5.0 are retained historically) and v0.2.0 runtime contracts remain supported. `benchmark/policy_snippets.json` has 20 AI-assisted synthetic examples, not independently reviewed ground truth. See the [threat model](docs/threat-model.md), [dependencies](docs/dependencies.md) and [development credits](CONTRIBUTIONS.md).
+
+## Build a tester ZIP
+
+Run the web build above first. Run `.venv/bin/python scripts/package_preview.py --output dist` in a clean checkout. This packages the wheel, launchers, license notices, checksum and selected guides. Extract the ZIP to a fresh directory and run `python3 install.py --check`. For an end-to-end smoke test, use the installed environment's Python to run `scripts/smoke_workspace.py`. Use a clean test account or isolated home. The smoke test starts its own local workspace and saves a synthetic Studio session there.
 
 ## Using the synthetic tests
 

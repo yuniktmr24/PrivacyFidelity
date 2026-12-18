@@ -1,0 +1,96 @@
+/* Shared by the policy workspace and the mounted sample. The reviewer-only CLI
+   uses its own compact header and needs no web build. */
+.workspace-bar .workspace-nav {
+  display: flex;
+  align-self: stretch;
+  gap: 28px;
+  margin: 0 auto 0 clamp(32px, 5vw, 80px);
+}
+.workspace-nav > * {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding-top: 3px;
+  border-bottom: 3px solid transparent;
+  color: #b6cbc9;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.workspace-nav a:hover, .workspace-nav [aria-current] { color: #91e4ce; }
+.workspace-nav [aria-current] { border-color: currentColor; }
+
+.sample-header { background: #0a171d; border-color: #24363d; }
+.sample-header .workspace-bar {
+  height: 98px;
+  width: 100%;
+  max-width: 1440px;
+  padding: 0 58px;
+  gap: 0;
+  font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+.sample-header .local, .sample-header .brand svg { display: none; }
+.sample-header .brand {
+  color: #eaf4f1;
+  gap: 13px;
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -.5px;
+}
+.sample-header .brand-mark {
+  display: block;
+  width: 42px;
+  height: 42px;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 38px;
+  letter-spacing: -2px;
+  text-align: center;
+  background: #132c32;
+  border: 1px solid #395a5f;
+  border-radius: 12px;
+}
+.sample-header .brand-mark span { color: #8ce6ce; }
+.sample-header .button { color: #eaf4f1; border-color: #395a5f; background: #132c32; }
+.sample-header .button:hover { background: #1a3d42; }
+@media (max-width: 1000px) {
+  .sample-header .workspace-bar { padding: 0 30px; }
+}
+@media (max-width: 1220px) {
+  header.topbar.workspace-bar, .sample-header .workspace-bar {
+    flex-wrap: wrap;
+    height: auto;
+    padding-top: 16px;
+    row-gap: 5px;
+  }
+  .workspace-bar .workspace-nav { order: 1; margin: 0; width: 100%; height: 48px; }
+}
+@media (max-width: 760px) {
+  .sample-header .workspace-bar { padding-inline: 20px; }
+  .sample-header .brand { font-size: 17px; gap: 9px; }
+  .sample-header .brand-mark { width: 34px; height: 34px; line-height: 30px; font-size: 23px; }
+}
+@media (max-width: 380px) {
+  .workspace-bar .environment, .sample-header .button svg { display: none; }
+  .workspace-bar .workspace-nav { gap: 16px; }
+  .workspace-nav > * { font-size: 13px; }
+}
+@media (max-width: 590px) {
+  .workspace-bar .workspace-nav { gap: 10px; height: auto; min-height: 54px; justify-content: space-between; }
+  .workspace-bar .workspace-nav > * { flex: 1; font-size: 12px; text-align: center; justify-content: center; line-height: 1.25; }
+}
+
+@media (max-width: 395px) {
+  .workspace-bar .workspace-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+  .workspace-bar .workspace-nav > * { min-height: 39px; }
+}
+
+.workspace-nav { gap:clamp(15px,1.65vw,28px); margin-left:clamp(24px,3vw,48px) }
+@media(max-width:1280px){
+  header.topbar.workspace-bar,.sample-header .workspace-bar{flex-wrap:wrap;height:auto;padding-top:16px;row-gap:5px}
+  .workspace-bar .workspace-nav{order:1;margin:0;width:100%;min-height:48px}
+}
+@media(max-width:680px){
+  .workspace-bar .workspace-nav{display:flex;flex-wrap:wrap;gap:2px 18px;justify-content:flex-start;height:auto;padding-block:6px}
+  .workspace-bar .workspace-nav > *{flex:none;min-height:34px;font-size:13px;line-height:1.15}
+}

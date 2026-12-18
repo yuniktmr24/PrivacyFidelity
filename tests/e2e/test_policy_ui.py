@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 @pytest.fixture(scope='module')
 def ui_server():
-    assert (ROOT / 'apps/web/dist/index.html').exists(), 'Build apps/web before UI tests'
+    assert (ROOT / 'packages/core/privacyfidelity/web/index.html').exists(), 'Build apps/web before UI tests'
     with socket.socket() as reserved:
         reserved.bind(('127.0.0.1', 0))
         port = reserved.getsockname()[1]

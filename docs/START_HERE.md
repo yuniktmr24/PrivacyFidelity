@@ -1,0 +1,40 @@
+# PrivacyFidelity 0.7 preview
+
+Review a privacy promise, observe a known discrepancy and check the correction locally. This is a prerelease for testing. It contains synthetic examples. It does not issue compliance determinations.
+
+## Start the app
+
+1. Install Python 3.12 or 3.13 if needed. Use [python.org](https://www.python.org/downloads/). On Linux, include the matching venv package.
+2. Extract the whole ZIP to a folder. Keep the wheel, checksum file and installer together.
+3. Run **Start PrivacyFidelity.command** on macOS or **Start PrivacyFidelity.cmd** on Windows. You can also open a terminal in this folder and run `python3 install.py` on macOS or Linux, or `py -3 install.py` on Windows. These are unsigned preview scripts. Only run a copy you trust.
+
+The first run needs internet access to install Python dependencies and a headless Chromium browser with FFmpeg. Allow several minutes and about 1 GB of free space. Later launches reuse the environment. No Git, Node, model, API key, screen access or real data is needed for the quick test. The installer uses your home directory and the normal Playwright browser cache.
+
+The browser opens **Test lab** on a local address. If it does not, copy the address printed in the terminal. The port is chosen automatically. Keep that terminal open while you work. Press Ctrl+C there to stop the app.
+
+## First five minutes
+
+1. In **Test lab**, keep **Cookie consent** selected and click **Run both versions**. Allow Chromium to finish. The planted fault should say **Promise contradicted**. The corrected version should say **Consistent in this test**. Both should show **Replay matched**. The check runs two prepared versions. It does not edit a real website.
+2. Use the **JSON** buttons to inspect each report. The replay recomputes the verdict from the collected evidence. Repeating the browser visit requires **Run again**.
+3. Select **Global Privacy Control** and repeat. This tests the opt-out signal on a fictional storefront.
+4. Choose **Policy analysis**, then **Try synthetic sample** and **Analyze policy**. Select a statement to inspect the source. Leave the rules baseline selected.
+5. For a hands-on correction, open **Sample evaluation**. Inspect the fictional checkout, compare received fields to the promise, record your decision, then follow the retest steps. Keep field receipt separate from HTTP transaction status.
+
+If testing for a colleague, record the app version, operating system, steps attempted, expected and observed behavior, and any help you needed. Use fictional data. Review every report before sharing it.
+
+## Optional features
+
+- **Full policy review** and **Browser agent** require a separate Ollama installation with `qwen3:8b` running locally. See [the workshop guide](JUNIPER_FULL_POLICY.md) and [the agent guide](BROWSER_AGENT.md). Only exercise trustworthy local targets you are authorized to test.
+- **Desktop agents** in Test lab replays a synthetic example or a sanitized desktop bundle locally. It never launches an agent. Real desktop probing is an opt-in macOS CLI feature. Install its image support with `python3 install.py --desktop --check`, then see [desktop probe](DESKTOP_PROBE.md). Use a dedicated synthetic session.
+- **Policy analysis** can fetch a public notice when you supply a URL. A separate hosted OpenAI option requires configuration, explicit acknowledgement and paid API access. No hosted processing is required for the quick test.
+- The installed environment path is printed at startup. Its command is `bin/privacyfidelity` on macOS and Linux or `Scripts\privacyfidelity.exe` on Windows. Run it with `--help` for the complete CLI, including evidence replay and additional GPC tools. Public-site measurement is off by default.
+
+## Troubleshooting and data
+
+Run `python3 install.py --check` for four local checks without opening a browser window. On Windows substitute `py -3` for `python3`. Expect four PASS lines. Use `--repair` to reinstall dependencies or `--no-open` to copy the URL yourself. To choose a port, pass `--port 8766`. If a Linux browser reports missing OS libraries, install the listed dependencies using your distribution's package manager.
+
+The launcher creates a private environment under `~/.privacyfidelity/environments`. Studio records, including a coordinator-only folder, can persist in `~/.privacyfidelity/artifacts/evaluation`. All tabs on this server share the Studio exercise. Do not share that folder with reviewers. Policy reports and workshop records can contain the full submitted notice. Never use customer data, credentials or a confidential notice. Downloaded files stay in the folder your browser selects.
+
+To uninstall, stop the app and remove the specific environment printed at startup. Review any saved evaluations, downloads or optional credentials before removing them. Other applications may share the Playwright browser cache.
+
+This preview is licensed under Apache-2.0. The bundled Vue runtime has its own MIT notice. See LICENSE and Vue-LICENSE.txt in the tester ZIP.

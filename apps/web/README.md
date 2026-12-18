@@ -1,6 +1,6 @@
 # Local policy workspace
 
-Vue 3 frontend for policy-only extraction with a rules baseline and optional local Ollama or hosted OpenAI models. The backend serves the production build at `http://127.0.0.1:8766`. Rules remain the default and work without a model. OpenAI is optional and sends policy text to a paid external API after explicit acknowledgement.
+Vue 3 frontend for test controls, desktop replay, the browser agent and policy extraction with a rules baseline and optional local Ollama or hosted OpenAI models. The backend serves the production build at `http://127.0.0.1:8766`. Rules remain the default and work without a model. OpenAI is optional and sends policy text to a paid external API after explicit acknowledgement.
 
 ## Build
 
@@ -12,7 +12,13 @@ pnpm install --frozen-lockfile
 pnpm run build
 ```
 
-The build runs strict Vue/TypeScript checks before Vite emits `dist/`. For frontend development, `pnpm dev` binds to loopback and proxies `/v1` to the local backend. Production uses only locally bundled assets, without CDN requests.
+The build runs strict Vue/TypeScript checks before Vite emits `../../packages/core/privacyfidelity/web/`. For frontend development, `pnpm dev` binds to loopback and proxies `/v1` to the local backend. Production uses only locally bundled assets, without CDN requests.
+
+## Sample pages
+
+The Python server owns the page routes. The Test lab runs at `/?mode=lab`, the policy reviewer at `/` and the Juniper Studio application is mounted at `/samples/evaluation/`. The two pages use normal links and the shared `public/assets/workspace.css` header. The dashboard keeps its actions, evidence, downloads and checkout under the mount path. This lets the reviewer-only command reuse the same application at its own root without loading Vue. No policy report or input is passed in a link.
+
+During Vite development, build once and run the backend on port 8766. The sample link goes directly to the backend so receipt requests stay on its origin. Rebuild after changing shared static assets. Verify both entry points with `python -m pytest tests/integration/test_evaluation_browser.py` after building.
 
 Direct dependencies are pinned in `package.json`; transitive resolutions are in `pnpm-lock.yaml`. The tested pnpm 10.11 installation skipped the esbuild postinstall script and built successfully. Vue, Vite, the Vue Vite plugin and vue-tsc declare MIT licenses; TypeScript declares Apache-2.0. PrivacyFidelity is licensed under [Apache-2.0](../../LICENSE).
 

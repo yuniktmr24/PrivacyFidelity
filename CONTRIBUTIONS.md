@@ -65,3 +65,7 @@ Open questions include usability on another Mac, interactive file handling, depl
 On December 17, 2026, Yunik Tamrakar requested fixes from the prerelease review and a weekly release schedule. Codex tightened the withdrawal check, added regression cases, isolated browser test imports, checked packaged files against source, and updated the release process and version metadata.
 
 Open questions include planner performance on unfamiliar wording, installation on another computer and native signing.
+
+## Larkspur pull request demonstration
+
+On December 17, 2026, Yunik Tamrakar proposed a GitHub Actions privacy regression check, escalation of critical findings and paired demonstration pull requests for a defect and its repair. Codex implemented the synthetic concert checkout, browser comparison, workflow, tests and instructions under his direction. The field mapping changes are deliberate test cases. No external reviewer or organizational use is implied.

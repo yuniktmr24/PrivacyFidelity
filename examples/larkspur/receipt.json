@@ -1,0 +1,4 @@
+{
+  "notice": "email_only",
+  "fields": ["email"]
+}

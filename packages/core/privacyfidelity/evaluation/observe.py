@@ -91,7 +91,9 @@ class Capture:
         return record
 
 
-def observe(port: int, case: str, revision: int, prefix: str = "") -> Capture:
+def observe(
+    port: int, case: str, revision: int, prefix: str = "", *, expected_statement: str = STATEMENT
+) -> Capture:
     root = f"http://127.0.0.1:{port}{prefix}"
     base = f"{root}/studio/{case}/{revision}/"
     run_id = uuid4().hex
@@ -142,7 +144,7 @@ def observe(port: int, case: str, revision: int, prefix: str = "") -> Capture:
                 page.set_default_timeout(5000)
                 page.goto(base)
                 page.get_by_role("button", name="Reserve a seat").click()
-                if page.locator("#policy").inner_text() != STATEMENT:
+                if page.locator("#policy").inner_text() != expected_statement:
                     raise ValueError("Unexpected checkout policy")
                 with page.expect_response(lambda r: r.url == base + "receipt") as response:
                     page.get_by_role("button", name="Request receipt").click()

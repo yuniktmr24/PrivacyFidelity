@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Larkspur · Small concerts</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f0e6;color:#22283d;font:16px/1.55 system-ui,sans-serif}
+main{max-width:720px;margin:6vh auto;padding:24px}
+header,footer{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header b{font:italic 38px Georgia;letter-spacing:-2px}
+small,footer{font-size:13px}
+article{border:1px solid #dad4c6;border-radius:18px;overflow:hidden;background:#fffcf6;margin:24px 0}
+svg{display:block;width:100%;background:#252747}
+section{padding:clamp(20px,5vw,38px)}
+h1{font:clamp(34px,6vw,52px)/1 Georgia;margin:12px 0}
+strong{color:#8e432e;font-size:12px;letter-spacing:.14em}
+button{background:#243f3b;color:#fff;padding:14px 22px;border-radius:30px;border:0;
+font:600 16px system-ui;cursor:pointer}
+button:disabled{opacity:.6}
+#result{font-weight:600;color:#8e432e}
+</style>
+<main>
+  <header><b>Larkspur</b><small>Chamber concerts · Fictional venue</small></header>
+  <article>
+    <svg viewBox="0 0 640 175" role="img" aria-label="A moonlit hillside above an open-air stage">
+      <circle cx="442" cy="79" r="50" fill="#f4c570"/>
+      <path fill="#555578" d="M0 89 Q90 12 260 99 T640 75V175H0Z"/>
+      <path fill="#426361" d="M0 88 Q102 68 301 132 T640 58V175H0Z"/>
+      <path fill="#163b36" d="M0 92 Q153 168 378 146 T640 106V175H0Z"/>
+      <path stroke="#f2b97b" stroke-width="6" fill="none" d="M88 144V82a62 62 0 0 1 124 0v62M103 144V82a47 47 0 0 1 94 0v62M118 144V82a32 32 0 0 1 64 0v62M75 147h150"/>
+    </svg>
+    <section>
+      <strong>THE GARDEN SERIES · 03</strong>
+      <h1>Strings at dusk</h1>
+      <p>Friday · 7:30 pm · One seat in the courtyard</p>
+      <button id="reserve">Reserve a seat</button>
+      <div id="checkout" hidden>
+        <p>Seat reserved. Would you like a receipt?</p>
+        <p id="policy">{{notice}}</p>
+        <button id="send">Request receipt</button>
+        <p id="result" role="status"></p>
+      </div>
+    </section>
+  </article>
+  <footer>Local demonstration · No payment, email or real customer data</footer>
+</main>
+<script>
+const reserve = document.querySelector('#reserve')
+const send = document.querySelector('#send')
+reserve.onclick = () => {
+  reserve.hidden = true
+  document.querySelector('#checkout').hidden = false
+  send.focus()
+}
+send.onclick = async () => {
+  send.disabled = true
+  const profile = {email: 'guest@example.test', member_id: 'simulated-membership', device_id: 'simulated-browser'}
+  const fields = await (await fetch('mapping')).json()
+  const body = Object.fromEntries(fields.map(field => [field, profile[field]]))
+  const response = await fetch('receipt', {
+    method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)
+  })
+  document.querySelector('#result').textContent = response.ok ? 'Request accepted.' :
+    'Receipt service unavailable. Check the receiver evidence separately.'
+}
+</script>
+</html>

@@ -1,0 +1,137 @@
+name: Saturday release
+
+on:
+  schedule:
+    - cron: '0 10 * * 6'
+      timezone: America/Denver
+  workflow_dispatch:
+    inputs:
+      preview:
+        description: Rehearse codex/unified-app instead of main (never publishes)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: saturday-release-${{ github.event_name }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    if: github.repository == 'yuniktmr24/PrivacyFidelity' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      build: ${{ steps.plan.outputs.build }}
+      sha: ${{ steps.plan.outputs.sha }}
+      version: ${{ steps.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test release rules
+        run: python3 -m unittest discover -s .github -p 'test_release.py' -v
+      - name: Check out the preview for a manual rehearsal
+        if: github.event_name == 'workflow_dispatch' && inputs.preview
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/heads/codex/unified-app
+          path: preview
+          persist-credentials: false
+      - name: Check version, tags, drafts and main
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE: ${{ github.event_name == 'workflow_dispatch' && inputs.preview && 'preview' || '.' }}
+        run: python3 -I .github/release.py plan "$SOURCE"
+
+  build:
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
+    runs-on: macos-15
+    timeout-minutes: 35
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.browsers
+    outputs:
+      digest: ${{ steps.package.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Rebuild and compare the web UI
+        run: |
+          npm install --global --ignore-scripts pnpm@10.11.0
+          pnpm --dir apps/web install --frozen-lockfile
+          pnpm --dir apps/web run build
+          test -z "$(git status --porcelain --untracked-files=all -- packages/core/privacyfidelity/web)"
+      - name: Install and test the source
+        run: |
+          python -m venv .venv
+          source .venv/bin/activate
+          python -m pip install -r requirements.lock
+          python -m pip install --no-deps -e .
+          python -m pip check
+          python -m playwright install chromium
+          ruff check packages/core tests scripts/package_preview.py
+          mypy packages/core
+          python -m pytest -q
+          git diff --exit-code
+      - name: Build and exercise a clean Python installation
+        id: package
+        run: |
+          .venv/bin/python scripts/package_preview.py --output dist
+          cd dist
+          name="PrivacyFidelity-$VERSION"
+          shasum -a 256 -c "$name.zip.sha256"
+          unzip -q "$name.zip" -d "$RUNNER_TEMP/preview"
+          cd "$RUNNER_TEMP/preview/$name"
+          shasum -a 256 -c SHA256SUMS
+          export HOME="$RUNNER_TEMP/test-home"
+          mkdir -p "$HOME"
+          python install.py --check
+          "$HOME/.privacyfidelity/environments/$VERSION/bin/python" "$GITHUB_WORKSPACE/scripts/smoke_workspace.py"
+          cd "$GITHUB_WORKSPACE/dist"
+          shasum -a 256 -c "$name.zip.sha256"
+          echo "digest=$(shasum -a 256 "$name.zip" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+      - name: Retain only the tested Python release assets
+        if: github.event_name == 'schedule'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: python-${{ github.sha }}
+          path: |
+            dist/PrivacyFidelity-${{ env.VERSION }}.zip
+            dist/PrivacyFidelity-${{ env.VERSION }}.zip.sha256
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: [plan, build]
+    if: github.event_name == 'schedule' && github.ref == 'refs/heads/main' && needs.plan.outputs.sha == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: python-${{ github.sha }}
+          path: dist
+      - name: Recheck main, publish the tested SHA and verify both downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TESTED_DIGEST: ${{ needs.build.outputs.digest }}
+        run: python3 -I .github/release.py publish dist

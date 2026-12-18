@@ -72,3 +72,7 @@ Open questions include planner performance on unfamiliar wording, installation o
 December 17, 2026. Yunik Tamrakar requested 0.8 and a comparison on previously unused notices. Codex implemented the structured planner, same-model verification, two local comparisons, review UI and paired evaluation driver. Codex wrote the fictional notices and reference expectations. Published policy passages are the work of their respective authors.
 
 Open questions include review by independent annotators, reliability on longer documents and transfer to other applications.
+
+## Scope review
+
+December 17, 2026. Yunik Tamrakar requested a comparison with GPT-5.4 mini on new public notices. Codex implemented the scoped planner, interface and tests, assembled a diagnostic sample and assigned reference judgments. Policy authors retain their work. The sample is separate from the public code and has no independent annotation claim.

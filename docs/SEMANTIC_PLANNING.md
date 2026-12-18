@@ -9,6 +9,12 @@ Use **Full policy review** in the local workspace. Direct planning remains selec
 3. A fixed mapping identifies possible tests. Missing evidence, reported exceptions, ambiguous anchors, duplicate targets and unsupported timing can prevent a match. A second call asks the same model to check the proposed expectations against the whole notice. It can veto a test. It cannot invent another test or repair a missed action.
 4. Inspect the interpretation before approving a browser run. Tests always use the Juniper simulation, including when a different policy is pasted. A report records the source, model runs, extracted commitments, quote offsets and review decisions. Inspect items[].semantic for the structured record. An empty feature cannot run.
 
+## 0.8.1 scope review
+
+Choose **0.8.1 · Scope and exceptions** to use the separate scoped planner. It keeps the previous method available. It processes the full input and gives priority to practices that have a measurement. Each extracted statement records a scope and a supporting phrase where available. The compiler groups statements by practice. Compatible records can share one browser procedure. A conflicting actor, condition, deadline, recipient, unresolved exception or unsupported scope can block the group. The second model call chooses a primary citation from the proposed group and checks scope, exceptions, consistency and timing against all the input fragments.
+
+A literal phrase cannot prove its interpretation. Corroborating language can be mistaken for a conflict. If a relevant restriction is overlooked, the procedure may still be too broad. Inspect any withheld actions as well as the proposals. The scripts described below reproduce the earlier direct-versus-semantic pairing. The 0.8.1 method is available through `privacyfidelity.evaluation.scoped.plan` and the local review screen.
+
 ## Running another paired comparison
 
 Prepare a new JSON array of English notices, each at most 12,000 UTF-8 bytes and 256 fragments. Use synthetic or authorized text without sensitive data. Fix the supported checks and acceptable primary fragment numbers before running either method. Keep these expectations in a separate file. With the project environment installed and local Ollama serving qwen3:8b, run this from the repository root.

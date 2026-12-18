@@ -4,7 +4,7 @@ This local practice exercise uses a fictional studio, its ten-section privacy no
 
 ## Choose the planner
 
-Select **0.8 · Semantic review** for a structured interpretation with an optional verification pass. Direct planning stays selected by default. Both methods require a person to approve each local test.
+Select **0.8 · Semantic review** for a structured interpretation with an optional verification pass. Select **0.8.1 · Scope and exceptions** to group statements about a practice, inspect their citations and check whether regional, audience or timing restrictions apply. This experimental method can withhold valid tests. Review all passages before accepting its decisions. Direct planning stays selected by default. Both methods require a person to approve each local test.
 
 Start Ollama on loopback and install `qwen3:8b` with `ollama pull qwen3:8b` if needed. This is the default. Alternatively, choose one of three OpenAI models under **Plan tests with**, paste your own project API key and confirm paid processing for this request. The model receives the notice fragments, instructions and schema. The semantic verifier also receives selected action text and measurement expectations. Semantic review can incur two paid calls for one plan. [Read the transfer and key-handling limits](../README.md#hosted-ai-with-openai). An unavailable model or invalid response leaves the review unchanged.
 
@@ -33,6 +33,12 @@ Use the bundled example or a fictional English notice without personal or confid
 In direct planning, withdrawal requires evidence of immediate analytics cookie removal. A model may select this check even when a promise allows the site until a later visit. The planner checks the cited wording and adjacent sentences. It sends delayed, conflicting or unclear deadlines to follow-up. A reload cannot establish that a separate visit occurred. The guard recognizes a limited set of English expressions. It may also withhold a valid proposal or miss a qualification elsewhere in the notice.
 
 Direct planning offers the original four checks. Semantic review compiles the six rows above from structured actions and requests a second assessment of eligible checks. No generated code or destination is accepted. The server validates the output structure, looks up original source spans by fragment ID and withholds uncertain, qualified or duplicate test proposals. A citation may be real while its interpretation is wrong. There is no guarantee of an exhaustive extraction or correct scope. Review the raw suggestion in the report under `items[].extraction` and the eligible test under `items[].feature`. An empty feature cannot be run. An unsupported item requires other evidence, even when the model assigns a contradictory fit label. For example, a retention period calls for records over time. A website visit alone cannot establish all downstream activity. The exercise does not evaluate legal compliance.
+
+## Reviewing grouped evidence
+
+A generic visitor has no established jurisdiction, customer status or age. A reviewer must establish any extra prerequisite before drawing conclusions. Expand **Related passages** to compare the candidate statements and any qualifications that the model cited. The JSON fields under `items[].semantic` include the source records in `evidence`, the selected primary citation, the verifier's scope and relation judgments and any `qualifications`. A conflicting practice can block the entire group. The model may miss a restriction or assign a related fact to the wrong practice.
+
+The 0.8.1 planner prioritizes the six available tests when scanning the notice. Review the full text for missing practices. The 24-entry warning counts extracted statements before grouping. Checking another passage uses the same model. The assessment still requires your approval and still runs only on the local simulation.
 
 ## Session and evidence boundaries
 

@@ -58,6 +58,7 @@ function intro() {
       <div class="planner">
         <label for="planner-mode">Planning method</label>
         <select id="planner-mode" aria-describedby="mode-description">
+          <option value="scoped">0.8.1 · Scope and exceptions</option>
           <option value="semantic">0.8 · Semantic review</option>
           <option value="direct" selected>0.7 · Direct planning</option>
         </select>
@@ -80,7 +81,7 @@ function intro() {
       </div>
       <button class="primary full" data-step="extract">Extract &amp; plan tests &nbsp; →</button>
       <p class="small">Allow up to 3 minutes per local pass. Browser checks stay local.</p>
-      <details><summary>What can the AI select?</summary><p class="small">Both methods cover receipt fields, newsletter opt-in, advertising consent and analytics cookie removal. Semantic review adds draft storage and simulated marketing partner transfers. The AI may miss or misinterpret a promise. It cannot add code or visit external sites.</p></details>
+      <details><summary>What can the AI select?</summary><p class="small">Both methods cover receipt fields, newsletter opt-in, advertising consent and analytics cookie removal. Both semantic methods add draft storage and simulated marketing partner transfers. The AI may miss or misinterpret a promise. It cannot add code or visit external sites.</p></details>
     </aside></div>`
 }
 function clearKey() {
@@ -96,8 +97,9 @@ function validatePolicy() {
   $('#bytes').textContent=count.toLocaleString('en-US')+' / 12,000 UTF-8 bytes'
   $('#bytes').classList.toggle('excess',count>12000)
   $('#copy').disabled=!!text.trim()
-  const semantic=$('#planner-mode').value==='semantic'
-  $('#mode-description').textContent=semantic?'Separate actions and deadlines. A second pass checks proposed tests against the notice.':'Choose among four browser checks in a single model call.'
+  const mode=$('#planner-mode').value
+  const semantic=mode!=='direct'
+  $('#mode-description').textContent=mode==='scoped'?'Group related statements. A second pass checks exceptions, timing and who the rule covers.':semantic?'Separate actions and deadlines. A second pass checks proposed tests against the notice.':'Choose among four browser checks in a single model call.'
   $('#call-count').textContent=semantic?'up to two requests':'one request'
   const cloud=!!$('#planner-model').value
   $('#planner-cloud').hidden=!cloud
@@ -115,7 +117,7 @@ function chooseSource(mode) {
 function provenance() {
   const runs=state.model_runs||[state.model_run]
   const seconds=runs.reduce((total,m)=>total+m.elapsed_seconds,0)
-  return `<details><summary>${state.planner==='semantic'?'Semantic review':'Direct planning'} · ${esc(runs[0].model)} · ${seconds.toFixed(1)} s</summary>
+  return `<details><summary>${state.planner==='scoped'?'Scope and exceptions':state.planner==='semantic'?'Semantic review':'Direct planning'} · ${esc(runs[0].model)} · ${seconds.toFixed(1)} s</summary>
     ${runs.map(m=>`<p class="small">${esc(m.prompt_version)} · ${esc(m.provider)} · ${esc(m.runtime_version)} · ${m.elapsed_seconds} s</p>
       ${m.provider==='openai' ? `<p class="small">Estimated cost $${Number(m.estimated_cost_usd).toFixed(6)} · ${m.input_tokens} input and ${m.output_tokens} output tokens</p>` : `<p class="code">Model SHA-256 ${esc(m.model_digest)}</p>`}`).join('')}
     ${state.limitations.map(note=>`<p class="small">${esc(note)}</p>`).join('')}</details>`
@@ -126,9 +128,15 @@ function scope(i) {
   const clean=s=>esc(s.replaceAll('_',' '))
   const rows=[['Actor',a.actor],['Action',a.action],['Object',a.object],['Recipient',a.recipient],
     ['Condition',a.condition,anchors.condition],['Timing',a.timing,anchors.timing]]
+  if(a.scope) rows.push(['Applies to',a.scope,anchors.scope])
+  const evidence=i.semantic.evidence||[]
+  const qualified=i.semantic.qualifications||[]
+  const group=evidence.length>1||qualified.length?`<details><summary>Related passages · ${evidence.length} statements${qualified.length?' and '+qualified.length+' qualifications':''}</summary>
+    ${evidence.map(r=>`<p><b>§ ${r.source_id}</b> · ${esc(r.source.exact_text)}</p>`).join('')}
+    ${qualified.map(r=>`<p><b>Qualification · § ${r.id}</b> · ${esc(r.text)}</p>`).join('')}</details>`:''
   return `<dl class="scope">${rows.map(([key,val,cite])=>`<dt>${key}</dt><dd>${clean(val)}${cite?` <q>${esc(cite.exact_text)}</q>`:''}</dd>`).join('')}
     ${a.exceptions.length?`<dt>Exceptions</dt><dd>${a.exceptions.map(esc).join(' · ')}</dd>`:''}</dl>
-    <p class="small"><b>Scope check</b> · ${v?clean(v.verdict):'Withheld before verification'}</p>`
+    <p class="small"><b>Scope check</b> · ${v?clean(v.verdict):'Withheld before verification'}${v?.scope?' · '+clean(v.scope)+' · '+clean(v.relation):''}</p>${group}`
 }
 function queue() {
   const s=state.summary
@@ -298,7 +306,7 @@ function render() {
     app.innerHTML=`<div class="row"><div><div class="tag">Full policy review · Local demo</div><h1 class="heading">Juniper Studio</h1></div>
       <span class="small">${planCounts()}</span></div>
       <p class="small">${state.policy.effective?"Juniper notice":"Pasted policy"} · Juniper simulation only · Check for missing or misinterpreted promises.</p>
-      ${s.extracted===24?`<p class="notice warn">${esc(state.limitations.at(-1))}</p>`:""}
+      ${state.candidate_limit_reached?`<p class="notice warn">${esc(state.limitations.at(-1))}</p>`:""}
       <nav class="switches" aria-label="Review pages">${Object.entries(tabs).map(([k,v])=>`<button data-tab="${k}" ${tab===k?'aria-current="page"':''}>${v}</button>`).join('')}</nav>
       ${tab==='notice'?doc():tab==='report'?report():`<div class="work">${queue()}${detail(current())}</div>`}`
   }

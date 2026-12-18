@@ -1,3 +1,7 @@
+# PrivacyFidelity 0.8.1a1
+
+Local Python preview. Full policy review includes **0.8.1 · Scope and exceptions**. This mode preserves the citations behind grouped statements and reports the model's reasoning about applicability and deadlines. It can decline a valid check when related statements have different conditions. Direct planning remains the default. Both semantic modes can make two paid requests when using OpenAI. A human must confirm each local test. No automatic live-site testing is enabled.
+
 # PrivacyFidelity 0.8.0a1
 
 Experimental Python preview. Open **Full policy review** and select **0.8 · Semantic review**. Each action has its own object, condition, timing, exception list and source references. A second call checks whether the notice supports each candidate test. Where the evidence is insufficient, the review offers follow-up. Model judgments can still be incorrect.

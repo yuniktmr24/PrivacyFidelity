@@ -15,7 +15,7 @@ from ..collection_demo import STATEMENT
 from ..openai_config import one_run_key
 from ..policy_model import MAX_INPUT, ModelError
 from ..policy_rules import snapshot_from_text
-from . import semantic
+from . import scoped, semantic
 from .ai_plan import MAX_CANDIDATES, fragments, plan
 from .session import encode, save
 from .workshop import DEFAULTS, OPTIONS, Row, now, observe
@@ -89,7 +89,7 @@ class Step(BaseModel):
     choice: str = Field(default="", max_length=32)
     confirmed: bool = False
     policy: str | None = Field(default=None, max_length=MAX_INPUT)
-    planner: Literal["direct", "semantic"] = "direct"
+    planner: Literal["direct", "semantic", "scoped"] = "direct"
     openai_model: Literal["gpt-5.4-mini", "gpt-5.4-nano", "gpt-5.4"] | None = None
     allow_external: bool = False
 
@@ -115,15 +115,16 @@ def new_review() -> Row:
 
 def extract(review: Row, policy: str | None = None, *, model: str | None = None,
             once: SecretStr | None = None, allow_external: bool = False,
-            planner: Literal["direct", "semantic"] = "direct") -> None:
+            planner: Literal["direct", "semantic", "scoped"] = "direct") -> None:
     saved = review["policy"]
     if snapshot_from_text(saved["text"]).sha256 != saved["sha256"]:
         raise ValueError("Notice changed")
     if policy is not None and (not policy.strip() or len(policy.encode("utf-8")) > MAX_INPUT):
         raise ModelError("Enter a notice of 1 to 12,000 UTF-8 bytes.")
     doc = snapshot_from_text(saved["text"] if policy is None else policy)
-    if planner == "semantic":
-        items, runs = semantic.plan(doc, model=model, once=once, allow_external=allow_external)
+    if planner in {"semantic", "scoped"}:
+        select = scoped.plan if planner == "scoped" else semantic.plan
+        items, runs = select(doc, model=model, once=once, allow_external=allow_external)
         run = runs[0]
     else:
         items, run = plan(doc, model=model, once=once, allow_external=allow_external)
@@ -133,15 +134,20 @@ def extract(review: Row, policy: str | None = None, *, model: str | None = None,
         "Source spans use zero-based Unicode offsets in normalized text, end exclusive.",
         "Only reviewer-approved probes run against the local Juniper simulation.",
     ]
-    if planner == "semantic":
+    if planner in {"semantic","scoped"}:
         notes.append("Exact text anchors locate evidence. The interpretation can still be wrong.")
         notes.append("The second pass uses the same model to review eligible tests only.")
     if run.provider == "openai":
         notes.append("OpenAI processed the notice. Provider retention policies apply. Cost is estimated.")
     if not items:
         notes.append("No candidates returned. This does not establish an absence of commitments.")
-    if len(items) == MAX_CANDIDATES:
-        last = max(item["extraction"]["source_id"] for item in items)
+    if planner == "scoped":
+        notes.append("Related statements share one review. Check scope and conflicting conditions in the complete notice.")
+        cited = [r["source_id"] for item in items for r in item["semantic"]["evidence"]]
+    else:
+        cited = [item["extraction"]["source_id"] for item in items]
+    if len(cited) == MAX_CANDIDATES:
+        last = max(cited)
         total = len(fragments(doc.normalized_text))
         notes.append(
             f"The {MAX_CANDIDATES}-candidate limit was reached. The last source cited is "
@@ -157,6 +163,7 @@ def extract(review: Row, policy: str | None = None, *, model: str | None = None,
     review.update(
         items=items,
         extracted=now(),
+        candidate_limit_reached=len(cited) == MAX_CANDIDATES,
         extractor=run.provider + "-test-planner",
         planner=planner,
         model_run=run.model_dump(mode="json"),

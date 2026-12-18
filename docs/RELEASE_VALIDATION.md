@@ -1,3 +1,11 @@
+# PrivacyFidelity 0.8.1a1 preview checks
+
+December 17, 2026. The local Python suite passed 677 tests and six subtests with one dependency warning. Ruff and mypy passed. Chromium confirmed that two compatible controlled statements produce one review and that the JSON retains both sources. The earlier planners remain available.
+
+The developer compared the prior semantic planner and this scope review on the same 32 real public English privacy and cookie notices with GPT-5.4 mini. Source and reference hashes were recorded before the first paired inference. Each matched 21 complete plans. The prior planner proposed five correctly cited checks on twelve supported cases, and the new method proposed one. Twenty notices had no expected workflow. The scope review often withheld corroborating statements because one entry in a group appeared incompatible. The new planner remains experimental.
+
+The sample was selected and labeled by the developer. It does not establish readiness on unseen websites. How should a reviewer distinguish evidence of a shared rule from an exception? What changes when different reviewers assign the expected tests?
+
 # PrivacyFidelity 0.8.0a1 preview checks
 
 December 17, 2026. Local development build on macOS ARM64 with Python 3.12.7.

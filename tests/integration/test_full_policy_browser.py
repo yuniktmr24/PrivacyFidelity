@@ -247,3 +247,35 @@ def test_semantic_review_ui(monkeypatch, tmp_path):
         assert review["planner"] == "semantic" and len(review["model_runs"]) == 2
         assert review["items"][0]["semantic"]["verification"]["verdict"] == "entailed"
         browser.close()
+
+
+@pytest.mark.browser
+def test_scoped_corroboration_ui(monkeypatch, tmp_path):
+    from privacyfidelity.evaluation import scoped
+
+    from tests.unit.test_scoped import FIRST, OK, SECOND, TEXT, fake_model
+
+    monkeypatch.chdir(tmp_path)
+    replies = [dict(commitments=[FIRST, SECOND]), dict(checks=[OK])]
+    monkeypatch.setattr(scoped, "infer_local", fake_model(replies))
+    with workspace() as origin, sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        page = browser.new_page(viewport={"width": 375, "height": 840})
+        page.set_default_timeout(12000)
+        page.goto(origin + "/samples/evaluation/full-policy/")
+        page.locator("#planner-mode").select_option("scoped")
+        assert "exceptions" in page.locator("#mode-description").inner_text()
+        page.locator('[data-source="custom"]').click()
+        page.locator("#policy").fill(TEXT)
+        page.locator('[data-step="extract"]').click()
+        page.get_by_text("Related passages", exact=False).first.click()
+        assert "§ 1" in page.locator("body").inner_text()
+        assert "§ 2" in page.locator("body").inner_text()
+        assert page.locator("form[data-action=run]").count() == 1
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        with page.expect_download() as download:
+            page.locator("#export").click()
+        saved = json.loads(download.value.path().read_bytes())
+        assert saved["planner"] == "scoped" and len(saved["items"]) == 1
+        assert saved["summary"]["testable"] == 1
+        browser.close()

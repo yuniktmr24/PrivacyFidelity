@@ -430,3 +430,95 @@ def test_collection_demo_both_variants_and_video(ui_server):
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         card.screenshot(path=str(ROOT/'artifacts/collection-demo-mobile.png'))
         browser.close()
+
+
+@pytest.mark.browser
+def test_local_model_pickers_and_key_clearing(ui_server):
+    fake = 'sk-' + 'fictional-project-key-for-tests'
+    choices = ['gpt-5.4-mini', 'gpt-5.4-nano', 'gpt-5.4']
+    requests = []
+    with sync_playwright() as p:
+        browser = p.chromium.launch(chromium_sandbox=True)
+        page = browser.new_page()
+        page.set_default_timeout(6000)
+        page.route('**/v1/providers', lambda r: r.fulfill(json={
+            'ollama': {'available': False, 'model': 'qwen3:8b', 'detail': 'Fixture'},
+            'openai': {'available': False, 'detail': 'Fixture', 'model': choices[0],
+                       'models': choices, 'budget_limit_usd': 1, 'budget_reserved_usd': 0}}))
+
+        def reject(route):
+            requests.append(route.request.post_data_json)
+            route.fulfill(status=422, json={'detail': 'Synthetic failure. No API call.'})
+
+        page.route('**/v1/policy-scans', reject)
+        page.route('**/full-policy/step', reject)
+        for planner in (False, True):
+            if planner:
+                page.goto(ui_server + '/samples/evaluation/full-policy/')
+                model, key, consent = '#planner-model', '#planner-key', '#planner-consent'
+                button = page.locator('[data-step=extract]')
+                expect(page.locator(key)).to_be_hidden()
+            else:
+                page.goto(ui_server)
+                page.get_by_role('button', name='Try synthetic sample').click()
+                page.locator('#extraction-provider').select_option('openai')
+                model, key, consent = '#openai-model', '#openai-key', '#allow-external'
+                button = page.get_by_role('button', name='Analyze policy', exact=True)
+            field = page.locator(key)
+            selection = page.locator(model)
+            selection.select_option(choices[1])
+            expect(field).to_have_attribute('type', 'password')
+            expect(field).to_have_attribute('autocomplete', 'off')
+            expect(button).to_be_disabled()
+            field.fill(fake)
+            expect(button).to_be_disabled()
+            page.locator(consent).check()
+            expect(button).to_be_enabled()
+            selection.select_option(choices[2])
+            expect(field).to_have_value('')
+            expect(page.locator(consent)).not_to_be_checked()
+            field.fill(fake)
+            page.locator(consent).check()
+            with page.expect_response(lambda r: r.status == 422):
+                button.click()
+            expect(field).to_have_value('')
+            expect(page.locator(consent)).not_to_be_checked()
+            expect(button).to_be_disabled()
+            assert requests[-1]['openai_model'] == choices[2]
+            assert requests[-1]['openai_key'] == fake and requests[-1]['allow_external']
+            assert fake not in page.content()
+            assert not page.evaluate('(key) => JSON.stringify([sessionStorage,localStorage]).includes(key)', fake)
+        assert len(requests) == 2
+        browser.close()
+
+
+@pytest.mark.browser
+def test_self_review_records_blockers_separately(ui_server):
+    import json
+
+    with sync_playwright() as p:
+        browser = p.chromium.launch(chromium_sandbox=True)
+        page = browser.new_page()
+        page.set_default_timeout(6000)
+        page.goto(ui_server + '/?mode=lab')
+        page.get_by_role('link', name='Independent evaluation').click()
+        expect(page.locator('#list button')).to_have_count(7)
+        page.locator('#outcome').select_option('Finished')
+        page.locator('#help').select_option('No help')
+        page.locator('#list button').last.click()
+        page.locator('#outcome').select_option('Blocked')
+        page.reload()
+        expect(page.locator('#number')).to_have_text('2 / 7')
+        page.locator('header [data-open]').click()
+        with page.expect_download() as info:
+            page.locator('#download').click()
+        report = json.loads(info.value.path().read_text())
+        assert report['source'] == 'self-report'
+        assert report['tasks'][0] == {'id': 'policy', 'outcome': 'Finished', 'assistance': 'No help'}
+        assert report['tasks'][6]['outcome'] == 'Blocked'
+        assert all(set(row) == {'id', 'outcome', 'assistance'} for row in report['tasks'])
+        page.locator('#return').click()
+        page.once('dialog', lambda dialog: dialog.accept())
+        page.locator('#clear').click()
+        expect(page.locator('#number')).to_have_text('0 / 7')
+        browser.close()

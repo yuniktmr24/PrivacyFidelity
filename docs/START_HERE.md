@@ -12,6 +12,12 @@ The first run needs internet access to install Python dependencies and a headles
 
 The browser opens **Test lab** on a local address. If it does not, copy the address printed in the terminal. The port is chosen automatically. Keep that terminal open while you work. Press Ctrl+C there to stop the app.
 
+## Independent evaluation
+
+In **Test lab**, scroll to **Explore the workspace** and open **Independent evaluation**. Keep the checklist open while using each task window. Record outcomes and assistance separately. A blocked or skipped task is useful evidence about setup. Choose **Review & export** to save a JSON summary, even if you stop early. It contains only fixed choices and version information. Save the individual evidence reports separately. **Clear selections** resets only this checklist.
+
+Five tasks work without an AI model. The GPC task uses a fictional site. The desktop task replays example observations without capturing the screen. The browser agent needs a local model. The Juniper planner accepts a local model or optional paid OpenAI processing. Use synthetic data and your own trusted device. You can decline cloud processing and record a blocker.
+
 ## First five minutes
 
 1. In **Test lab**, keep **Cookie consent** selected and click **Run both versions**. Allow Chromium to finish. The planted fault should say **Promise contradicted**. The corrected version should say **Consistent in this test**. Both should show **Replay matched**. The check runs two prepared versions. It does not edit a real website.
@@ -24,9 +30,9 @@ If testing for a colleague, record the app version, operating system, steps atte
 
 ## Optional features
 
-- **Full policy review** and **Browser agent** require a separate Ollama installation with `qwen3:8b` running locally. See [the workshop guide](JUNIPER_FULL_POLICY.md) and [the agent guide](BROWSER_AGENT.md). Only exercise trustworthy local targets you are authorized to test.
+- **Browser agent** requires a separate Ollama installation with `qwen3:8b` running locally. **Full policy review** also supports a one-run OpenAI API key. See [the workshop guide](JUNIPER_FULL_POLICY.md) and [the agent guide](BROWSER_AGENT.md). Only exercise trustworthy local targets you are authorized to test.
 - **Desktop agents** in Test lab replays a synthetic example or a sanitized desktop bundle locally. It never launches an agent. Real desktop probing is an opt-in macOS CLI feature. Install its image support with `python3 install.py --desktop --check`, then see [desktop probe](DESKTOP_PROBE.md). Use a dedicated synthetic session.
-- **Policy analysis** can fetch a public notice when you supply a URL. A separate hosted OpenAI option requires configuration, explicit acknowledgement and paid API access. No hosted processing is required for the quick test.
+- **Policy analysis** can fetch a public notice when you supply a URL. A separate hosted OpenAI option accepts your own one-run key and requires explicit acknowledgement and paid API access. No hosted processing is required for the quick test.
 - The installed environment path is printed at startup. Its command is `bin/privacyfidelity` on macOS and Linux or `Scripts\privacyfidelity.exe` on Windows. Run it with `--help` for the complete CLI, including evidence replay and additional GPC tools. Public-site measurement is off by default.
 
 ## Troubleshooting and data

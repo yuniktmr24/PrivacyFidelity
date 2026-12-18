@@ -19,6 +19,7 @@ from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
+from pydantic import SecretStr
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.staticfiles import StaticFiles
@@ -93,7 +94,7 @@ class Store:
                     shutil.rmtree(self.video_root / jid, ignore_errors=True)
             self.jobs = {jid: job for jid, job in self.jobs.items() if job.owner not in expired}
 
-    def execute(self, job: Job, payload: PolicyInput) -> None:
+    def execute(self, job: Job, payload: PolicyInput, once: SecretStr | None = None) -> None:
         from .policy_fetch import PolicyFetchError, fetch_policy
         from .policy_model import ModelError, analyze_with_model
         from .policy_openai import analyze_with_openai
@@ -110,7 +111,8 @@ class Store:
                              if payload.provider == "ollama" else "Extracting with OpenAI"
                              if payload.provider == "openai" else "Extracting candidate commitments")
             if payload.provider == "openai":
-                report = analyze_with_openai(document, payload.openai_model, allow_external=payload.allow_external)
+                report = analyze_with_openai(document, payload.openai_model,
+                                             allow_external=payload.allow_external, once=once)
             else:
                 report = (analyze_with_model(document) if payload.provider == "ollama"
                           else analyze_policy(document))
@@ -261,11 +263,29 @@ def create_app(*, testing: bool = False, evaluation_session: EvaluationSession |
             if len(body) > MAX_BODY:
                 raise HTTPException(413, "Input exceeds 160 KB. Use a shorter policy.")
         try:
-            payload = PolicyInput.model_validate(json.loads(body))
+            data = json.loads(body)
+            if not isinstance(data, dict):
+                raise ValueError()
+            supplied = "openai_key" in data
+            raw = data.pop("openai_key", None)
+            payload = PolicyInput.model_validate(data)
         except (ValueError, TypeError):
             raise HTTPException(422, "Provide either a URL or nonempty policy text, up to 100,000 characters.") from None
         if payload.provider == "openai" and not payload.allow_external:
             raise HTTPException(422, "Confirm sending this policy to OpenAI and incurring API usage charges.")
+        once = None
+        if supplied:
+            from .openai_config import one_run_key
+            if (payload.provider != "openai" or not request.client
+                    or request.client.host not in {"127.0.0.1", "::1"}
+                    or request.headers.get("origin") != "http://" + request.headers.get("host", "")):
+                raise HTTPException(403, "One-time keys require the local OpenAI workspace.")
+            try:
+                once = one_run_key(raw)
+            except ValueError:
+                raise HTTPException(422, "Enter a valid OpenAI project API key.") from None
+            if once.get_secret_value() in (payload.url or payload.text or ""):
+                raise HTTPException(422, "Remove the API key from the source before analyzing.")
         with store.lock:
             if len(store.jobs) >= 32 or sum(j.owner == sid for j in store.jobs.values()) >= 8:
                 raise HTTPException(429, "Delete a prior analysis before starting another.")
@@ -273,7 +293,7 @@ def create_app(*, testing: bool = False, evaluation_session: EvaluationSession |
                 raise HTTPException(429, "Local workers are busy. Try again shortly.")
             job = Job(id=str(uuid4()), owner=sid)
             store.jobs[job.id] = job
-            store.pool.submit(store.execute, job, payload)
+            store.pool.submit(store.execute, job, payload, once)
             return job.public()
 
     @app.get("/v1/jobs/{jid}")

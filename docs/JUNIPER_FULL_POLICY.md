@@ -2,15 +2,15 @@
 
 This local practice exercise uses a fictional studio, its ten-section privacy notice and synthetic guest data. Start the [workspace](../README.md#run-the-ui) and choose **Full policy review**. The route is `/samples/evaluation/full-policy/`. The standalone `evaluate` command still runs the separate six-case receipt exercise.
 
-## Local model
+## Choose the planner
 
-Start Ollama on loopback and install `qwen3:8b` with `ollama pull qwen3:8b` if needed. The exercise uses the local model exclusively. An unavailable model or invalid response leaves the review unchanged. The separate policy analysis workspace still offers other providers.
+Start Ollama on loopback and install `qwen3:8b` with `ollama pull qwen3:8b` if needed. This is the default. Alternatively, choose one of three OpenAI models under **Plan tests with**, paste your own project API key and confirm paid processing for this request. Only the notice fragments and planning instructions with the test schema go to the model. [Read the transfer and key-handling limits](../README.md#hosted-ai-with-openai). An unavailable model or invalid response leaves the review unchanged.
 
 Use the bundled example or a fictional English notice without personal or confidential information. The local report includes the entire normalized text. Input is limited to 12,000 UTF-8 bytes and 256 fragments. The model can return up to 24 candidates, including zero. It never receives the workshop settings or expected results.
 
 ## Walkthrough
 
-1. Select **Juniper notice** or **Paste another policy**, then choose **Extract & plan tests**. Qwen reads numbered fragments together and returns citations, interpretations, proposed tests or abstentions, and reasons. Review the original notice for missing promises and exceptions.
+1. Select **Juniper notice** or **Paste another policy**, then choose **Extract & plan tests**. The selected model reads numbered fragments together and returns citations, interpretations, proposed tests or abstentions, and reasons. Review the original notice for missing promises and exceptions.
 2. Open a candidate. Read the exact quote, surrounding text, AI interpretation, test expectation and procedure. Check for different actors, fields, exceptions and timing. Flag a mismatch for follow-up. After you confirm a suitable proposal, **Run browser test** opens Chromium on the local Juniper simulation. Pasting another policy changes the plan. The test target remains Juniper.
 3. Inspect the observations. Expand **Network evidence** for synthetic requests where available. Record your first finding before seeing the automated assessment. A receipt response and evidence of the received fields are separate facts.
 4. If the test detects a discrepancy, choose a different studio setting. **Apply change and retest** updates the simulated implementation and runs the workflow again. Earlier runs remain in the evidence panel. Another discrepancy requires further review.
@@ -30,7 +30,7 @@ The model selects among these four measurement contracts by meaning. No generate
 
 ## Session and evidence boundaries
 
-One review is shared across the running workspace's tabs. The server checks the session and version on each action. Reload after a stale-tab warning. A maximum of 50 browser runs per commitment bounds retries. No account, external site, hosted model or real contact information is needed.
+One review is shared across the running workspace's tabs. The server checks the session and version on each action. Reload after a stale-tab warning. A maximum of 50 browser runs per commitment bounds retries. With local Qwen3, no account, external site, hosted model or real contact information is needed.
 
 The latest report is written after each change to `artifacts/full-policy/<session>/report.json`. It contains the notice, extracted spans, observations, timestamps, settings changes, judgments and outstanding work. Exact synthetic request bodies and request checksums stay in memory for the viewer and are omitted from JSON. The report records normalized source spans, source and prompt hashes, model digest, runtime and duration. Keep local reports private unless their release has been approved.
 

@@ -18,10 +18,11 @@ The launcher creates an isolated environment and installs a headless Chromium br
 
 | Workspace | What you can do | Requirements |
 | --- | --- | --- |
+| Independent evaluation | Open **Test lab → Independent evaluation** for seven tasks and a self-reported JSON summary | Five tasks require no model. See [review scope](docs/START_HERE.md#independent-evaluation) |
 | Test lab | Compare consent and GPC controls. Download reports. Replay desktop observations. | Included |
 | Policy analysis | Review source-linked English statements and try the bundled consent and receipt tests | Included rules baseline, optional AI |
 | Sample evaluation | Inspect receipts and verify a correction on a simulated checkout | Included, [reviewer guide](docs/STUDIO_REVIEWER.md) |
-| Full policy review | Plan tests from the Juniper Studio notice | Local Ollama with Qwen3 8B, [guide](docs/JUNIPER_FULL_POLICY.md) |
+| Full policy review | Plan tests from the Juniper Studio notice | Local Qwen3 or one-run OpenAI, [guide](docs/JUNIPER_FULL_POLICY.md) |
 | Browser agent | Explore local HTML or an authorized loopback app and inspect replay evidence | Local Ollama with Qwen3 8B, [guide](docs/BROWSER_AGENT.md) |
 
 For advanced use, run `privacyfidelity --help` from the installed environment. The [desktop probe](docs/DESKTOP_PROBE.md) is an opt-in macOS CLI feature. Commands that launch programs or take screen captures are unavailable through the dashboard. The separate [GPC pilot](docs/GPC.md) requires explicit authorization. A policy URL is used for reading its text only.
@@ -54,7 +55,7 @@ For a participant session, use the [standalone reviewer setup](docs/STUDIO_COORD
 
 ## Full policy review
 
-Choose **Full policy review** in the workspace header for a separate [Juniper Studio walkthrough](docs/JUNIPER_FULL_POLICY.md). Start at [the full notice](http://127.0.0.1:8766/samples/evaluation/full-policy/) on the default workspace port. Use the sample notice or paste fictional text. Local Qwen3 8B through Ollama extracts commitments and proposes relevant tests from four defined browser workflows. Review each proposal before running it on the local simulation. Inspect the evidence, change workshop settings, verify in fresh Chromium and export the assessment. The full notice stays in the local report. Keep private data out of this exercise. The six-case exercise and its saved results stay separate.
+Choose **Full policy review** in the workspace header for a separate [Juniper Studio walkthrough](docs/JUNIPER_FULL_POLICY.md). Start at [the full notice](http://127.0.0.1:8766/samples/evaluation/full-policy/) on the default workspace port. Use the sample notice or paste fictional text. Your chosen model extracts commitments and proposes relevant tests from four defined browser workflows. Review each proposal before running it on the local simulation. Inspect the evidence, change workshop settings, verify in fresh Chromium and export the assessment. The full notice stays in the local report. Keep private data out of this exercise. The six-case exercise and its saved results stay separate.
 
 ## Review interpretations before testing
 
@@ -68,9 +69,11 @@ See [review validation](docs/REVIEW_VALIDATION.md) and [semantic evaluation prot
 
 ## Hosted AI with OpenAI
 
-Run `.venv/bin/privacyfidelity configure-openai` in an interactive terminal and enter your key at the hidden prompt. Refresh model status in the UI, select **Hosted AI — OpenAI**, choose GPT-5.4 mini (default) or GPT-5.4, and acknowledge paid external processing. On macOS or Linux the key stays in an owner-only plaintext file under `.private` in the checkout or `~/.privacyfidelity/.private` for an installed wheel. An environment `OPENAI_API_KEY` takes precedence.
+In **Policy analysis** select **Hosted AI — OpenAI**. In **Full policy review** use **Plan tests with**. Choose GPT-5.4 mini, nano or GPT-5.4. Only use this on your own trusted loopback workspace. Paste a project API key into the masked field, read the transfer notice and confirm the paid run. Do not paste a ChatGPT session token, login password or API key into the policy text. Changing models or submitting clears the field. The local server uses the key for this request and omits it from saved jobs, reports and the usage ledger. Browser developer tools, extensions, clipboard history and password managers can still expose typed or pasted secrets.
 
-OpenAI accepts up to 100,000 characters and 100,000 UTF-8 bytes per policy. Longer inputs are rejected without truncation. The default persistent local testing ceiling is $1. Failed calls with uncertain billing retain their reservation. Reports show token usage and estimated cost. Policy text is sent to OpenAI; storage is disabled in requests, but provider retention still applies. See [setup, costs, test evidence and limitations](docs/OPENAI_VALIDATION.md).
+**Policy analysis** can also use a previously configured key. Choose **Use a different key for this run** to override it. Optional persistent setup via `privacyfidelity configure-openai` writes an owner-only plaintext file under `.private` in the checkout or `~/.privacyfidelity/.private` in an installed app. The environment variable `OPENAI_API_KEY` takes precedence over that file. Juniper always asks for a one-run key when OpenAI is selected. The browser agent stays local.
+
+Policy analysis accepts up to 100,000 characters and 100,000 UTF-8 bytes for OpenAI. Juniper planning is limited to 12,000 UTF-8 bytes. Longer inputs are rejected without truncation. The default persistent local testing ceiling is $1. Failed calls with uncertain billing retain their reservation. Reports show token usage and estimated cost. Policy text is sent to OpenAI; storage is disabled in requests, but provider retention still applies. See [setup, costs, test evidence and limitations](docs/OPENAI_VALIDATION.md).
 
 Current live check: OpenAI returned HTTP 429 (quota or rate limit); successful hosted extraction remains unverified. Rules and Ollama remain available.
 

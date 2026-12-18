@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Product review · PrivacyFidelity</title>
+<link rel="stylesheet" href="review-center.css">
+<script src="review-center.js" defer></script>
+</head>
+<body>
+<header><div class="bar"><strong><span class="mark" aria-hidden="true">pf<span>·</span></span>PrivacyFidelity</strong><span class="build">0.7.0a1 · Local preview</span><button data-open>Review &amp; export</button></div></header>
+<main>
+  <section class="intro">
+    <div><div class="label">Independent evaluation</div>
+    <h1>Review the workspace</h1>
+    <p>Try seven tasks with fictional data. Each opens in a new window or tab. Return here to record what worked, what failed and where you needed help.</p></div>
+    <div class="meter"><b id="number">0 / 7</b><span>tasks recorded</span><progress max="7" value="0" aria-label="Tasks recorded"></progress><small id="counts" aria-live="polite">No observations yet</small></div>
+  </section>
+  <section class="setup" aria-label="Local requirements">
+    <div><b id="model">Checking the local model…</b><p id="availability">Five tasks need no model. Full policy review supports Qwen3 or paid OpenAI. The browser agent requires Qwen3 8B through Ollama.</p></div>
+    <button id="recheck">Check again</button>
+  </section>
+  <details id="instructions">
+    <summary>Before you start · scope, privacy and saving</summary>
+    <p>Use this app on your own. Start with the bundled examples and keep this window open. A blocked or incomplete task is useful feedback. If the reviewer window closes, reopen the app for a new session.</p>
+    <p>Stay with fictional data. You can use local models for all AI tasks. Optional OpenAI processing sends the notice to OpenAI and can incur charges. Do not grant extra permissions. Each choice describes your own experience. A working example does not establish general accuracy.</p>
+    <p>Keep the individual JSON reports if available. The review summary contains your selections only. Save it before quitting, inspect it and share only what you agree to send. Nothing is submitted automatically. Juniper exercise files stay on this Mac under <code>~/.privacyfidelity/artifacts</code> when using the Mac app.</p>
+    <p>The public-site GPC pilot and live desktop capture require separate authorized developer procedures. The local URL agent is restricted to approved loopback apps. This review does not test those capabilities on external targets.</p>
+  </details>
+  <div id="warning" role="alert" hidden></div>
+  <div class="work">
+    <nav aria-label="Review tasks"><h2>Review tasks</h2><div id="list"></div></nav>
+    <article id="task" tabindex="-1"></article>
+  </div>
+  <footer><p id="retention">Selections stay in this tab until you close it. Export before quitting.</p><button id="clear">Clear selections</button></footer>
+</main>
+<dialog aria-labelledby="export-heading" id="summary">
+  <div class="label">Reviewer observations</div><h2 id="export-heading">Check your summary</h2>
+  <p id="completion"></p><ul id="answers"></ul>
+  <p>Save this JSON and review it before sharing. It contains the build label, task choices and reported assistance. It excludes raw evidence, personal details and filenames. Keep supporting reports separate.</p>
+  <div class="buttons"><button id="return">Back to tasks</button><a class="button primary" id="download" download="PrivacyFidelity-review.json">Save review JSON</a></div>
+</dialog>
+</body></html>

@@ -1,4 +1,4 @@
-"""Opt-in OpenAI Responses extraction. No browser-visible credentials or tools."""
+"""Opt-in Responses API. No client-side provider calls or executable model tools."""
 from __future__ import annotations
 
 import http.client
@@ -10,8 +10,10 @@ import threading
 import time
 from typing import Any
 
+from pydantic import SecretStr
+
 from .contracts import digest
-from .openai_config import BUDGET, api_key, budget_limit
+from .openai_config import BUDGET, api_key, budget_limit, valid_key
 from .policy_contracts import ModelRun, PolicyAnalysis, PolicySnapshot
 from .policy_fetch import _PinnedConnection, resolve_public
 from .policy_model import (
@@ -24,13 +26,14 @@ from .policy_model import (
     validate_extraction,
 )
 
-# Standard USD / million tokens, verified 2026-11-25. Cached input conservatively full price.
+# Standard USD / million tokens. Cached input conservatively full price.
 RATES: dict[str, tuple[float, float]] = {
-    'gpt-5.4-mini': (0.75, 4.50), 'gpt-5.4': (2.50, 15.0),
+    'gpt-5.4-mini': (0.75, 4.50), 'gpt-5.4-nano': (0.20, 1.25), 'gpt-5.4': (2.50, 15.0),
 }
 SNAPSHOTS = {'gpt-5.4-mini': 'gpt-5.4-mini-2026-03-17',
+             'gpt-5.4-nano': 'gpt-5.4-nano-2026-03-17',
              'gpt-5.4': 'gpt-5.4-2026-03-05'}
-PRICING_VERSION = 'openai-standard-2026-11-25'
+PRICING_VERSION = 'openai-standard-2026-12-17'
 MAX_INPUT = 100_000
 OUTPUT_TOKENS = 4096
 REQUEST_SECONDS = 90.0
@@ -39,8 +42,13 @@ _SLOT = threading.Lock()
 
 def status() -> dict[str, Any]:
     try:
-        api_key()
         used, limit = BUDGET.used(), budget_limit()
+        try:
+            api_key()
+        except ModelError:
+            return {'available': False, 'model': 'gpt-5.4-mini', 'models': list(RATES),
+                    'detail': 'No usable saved key. Use a one-time API key in this local app.',
+                    'budget_limit_usd': limit / 1_000_000, 'budget_reserved_usd': used / 1_000_000}
         available = used < limit
         detail = ('Key configured locally; API access is not yet verified. Paid external processing.'
                   if available else 'Local budget ceiling reached; review usage before increasing it.')
@@ -77,7 +85,7 @@ def _request(payload: dict[str, Any], key: str) -> dict[str, Any]:
                                     'Accept-Encoding': 'identity', 'Connection': 'close'})
         response = connection.getresponse()
         if response.status != 200:
-            message = {401:'OpenAI rejected the API key. Reconfigure it locally.',
+            message = {401:'OpenAI rejected the API key. Check your project key before trying again.',
                        403:'OpenAI denied access to this model or project.',
                        429:'OpenAI quota or rate limit reached. Check API billing and limits.'}.get(
                            response.status, 'OpenAI request failed. Check model access and retry manually.')
@@ -111,8 +119,9 @@ def cost_micros(model: str, input_tokens: int, output_tokens: int) -> int:
     return math.ceil(input_tokens * rate_in + output_tokens * rate_out)
 
 
-def analyze_with_openai(document: PolicySnapshot, model: str = 'gpt-5.4-mini',
-                        *, allow_external: bool = False) -> PolicyAnalysis:
+def infer_openai(document: PolicySnapshot, model: str, *, allow_external: bool,
+                 once: SecretStr | None, prompt: str, version: str, name: str,
+                 schema: dict[str, Any], content_in: str) -> tuple[str, ModelRun]:
     if not allow_external:
         raise ModelError('Confirm sending this policy text to OpenAI and incurring API usage charges.')
     if model not in RATES:
@@ -120,7 +129,9 @@ def analyze_with_openai(document: PolicySnapshot, model: str = 'gpt-5.4-mini',
     document = PolicySnapshot.model_validate(document.model_dump())
     if len(document.normalized_text.encode('utf-8')) > MAX_INPUT:
         raise ModelError('OpenAI extraction supports up to 100,000 characters/UTF-8 bytes. Use rules or a shorter excerpt.')
-    key = api_key()
+    key = api_key() if once is None else valid_key(once.get_secret_value())
+    if key in document.normalized_text or key in content_in:
+        raise ModelError('Remove the API key from the policy text before analyzing.')
     if not _SLOT.acquire(blocking=False):
         raise ModelError('An OpenAI analysis is already running. Wait and retry.')
     started = time.monotonic()
@@ -129,10 +140,9 @@ def analyze_with_openai(document: PolicySnapshot, model: str = 'gpt-5.4-mini',
             'model': SNAPSHOTS[model], 'store': False, 'stream': False,
             'service_tier': 'default', 'reasoning': {'effort': 'none'},
             'max_output_tokens': OUTPUT_TOKENS, 'truncation': 'disabled',
-            'input': [{'role':'system', 'content':SYSTEM_PROMPT},
-                      {'role':'user', 'content':model_input(document)}],
-            'text': {'format': {'type':'json_schema', 'name':'privacy_commitments', 'strict':True,
-                                'schema':extraction_schema()}},
+            'input': [{'role':'system', 'content':prompt},
+                      {'role':'user', 'content':content_in}],
+            'text': {'format': {'type':'json_schema', 'name':name, 'strict':True, 'schema':schema}},
         }
         # UTF-8 byte count is a conservative token bound for these byte-based tokenizers;
         # include the entire JSON payload plus 1024 framing tokens as headroom.
@@ -166,17 +176,27 @@ def analyze_with_openai(document: PolicySnapshot, model: str = 'gpt-5.4-mini',
         if content[0].get('type') != 'output_text' or not isinstance(text, str):
             raise ModelError('OpenAI returned unsupported content.')
         run = ModelRun(provider='openai', model=SNAPSHOTS[model], model_digest=None,
-                       runtime_version='responses-api-v1', prompt_version=PROMPT_VERSION,
-                       prompt_sha256=digest(SYSTEM_PROMPT), context_tokens=None, seed=None,
+                       runtime_version='responses-api-v1', prompt_version=version,
+                       prompt_sha256=digest(prompt), context_tokens=None, seed=None,
                        temperature=None, input_characters=len(document.normalized_text),
                        elapsed_seconds=round(time.monotonic()-started,3),
                        input_tokens=tokens_in, output_tokens=tokens_out,
                        estimated_cost_usd=actual / 1_000_000, pricing_version=PRICING_VERSION)
-        report = validate_extraction(document, text, run)
-        report.limitations.append('Policy text was sent to OpenAI. store=false was requested; '
-                                  'provider retention policies still apply. Cost is an estimate, not an invoice.')
-        return report
+        if key in text:
+            raise ModelError('Unsafe response discarded. No report was created.')
+        return text, run
     except (OSError, sqlite3.Error):
         raise ModelError('Local OpenAI usage accounting is unavailable. No automatic retry was made.') from None
     finally:
         _SLOT.release()
+
+
+def analyze_with_openai(document: PolicySnapshot, model: str = 'gpt-5.4-mini',
+                        *, allow_external: bool = False, once: SecretStr | None = None) -> PolicyAnalysis:
+    text, run = infer_openai(document, model, allow_external=allow_external, once=once,
+                             prompt=SYSTEM_PROMPT, version=PROMPT_VERSION, name='privacy_commitments',
+                             schema=extraction_schema(), content_in=model_input(document))
+    report = validate_extraction(document, text, run)
+    report.limitations.append('Policy text was sent to OpenAI. store=false was requested; '
+                              'provider retention policies still apply. Cost is an estimate, not an invoice.')
+    return report

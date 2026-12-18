@@ -56,9 +56,9 @@ Unresolved: independently measured model quality, broader extraction coverage, s
 
 ## OpenAI setup and limits
 
-Run `privacyfidelity configure-openai` in a local terminal to configure the server key using hidden input, then click **Refresh model status**. The browser has no key field and never receives or stores the key. OpenAI configuration status only checks local key/budget availability, not network connectivity or account validity.
+Use [local one-run entry](../../README.md#hosted-ai-with-openai) or configure a saved server key in a terminal with `privacyfidelity configure-openai`. A saved key is never returned to the browser. Status checks local configuration and budget only.
 
-Select **Hosted AI — OpenAI**, choose `gpt-5.4-mini` (default) or `gpt-5.4`, and explicitly acknowledge that policy text leaves the machine and API usage incurs charges. Requests disable response storage (`store: false`); this does not eliminate provider retention. The UI links the official OpenAI data handling documentation.
+Select **Hosted AI — OpenAI**, choose `gpt-5.4-mini` (default), `gpt-5.4-nano` or `gpt-5.4`, and explicitly acknowledge that policy text leaves the machine and API usage incurs charges. Requests disable response storage (`store: false`); this does not eliminate provider retention. The UI links the official OpenAI data handling documentation.
 
 The local persistent API budget is $1 by default. Status displays used/reserved capacity, including conservative reservations held after failed calls whose billing is uncertain. Report costs are estimates, not invoices. Source grounding validation and human review still apply.
 

@@ -119,3 +119,10 @@ dialog{width:min(430px,92%);color:inherit}dialog::backdrop{background:#0c262680}
 @media(max-width:420px){.card{padding:16px}.hero>div{width:100%}.hero svg{display:none}.switches{gap:10px}.switches button{font-size:12px}.actions button{width:100%}}
 @media(prefers-reduced-motion:reduce){#status:not(:empty):before{animation:none}}
 @media print{body{background:white}main{width:100%;margin:0}header,.switches,button,.actions,#message,.fact details{display:none!important}.card{break-inside:avoid}details>*{display:block}.fact{break-inside:avoid}}
+.planner{padding:16px 0;border-top:1px solid #cbdcd6}
+.planner label{display:block;font-size:.9rem;font-weight:650}
+.planner select,#planner-key{display:block;height:auto;min-height:44px;width:100%;min-width:0;padding:11px;margin:7px 0 14px;background:white;border:1px solid #8aa49d;border-radius:8px;font:inherit;color:#173632}
+.planner .approval{font-weight:500;margin-top:12px;line-height:1.45}
+.planner .approval input{width:17px;height:17px;vertical-align:middle;accent-color:#09695e}
+.planner .small{line-height:1.5;margin:6px 0}
+.pin:has(#planner-cloud:not([hidden])){position:static}

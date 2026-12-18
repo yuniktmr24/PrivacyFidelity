@@ -40,7 +40,7 @@ def main() -> int:
     source.add_argument("--url")
     policy.add_argument("--direct-policy", action="store_true")
     policy.add_argument("--provider", choices=["rules", "ollama", "openai"], default="rules")
-    policy.add_argument("--openai-model", choices=["gpt-5.4-mini", "gpt-5.4"], default="gpt-5.4-mini")
+    policy.add_argument("--openai-model", choices=["gpt-5.4-mini", "gpt-5.4-nano", "gpt-5.4"], default="gpt-5.4-mini")
     policy.add_argument("--allow-external", action="store_true", help="Authorize paid OpenAI processing of this policy")
     policy.add_argument("--output", type=Path, default=Path("artifacts/policy.json"))
     schema = commands.add_parser("schemas", help="Generate versioned Pydantic JSON schemas")

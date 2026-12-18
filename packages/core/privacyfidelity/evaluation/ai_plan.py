@@ -5,7 +5,7 @@ import re
 from collections import Counter
 from typing import Literal, NamedTuple
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError
 
 from ..contracts import digest
 from ..policy_contracts import ModelRun, PolicySnapshot
@@ -120,19 +120,25 @@ def restriction(p: Proposal, quote: str, counts: Counter[str]) -> str:
     return ""
 
 
-def plan(document: PolicySnapshot) -> tuple[list[Row], ModelRun]:
+def plan(document: PolicySnapshot, *, model: str | None = None,
+         once: SecretStr | None = None, allow_external: bool = False) -> tuple[list[Row], ModelRun]:
     text = document.normalized_text
     parts = fragments(text)
     payload = json.dumps(
         {"fragments": [{"id": s["id"], "text": s["text"]} for s in parts]}, ensure_ascii=False
     )
-    content, run = infer_local(
-        document,
-        prompt=PROMPT,
-        version_id=VERSION,
-        schema=Plan.model_json_schema(),
-        payload=payload,
-    )
+    if model is None:
+        if once is not None or allow_external:
+            raise ModelError("Unexpected cloud options for local planning.")
+        content, run = infer_local(document, prompt=PROMPT, version_id=VERSION,
+                                   schema=Plan.model_json_schema(), payload=payload)
+    else:
+        from ..policy_openai import infer_openai
+        if once is None:
+            raise ModelError("Enter a one-time API key for OpenAI planning.")
+        content, run = infer_openai(document, model, allow_external=allow_external, once=once,
+                                    prompt=PROMPT, version=VERSION, name="workshop_plan",
+                                    schema=Plan.model_json_schema(), content_in=payload)
     try:
         proposals = Plan.model_validate_json(content).commitments
     except ValidationError:

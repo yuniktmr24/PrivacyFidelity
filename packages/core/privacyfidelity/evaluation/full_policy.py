@@ -6,12 +6,13 @@ from threading import Lock
 from typing import Any, Literal
 from uuid import uuid4
 
-from fastapi import FastAPI, HTTPException, Response
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
 from ..collection_demo import STATEMENT
+from ..openai_config import one_run_key
 from ..policy_model import MAX_INPUT, ModelError
 from ..policy_rules import snapshot_from_text
 from .ai_plan import MAX_CANDIDATES, plan
@@ -87,6 +88,8 @@ class Step(BaseModel):
     choice: str = Field(default="", max_length=32)
     confirmed: bool = False
     policy: str | None = Field(default=None, max_length=MAX_INPUT)
+    openai_model: Literal["gpt-5.4-mini", "gpt-5.4-nano", "gpt-5.4"] | None = None
+    allow_external: bool = False
 
 
 def new_review() -> Row:
@@ -108,19 +111,22 @@ def new_review() -> Row:
     }
 
 
-def extract(review: Row, policy: str | None = None) -> None:
+def extract(review: Row, policy: str | None = None, *, model: str | None = None,
+            once: SecretStr | None = None, allow_external: bool = False) -> None:
     saved = review["policy"]
     if snapshot_from_text(saved["text"]).sha256 != saved["sha256"]:
         raise ValueError("Notice changed")
     if policy is not None and (not policy.strip() or len(policy.encode("utf-8")) > MAX_INPUT):
         raise ModelError("Enter a notice of 1 to 12,000 UTF-8 bytes.")
     doc = snapshot_from_text(saved["text"] if policy is None else policy)
-    items, run = plan(doc)
+    items, run = plan(doc, model=model, once=once, allow_external=allow_external)
     notes = [
-        "Local AI can omit or misinterpret promises, conditions and exceptions. Check the full notice.",
+        "AI can omit or misinterpret promises, conditions and exceptions. Check the full notice.",
         "Source spans use zero-based Unicode offsets in normalized text, end exclusive.",
         "Only reviewer-approved probes run against the local Juniper simulation.",
     ]
+    if run.provider == "openai":
+        notes.append("OpenAI processed the notice. Provider retention policies apply. Cost is estimated.")
     if not items:
         notes.append("No candidates returned. This does not establish an absence of commitments.")
     if len(items) == MAX_CANDIDATES:
@@ -135,7 +141,7 @@ def extract(review: Row, policy: str | None = None) -> None:
     review.update(
         items=items,
         extracted=now(),
-        extractor="ollama-test-planner",
+        extractor=run.provider + "-test-planner",
         model_run=run.model_dump(mode="json"),
         limitations=notes,
     )
@@ -291,20 +297,35 @@ def create_review() -> FastAPI:
         )
 
     @app.post("/step")
-    def change(step: Step) -> JSONResponse:
+    def change(data: dict[str, Any], request: Request) -> JSONResponse:
         nonlocal review
+        # Keep credentials outside Step, saved reviews and validation responses.
+        supplied = "openai_key" in data
+        raw = data.pop("openai_key", None)
+        try:
+            step = Step.model_validate(data)
+        except ValueError:
+            raise HTTPException(422, "Invalid review step.") from None
         if not lock.acquire(blocking=False):
             raise HTTPException(409)
         try:
             if (step.session, step.version) != (review["session"], review["version"]):
                 raise HTTPException(409)
+            once = None
+            if supplied or {"allow_external", "openai_model"} & step.model_fields_set:
+                if (step.action != "extract" or not step.allow_external or not raw
+                        or not step.openai_model or not request.client
+                        or request.client.host not in {"127.0.0.1", "::1"}
+                        or request.headers.get("origin") != "http://" + request.headers.get("host", "")):
+                    raise HTTPException(403, "Select a model, enter an API key and confirm paid processing locally.")
+                once = one_run_key(raw)
             if step.policy is not None and step.action != "extract":
                 raise HTTPException(422)
             draft = deepcopy(review)
             if step.action == "restart" and step.choice == "restart":
                 draft = new_review()
             elif step.action == "extract" and "extracted" not in draft:
-                extract(draft, step.policy)
+                extract(draft, step.policy, model=step.openai_model, once=once, allow_external=step.allow_external)
             else:
                 item = next((i for i in draft["items"] if i["id"] == step.item), None)
                 if not item:

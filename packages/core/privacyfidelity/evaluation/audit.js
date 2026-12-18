@@ -55,20 +55,48 @@ function intro() {
         <li><h3>Review the AI plan</h3><p>Check each quote and proposed test. Flag gaps or approve a local browser run.</p></li>
         <li><h3>Correct and verify</h3><p>Change settings, retest and export the evidence.</p></li>
       </ol>
+      <div class="planner">
+        <label for="planner-model">Plan tests with</label>
+        <select id="planner-model">
+          <option value="">Local Qwen3 8B · Ollama</option>
+          ${location.protocol==='http:' && ['localhost','127.0.0.1'].includes(location.hostname) ? `
+          <option value="gpt-5.4-mini">OpenAI · GPT-5.4 mini</option>
+          <option value="gpt-5.4-nano">OpenAI · GPT-5.4 nano</option>
+          <option value="gpt-5.4">OpenAI · GPT-5.4</option>` : ''}
+        </select>
+        <div id="planner-cloud" hidden>
+          <label for="planner-key">OpenAI API key · One run only</label>
+          <input type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="512" placeholder="Paste a project API key" id="planner-key" aria-describedby="planner-help">
+          <p class="small" id="planner-help">Use a project key, never a password or ChatGPT session token. The app clears this field on submission and does not save the key. OpenAI may retain data even with storage disabled.</p>
+          <button type="button" class="link" id="clear-key">Clear key</button>
+          <label class="approval"><input id="planner-consent" type="checkbox"> I agree to send this notice to OpenAI and incur API usage charges.</label>
+        </div>
+      </div>
       <button class="primary full" data-step="extract">Extract &amp; plan tests &nbsp; →</button>
-      <p class="small">Local Qwen3 8B via Ollama · Up to 3 minutes</p>
+      <p class="small">Planning can take up to 3 minutes. Browser checks stay local.</p>
       <details><summary>What can the AI select?</summary><p class="small">Four available browser checks cover receipt fields, newsletter opt-in, advertising consent and analytics cookie removal. The AI may miss or misinterpret a promise. It cannot add code or visit external sites.</p></details>
     </aside></div>`
 }
+function clearKey() {
+  if(!$('#planner-key')) return
+  $('#planner-key').value=''
+  $('#planner-consent').checked=false
+  validatePolicy()
+}
+window.addEventListener('pagehide',clearKey)
 function validatePolicy() {
   const text=$('#policy').value
   const count=new TextEncoder().encode(text).length
   $('#bytes').textContent=count.toLocaleString('en-US')+' / 12,000 UTF-8 bytes'
   $('#bytes').classList.toggle('excess',count>12000)
   $('#copy').disabled=!!text.trim()
-  $('[data-step=extract]').disabled=!$('#custom').hidden && (!text.trim() || count>12000)
+  const cloud=!!$('#planner-model').value
+  $('#planner-cloud').hidden=!cloud
+  $('[data-step=extract]').disabled=(!$('#custom').hidden && (!text.trim() || count>12000))
+    || (cloud && (!$('#planner-key').value.trim() || !$('#planner-consent').checked))
 }
 function chooseSource(mode) {
+  clearKey()
   $('#custom').hidden=mode!=='custom'
   $('#sample').hidden=mode!=='sample'
   document.querySelectorAll('[data-source]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.source===mode)))
@@ -78,8 +106,8 @@ function chooseSource(mode) {
 function provenance() {
   const m=state.model_run
   return `<details><summary>AI analysis · ${esc(m.model)} · ${m.elapsed_seconds} s</summary>
-    <p class="small">${esc(m.prompt_version)} · Ollama ${esc(m.runtime_version)}</p>
-    <p class="code">Model SHA-256 ${esc(m.model_digest)}</p>
+    <p class="small">${esc(m.prompt_version)} · ${esc(m.provider)} · ${esc(m.runtime_version)}</p>
+    ${m.provider==='openai' ? `<p class="small">Estimated cost ${Number(m.estimated_cost_usd).toFixed(6)} · ${m.input_tokens} input and ${m.output_tokens} output tokens</p>` : `<p class="code">Model SHA-256 ${esc(m.model_digest)}</p>`}
     ${state.limitations.map(note=>`<p class="small">${esc(note)}</p>`).join('')}</details>`
 }
 function queue() {
@@ -123,7 +151,7 @@ function quote(i) {
     <div class="card reasoning"><h3>AI interpretation</h3><p>${esc(p.commitment)}</p>
     <p class="small">${esc(p.reason)}</p>
     ${disposition(i)}
-    <details><summary>Model output and scope</summary><p>Local model · ${esc(state.model_run.model)}</p>
+    <details><summary>Model output and scope</summary><p>${esc(state.model_run.provider)} · ${esc(state.model_run.model)}</p>
     <p>Model suggestion · ${esc(p.probe)} · Model fit label · ${esc(p.fit)}</p>
     <p>Only approved tests run on Juniper Studio. Check the quote and surrounding conditions before you agree.</p></details></div>`
 }
@@ -261,15 +289,18 @@ function navigate(id,view='tests') {
 }
 async function send(action,choice='') {
   if(busy) return
+  const model=action==='extract' && $('#planner-model').value
+  const cloud=model ? {openai_model:model,openai_key:$('#planner-key').value.trim(),allow_external:$('#planner-consent').checked} : {}
+  if(action==='extract') clearKey()
   busy=true
   $('#message').hidden=true
-  $('#status').textContent=action==='extract'?'Local Qwen is reading the notice and planning tests. This can take up to 3 minutes…':['run','verify','change','retry'].includes(action)?'Running the workshop in fresh Chromium…':'Updating the review…'
+  $('#status').textContent=action==='extract'?'The selected model is reading the notice and planning tests. This can take up to 3 minutes…':['run','verify','change','retry'].includes(action)?'Running the workshop in fresh Chromium…':'Updating the review…'
   app.inert=true
   try {
     const policy=action==='extract' && !$('#custom').hidden ? $('#policy').value : undefined
-    const res=await fetch('step',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({session:state.session,version:state.version,action,policy,item:itemId||'',choice,confirmed:action==='run' && !!$('#task input:checked')})})
-    if(!res.ok && action==='extract' && [413,422,503].includes(res.status)) {
+    const res=await fetch('step',{method:'POST',redirect:'error',cache:'no-store',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({...cloud,session:state.session,version:state.version,action,policy,item:itemId||'',choice,confirmed:action==='run' && !!$('#task input:checked')})})
+    if(!res.ok && action==='extract' && [403,413,422,503].includes(res.status)) {
       const data=await res.json().catch(()=>({}))
       $('#message').textContent=typeof data.detail==='string'?data.detail:res.status===503?'Could not save this plan. Check local disk access.':'Check the notice length, then retry.'
       $('#message').hidden=false
@@ -294,11 +325,16 @@ async function send(action,choice='') {
     $('#status').textContent=''
   }
 }
-app.addEventListener('input',e=>{if(e.target.id==='policy') validatePolicy()})
+app.addEventListener('input',e=>{
+  if(['planner-key','policy'].includes(e.target.id)) $('#planner-consent').checked=false
+  if(['policy','planner-key','planner-consent'].includes(e.target.id)) validatePolicy()
+})
+app.addEventListener('change',e=>{if(e.target.id==='planner-model') clearKey()})
 app.addEventListener('change',e=>{if(e.target.id==='pick') navigate(e.target.value)})
 app.addEventListener('click',e=>{
   const b=e.target.closest('button')
   if(!b||busy) return
+  if(b.id==='clear-key') clearKey()
   if(b.dataset.source) chooseSource(b.dataset.source)
   if(b.id==='copy') { $('#policy').value=state.policy.text; validatePolicy(); $('#policy').focus() }
   if(b.dataset.step) send(b.dataset.step)

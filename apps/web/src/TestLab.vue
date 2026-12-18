@@ -127,9 +127,10 @@ async function replay(event?:Event) {
       <section>
         <p class="eyebrow">WORKFLOWS</p>
         <h2>Explore the workspace</h2>
+        <a href="/assets/review-center.html"><b>Independent evaluation</b><span>Try seven tasks and save your observations.</span></a>
         <a href="/"><b>Policy analysis</b><span>Review a sample notice and its source text.</span></a>
         <a :href="studio"><b>Sample evaluation</b><span>Inspect receipt fields, make a correction and retest.</span></a>
-        <a :href="studio+'full-policy/'"><b>Full policy review</b><span>Plan checks for the Juniper Studio notice with local Qwen3 8B.</span></a>
+        <a :href="studio+'full-policy/'"><b>Full policy review</b><span>Plan checks for the Juniper Studio notice with local Qwen3 or OpenAI.</span></a>
         <a href="/?mode=agent"><b>Browser agent</b><span>Explore an authorized local example with Ollama and Qwen3 8B.</span></a>
       </section>
       <section>

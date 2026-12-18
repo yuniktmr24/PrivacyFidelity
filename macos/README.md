@@ -8,11 +8,12 @@ The Apple Silicon preview opens the local workspace in a native AppKit window us
 2. Extract the entire Mac ZIP and open PrivacyFidelity.app. Keep the bundle intact. Help → PrivacyFidelity Quick Start explains the workflow.
 3. In **Test lab**, click **Run both versions**. Check for **Promise contradicted**, **Consistent in this test** and a matching replay for each case. Choose **JSON** to save an observation report.
 4. Repeat with **Global Privacy Control**. Use **Try example** under Desktop agents to replay synthetic evidence. This action does not capture the screen.
-5. Quit with ⌘Q. The local service also stops when the last window closes.
+5. **Independent evaluation** under **Explore the workspace** opens the seven-task checklist. Export your choices before quitting.
+6. Quit with ⌘Q. The local service also stops when the last window closes.
 
 This build is locally signed with an ad hoc identity. Gatekeeper rejected it for distribution during the local assessment. A downloaded copy may be blocked. Keep macOS protections enabled. Before a public handoff, review distribution terms for bundled dependencies, sign the complete bundle with an appropriate Developer ID, notarize it and test the downloaded archive on a separate Mac. See [Apple’s guidance](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution).
 
-The core examples are synthetic. Use fictional data. The app uses a temporary WebKit session and a server on a random 127.0.0.1 port. Sample evaluations can persist in `~/.privacyfidelity/artifacts/evaluation`. Quitting does not remove saved exercises or downloaded reports. Public policy fetches use the network. Hosted AI is optional and requires separate credentials and consent. **Browser agent** and **Full policy review** need Ollama with `qwen3:8b` already running. Real desktop capture and public-site pilots remain developer CLI tools.
+The core examples are synthetic. Use fictional data. The app uses a temporary WebKit session and a server on a random 127.0.0.1 port. Sample evaluations can persist in `~/.privacyfidelity/artifacts/evaluation`. Quitting does not remove saved exercises or downloaded reports. Public policy fetches use the network. Hosted AI is optional and requires separate credentials and consent. **Browser agent** needs Ollama with `qwen3:8b` already running. **Full policy review** and **Policy analysis** offer local models and a masked one-run key for [optional OpenAI processing](../README.md#hosted-ai-with-openai). Real desktop capture and public-site pilots remain developer CLI tools.
 
 ## Developer build
 

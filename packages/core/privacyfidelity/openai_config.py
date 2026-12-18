@@ -4,6 +4,7 @@ from __future__ import annotations
 import getpass
 import math
 import os
+import re
 import sqlite3
 import stat
 import sys
@@ -11,6 +12,8 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 from uuid import uuid4
+
+from pydantic import SecretStr
 
 from .policy_model import ModelError
 
@@ -36,6 +39,14 @@ def valid_key(value: str) -> str:
             and value.isascii() and all(33 <= ord(c) <= 126 for c in value)):
         raise ModelError('The OpenAI API key has an invalid format. Configure it locally again.')
     return value
+
+
+def one_run_key(raw: object) -> SecretStr:
+    """Validate an explicit key before queueing. Never fall back to a different account."""
+    if (not isinstance(raw, str) or not re.fullmatch(r'sk-[a-zA-Z0-9_-]{17,509}', raw)
+            or raw.startswith('sk-admin-')):
+        raise ModelError('Use an OpenAI project API key for this request.')
+    return SecretStr(raw)
 
 
 def api_key() -> str:

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import TestLab from './TestLab.vue'
 import BrowserAgent from './BrowserAgent.vue'
 import CandidateReview from './CandidateReview.vue'
@@ -14,6 +14,26 @@ const provider = ref<'rules' | 'ollama' | 'openai'>('rules')
 const openaiModel = ref('gpt-5.4-mini')
 const allowExternal = ref(false)
 const providers = ref<Providers | null>(null)
+const localKeys = location.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(location.hostname)
+const keyField = ref<HTMLInputElement | null>(null)
+const keyPresent = ref(false)
+const overrideKey = ref(false)
+const useOneRun = computed(() => localKeys && (!providers.value?.openai?.available || overrideKey.value))
+const openaiReady = computed(() => {
+  const info = providers.value?.openai
+  return info && info.budget_reserved_usd < info.budget_limit_usd && allowExternal.value
+    && (useOneRun.value ? keyPresent.value : info.available)
+})
+function clearKey() {
+  if (keyField.value) keyField.value.value = ''
+  keyPresent.value = false
+  allowExternal.value = false
+}
+function checkKey() {
+  keyPresent.value = !!keyField.value?.value.trim()
+  allowExternal.value = false
+}
+watch([provider, openaiModel, useOneRun], clearKey)
 const checkingProviders = ref(false)
 const providerError = ref('')
 const textLength = computed(() => Array.from(policy.value).length)
@@ -84,15 +104,23 @@ async function switchTab(tab: 'url' | 'text') { mode.value = tab; await nextTick
 function loadCollectionSample() { mode.value = 'text'; policy.value = 'We collect only your email address to send a receipt.'; error.value = '' }
 function loadSample() { mode.value = 'text'; policy.value = sample; error.value = '' }
 async function run() {
-  if (hasDraft.value || busy.value || modelOverLimit.value || (provider.value === 'openai' && (!allowExternal.value || !providers.value?.openai?.available))) return
+  if (hasDraft.value || busy.value || modelOverLimit.value || (provider.value === 'openai' && !openaiReady.value)) return
   error.value = ''; busy.value = true; report.value = null; selected.value = null
   modality.value = ''; observability.value = ''
+  const external = provider.value === 'openai' ? {
+    openai_model: openaiModel.value, allow_external: allowExternal.value,
+    ...(useOneRun.value ? { openai_key: keyField.value?.value.trim() || '' } : {}),
+  } : {}
+  clearKey()
+  const source = mode.value === 'url' ? { url: url.value.trim(), direct_policy: directPolicy.value }
+    : { text: policy.value, direct_policy: false }
   try {
     await session()
     if (job.value) { await deleteJob(); job.value = null }
     const created = await api<{ id: string; status: 'queued' }>('/v1/policy-scans', {
       method: 'POST', headers: { 'Content-Type': 'application/json', 'X-PF-CSRF': csrf.value },
-      body: JSON.stringify(mode.value === 'url' ? { url: url.value.trim(), direct_policy: directPolicy.value, provider: provider.value, ...(provider.value === 'openai' ? { openai_model: openaiModel.value, allow_external: allowExternal.value } : {}) } : { text: policy.value, direct_policy: false, provider: provider.value, ...(provider.value === 'openai' ? { openai_model: openaiModel.value, allow_external: allowExternal.value } : {}) }),
+      redirect: 'error', cache: 'no-store',
+      body: JSON.stringify({ ...source, provider: provider.value, ...external }),
     })
     job.value = { ...created, phase: 'queued', error: null, report_id: null }
     await poll()
@@ -148,8 +176,8 @@ async function download(format: 'json' | 'html') {
   } catch (e) { fail(e) }
 }
 function warnUnsaved(event: BeforeUnloadEvent) { if (hasDraft.value) { event.preventDefault(); event.returnValue = '' } }
-onMounted(() => { if (!labMode) void refreshProviders(); window.addEventListener('beforeunload', warnUnsaved) })
-onBeforeUnmount(() => { window.removeEventListener('beforeunload', warnUnsaved); disposed = true; clearTimeout(timer) })
+onMounted(() => { window.addEventListener('pagehide', clearKey); if (!labMode) void refreshProviders(); window.addEventListener('beforeunload', warnUnsaved) })
+onBeforeUnmount(() => { clearKey(); window.removeEventListener('pagehide', clearKey); window.removeEventListener('beforeunload', warnUnsaved); disposed = true; clearTimeout(timer) })
 </script>
 
 <template>
@@ -194,19 +222,26 @@ onBeforeUnmount(() => { window.removeEventListener('beforeunload', warnUnsaved);
               <select id="extraction-provider" v-model="provider" :disabled="busy" aria-describedby="provider-help model-status">
                 <option value="rules">Rules baseline — no model</option>
                 <option value="ollama" :disabled="!providers?.ollama.available">Local AI — Ollama{{ providers?.ollama.available ? '' : ' (unavailable)' }}</option>
-                <option value="openai" :disabled="!providers?.openai?.available">Hosted AI — OpenAI{{ providers?.openai?.available ? '' : ' (unavailable)' }}</option>
+                <option value="openai" :disabled="!providers?.openai || (!localKeys && !providers.openai.available)">Hosted AI — OpenAI</option>
               </select>
               <div v-if="provider === 'openai'" class="openai-options">
                 <label for="openai-model">OpenAI model</label>
-                <select id="openai-model" v-model="openaiModel" :disabled="busy"><option v-for="model in providers?.openai?.models || []" :key="model" :value="model">{{ model }}</option></select>
+                <select id="openai-model" v-model="openaiModel" :disabled="busy"><option v-for="model in providers?.openai?.models || []" :key="model" :value="model">{{ model.replace('gpt-', 'GPT-').replace('-mini', ' mini').replace('-nano', ' nano') }}</option></select>
+                <label v-if="localKeys && providers?.openai?.available" class="checkbox"><input id="override-key" v-model="overrideKey" type="checkbox" :disabled="busy"/> Use a different key for this run</label>
+                <div v-if="useOneRun" class="key-panel">
+                  <label for="openai-key">OpenAI API key · One run only</label>
+                  <input id="openai-key" ref="keyField" type="password" required :disabled="busy" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="512" placeholder="Paste a project API key" @input="checkKey" aria-describedby="key-help"/>
+                  <p id="key-help" class="help">Use your own API key. Never enter a password or ChatGPT session token. PrivacyFidelity clears this field on submission and does not save the key.</p>
+                  <button v-if="keyPresent" type="button" class="text-button" @click="clearKey">Clear key</button>
+                </div>
+                <p v-else class="help">This run uses the key configured on this computer.</p>
                 <label class="checkbox"><input id="allow-external" v-model="allowExternal" type="checkbox" required :disabled="busy"/> I agree to send this policy text to OpenAI and incur API usage charges.</label>
                 <p class="help">Responses are requested with storage disabled (store: false). This does not eliminate provider retention. <a href="https://developers.openai.com/api/docs/guides/your-data" target="_blank" rel="noopener noreferrer">OpenAI data handling</a></p>
               </div>
               <p id="provider-help" class="help">{{ provider === 'openai' ? 'Policy text is sent to OpenAI for extraction. AI can misinterpret statements; review every candidate. Up to 100,000 characters and 100,000 UTF-8 bytes per analysis; larger inputs are rejected, not truncated.' : provider === 'ollama' ? 'Policy text is sent only to Ollama on this machine. AI can misinterpret statements; check each candidate against its source. Up to 12,000 characters and 12,000 UTF-8 bytes per analysis; larger inputs are rejected, not truncated.' : 'Repeatable text patterns identify candidate commitments. No AI model is used.' }}</p>
-              <p id="model-status" class="help model-status" role="status">{{ checkingProviders ? 'Checking local model…' : providerError || (providers ? `${providers.ollama.available ? 'Ready' : 'Unavailable'} · ${providers.ollama.model}: ${providers.ollama.detail}` : 'Local model status has not been checked.') }}</p>
-              <p v-if="providers?.openai" id="openai-status" class="help model-status" role="status">OpenAI {{ providers.openai.available ? 'configured' : 'unavailable' }} · {{ providers.openai.detail }} Local configuration does not confirm API connectivity.</p>
-              <p v-if="providers?.openai && !providers.openai.available" class="help">To configure your key, run <code>privacyfidelity configure-openai</code> in your terminal, then refresh model status. Never paste a key into this page.</p>
-              <p v-if="providers?.openai" id="openai-budget" class="help">Local API budget: ${{ providers.openai.budget_reserved_usd.toFixed(4) }} used or reserved of ${{ providers.openai.budget_limit_usd.toFixed(2) }}. Some failed calls keep their reservation because billing is uncertain.</p>
+              <p v-show="provider !== 'openai' || providerError" id="model-status" class="help model-status" role="status">{{ checkingProviders ? 'Checking local model…' : providerError || (providers ? `${providers.ollama.available ? 'Ready' : 'Unavailable'} · ${providers.ollama.model}: ${providers.ollama.detail}` : 'Local model status has not been checked.') }}</p>
+              <p v-if="providers?.openai && provider === 'openai' && !useOneRun" id="openai-status" class="help model-status" role="status">OpenAI {{ providers.openai.available ? 'configured' : 'setup' }} · {{ providers.openai.detail }} Local configuration does not confirm API connectivity.</p>
+              <p v-if="providers?.openai && provider === 'openai'" id="openai-budget" class="help">Local API budget: ${{ providers.openai.budget_reserved_usd.toFixed(4) }} used or reserved of ${{ providers.openai.budget_limit_usd.toFixed(2) }}. Some failed calls keep their reservation because billing is uncertain.</p>
               <button type="button" class="text-button" :disabled="checkingProviders || busy" @click="refreshProviders">Refresh model status</button>
             </div>
             <div v-if="mode === 'url'" id="url-input-panel" role="tabpanel" aria-labelledby="url-tab">
@@ -221,7 +256,7 @@ onBeforeUnmount(() => { window.removeEventListener('beforeunload', warnUnsaved);
               <p id="text-help" class="help">Use public or authorized text. {{ textLength.toLocaleString() }} / {{ inputLimit.toLocaleString() }} characters</p>
             </div>
             <p v-if="modelOverLimit" class="limit-note" role="alert">This text exceeds the selected provider’s {{ inputLimit.toLocaleString() }}-character or UTF-8-byte limit. Use the rules baseline or submit a clearly identified excerpt.</p>
-            <div class="input-actions"><button class="primary" type="submit" :disabled="hasDraft || busy || deleting || modelOverLimit || (provider === 'ollama' && !providers?.ollama.available) || (provider === 'openai' && (!providers?.openai?.available || !allowExternal))">{{ busy ? 'Analyzing policy…' : 'Analyze policy' }}</button><button type="button" class="text-button" :disabled="busy" @click="loadSample">Try synthetic sample</button><button type="button" class="text-button" :disabled="busy || hasDraft" @click="loadCollectionSample">Try collection sample</button></div>
+            <div class="input-actions"><button class="primary" type="submit" :disabled="hasDraft || busy || deleting || modelOverLimit || (provider === 'ollama' && !providers?.ollama.available) || (provider === 'openai' && !openaiReady)">{{ busy ? 'Analyzing policy…' : 'Analyze policy' }}</button><button type="button" class="text-button" :disabled="busy" @click="loadSample">Try synthetic sample</button><button type="button" class="text-button" :disabled="busy || hasDraft" @click="loadCollectionSample">Try collection sample</button></div>
           </form>
           <div v-if="error" class="error-box" role="alert"><strong>We couldn’t finish this step.</strong><p>{{ error }}</p><button v-if="mode === 'url' && /retriev|fetch|discover|publicly routable/i.test(error)" class="text-button" @click="mode = 'text'">Paste the policy instead</button></div>
           <div v-if="busy" class="progress-box" role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span><div><strong>{{ phase }}</strong><p>{{ provider === 'openai' ? 'Waiting for OpenAI to interpret the policy and validate source quotations.' : provider === 'ollama' ? 'The local model may take up to three minutes, including its initial load.' : 'Processing your source in the local workspace.' }}</p></div></div>

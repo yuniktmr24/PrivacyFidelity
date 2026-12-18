@@ -15,7 +15,7 @@ class PolicyInput(BaseModel):
     text: str | None = Field(default=None, max_length=100_000)
     direct_policy: bool = False
     provider: Literal["rules", "ollama", "openai"] = "rules"
-    openai_model: Literal["gpt-5.4-mini", "gpt-5.4"] = "gpt-5.4-mini"
+    openai_model: Literal["gpt-5.4-mini", "gpt-5.4-nano", "gpt-5.4"] = "gpt-5.4-mini"
     allow_external: bool = False
 
     @model_validator(mode="after")

@@ -15,7 +15,8 @@ from ..collection_demo import STATEMENT
 from ..openai_config import one_run_key
 from ..policy_model import MAX_INPUT, ModelError
 from ..policy_rules import snapshot_from_text
-from .ai_plan import MAX_CANDIDATES, plan
+from . import semantic
+from .ai_plan import MAX_CANDIDATES, fragments, plan
 from .session import encode, save
 from .workshop import DEFAULTS, OPTIONS, Row, now, observe
 
@@ -72,7 +73,7 @@ SECTIONS = [
 ]
 NOTICE = "\n\n".join(f"{i}. {title}\n{body}" for i, (title, body) in enumerate(SECTIONS, 1))
 LIMIT = (
-    "Fictional Juniper Studio only. Findings cover the sampled requests and cookie snapshots. "
+    "Fictional Juniper Studio only. Findings cover the sampled requests, cookies and browser storage. "
     "No assessment of legal compliance, continuous behavior, actual delivery or downstream handling."
 )
 
@@ -88,6 +89,7 @@ class Step(BaseModel):
     choice: str = Field(default="", max_length=32)
     confirmed: bool = False
     policy: str | None = Field(default=None, max_length=MAX_INPUT)
+    planner: Literal["direct", "semantic"] = "direct"
     openai_model: Literal["gpt-5.4-mini", "gpt-5.4-nano", "gpt-5.4"] | None = None
     allow_external: bool = False
 
@@ -112,25 +114,39 @@ def new_review() -> Row:
 
 
 def extract(review: Row, policy: str | None = None, *, model: str | None = None,
-            once: SecretStr | None = None, allow_external: bool = False) -> None:
+            once: SecretStr | None = None, allow_external: bool = False,
+            planner: Literal["direct", "semantic"] = "direct") -> None:
     saved = review["policy"]
     if snapshot_from_text(saved["text"]).sha256 != saved["sha256"]:
         raise ValueError("Notice changed")
     if policy is not None and (not policy.strip() or len(policy.encode("utf-8")) > MAX_INPUT):
         raise ModelError("Enter a notice of 1 to 12,000 UTF-8 bytes.")
     doc = snapshot_from_text(saved["text"] if policy is None else policy)
-    items, run = plan(doc, model=model, once=once, allow_external=allow_external)
+    if planner == "semantic":
+        items, runs = semantic.plan(doc, model=model, once=once, allow_external=allow_external)
+        run = runs[0]
+    else:
+        items, run = plan(doc, model=model, once=once, allow_external=allow_external)
+        runs = [run]
     notes = [
         "AI can omit or misinterpret promises, conditions and exceptions. Check the full notice.",
         "Source spans use zero-based Unicode offsets in normalized text, end exclusive.",
         "Only reviewer-approved probes run against the local Juniper simulation.",
     ]
+    if planner == "semantic":
+        notes.append("Exact text anchors locate evidence. The interpretation can still be wrong.")
+        notes.append("The second pass uses the same model to review eligible tests only.")
     if run.provider == "openai":
         notes.append("OpenAI processed the notice. Provider retention policies apply. Cost is estimated.")
     if not items:
         notes.append("No candidates returned. This does not establish an absence of commitments.")
     if len(items) == MAX_CANDIDATES:
-        notes.append("The 24-candidate limit was reached. Check for omitted commitments.")
+        last = max(item["extraction"]["source_id"] for item in items)
+        total = len(fragments(doc.normalized_text))
+        notes.append(
+            f"The {MAX_CANDIDATES}-candidate limit was reached. The last source cited is "
+            f"fragment {last} of {total}. Check the full notice for omitted promises."
+        )
     if policy is not None:
         review["policy"] = {
             "title": "Pasted policy",
@@ -142,7 +158,9 @@ def extract(review: Row, policy: str | None = None, *, model: str | None = None,
         items=items,
         extracted=now(),
         extractor=run.provider + "-test-planner",
+        planner=planner,
         model_run=run.model_dump(mode="json"),
+        model_runs=[record.model_dump(mode="json") for record in runs],
         limitations=notes,
     )
 
@@ -319,13 +337,13 @@ def create_review() -> FastAPI:
                         or request.headers.get("origin") != "http://" + request.headers.get("host", "")):
                     raise HTTPException(403, "Select a model, enter an API key and confirm paid processing locally.")
                 once = one_run_key(raw)
-            if step.policy is not None and step.action != "extract":
+            if (step.policy is not None or "planner" in step.model_fields_set) and step.action != "extract":
                 raise HTTPException(422)
             draft = deepcopy(review)
             if step.action == "restart" and step.choice == "restart":
                 draft = new_review()
             elif step.action == "extract" and "extracted" not in draft:
-                extract(draft, step.policy, model=step.openai_model, once=once, allow_external=step.allow_external)
+                extract(draft, step.policy, model=step.openai_model, once=once, allow_external=step.allow_external, planner=step.planner)
             else:
                 item = next((i for i in draft["items"] if i["id"] == step.item), None)
                 if not item:

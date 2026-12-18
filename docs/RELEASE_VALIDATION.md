@@ -1,3 +1,16 @@
+# PrivacyFidelity 0.8.0a1 preview checks
+
+December 17, 2026. Local development build on macOS ARM64 with Python 3.12.7.
+
+- The full rerun passed 648 tests and 6 subtests with one dependency deprecation warning. The first run, concurrent with model inference, had two failures in collection evidence and the GPC loopback matrix. Both passed on the rerun after inference ended. The cause of the first failures remains unconfirmed.
+- Ruff, strict mypy on 47 source files, frontend type checking, the Vite build and JavaScript syntax checks passed. Controlled browser tests exercised both the faulty and corrected local implementations for draft storage and partner transmission.
+- The tester archive passed the outer checksum, internal manifest and wheel-to-source comparison. The unpacked wheel loaded with existing local dependencies. This leaves a clean installation and native Mac distribution unverified.
+- The [paired comparison](SEMANTIC_PLANNING.md) used local Qwen3 on newly prepared inputs. It covers the selection of tests. The source websites were never exercised. The shared workflows produced 7 exact plans in 12 inputs for direct planning and 6 for semantic review. The additional two longer notices were scored separately.
+
+## Open questions
+
+Can a planner cover late sections and reject wrong deadline interpretations without dropping supported tests? Can outside reviewers reproduce these decisions on fresh inputs? Hosted semantic inference, an independent installation and signed native packaging remain unverified.
+
 # PrivacyFidelity 0.7.0a2 preview checks
 
 Codex tested this candidate locally on December 17, 2026, on macOS ARM64 with Python 3.12.7. The tests used synthetic data. The application and package inputs were compared with the staged branch files before committing.

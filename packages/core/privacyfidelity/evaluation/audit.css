@@ -126,3 +126,9 @@ dialog{width:min(430px,92%);color:inherit}dialog::backdrop{background:#0c262680}
 .planner .approval input{width:17px;height:17px;vertical-align:middle;accent-color:#09695e}
 .planner .small{line-height:1.5;margin:6px 0}
 .pin:has(#planner-cloud:not([hidden])){position:static}
+
+.scope {display:grid;grid-template-columns:auto minmax(0,1fr);gap:.35rem 1rem;padding:.85rem;background:#f3f8f6;border-radius:10px;font-size:14px}
+.scope dt {color:var(--muted)}
+.scope dd {margin:0;overflow-wrap:anywhere;font-weight:600}
+.scope q {display:block;font-weight:400;color:var(--teal)}
+#planner-mode {max-width:100%;width:100%}

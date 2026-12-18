@@ -161,3 +161,89 @@ def test_full_policy_workflows(tmp_path, monkeypatch, studio_predictions):
         page.get_by_text("No commitments identified", exact=True).wait_for()
         assert not errors
         browser.close()
+
+
+@pytest.mark.browser
+@pytest.mark.parametrize("feature,fix", [("storage", "session"), ("partner", "accepted")])
+def test_semantic_workflow_adapters(feature, fix):
+    from privacyfidelity.evaluation import workshop
+
+    original = workshop.observe(feature, workshop.DEFAULTS, "run")
+    assert original["verdict"] == "discrepancy"
+    corrected = workshop.observe(feature, {**workshop.DEFAULTS, feature: fix}, "verify")
+    assert corrected["verdict"] == "consistent"
+    if feature == "partner":
+        assert [r["posted"] for r in corrected["rows"]] == [False, False, True]
+        assert corrected["rows"][-1]["bytes_match"]
+    else:
+        assert [r["session"] for r in corrected["rows"]] == [0, 1, 1]
+
+
+@pytest.mark.browser
+def test_semantic_review_ui(monkeypatch, tmp_path):
+    from privacyfidelity.evaluation import semantic
+    from privacyfidelity.policy_contracts import ModelRun
+
+    monkeypatch.chdir(tmp_path)
+
+    def fake(doc, **kw):
+        record = ModelRun(
+            model="fixture",
+            model_digest="0" * 64,
+            runtime_version="unit",
+            prompt_version=kw["version_id"],
+            prompt_sha256="0" * 64,
+            temperature=0.0,
+            input_characters=len(doc.normalized_text),
+            elapsed_seconds=0.1,
+        )
+        if kw["version_id"] == semantic.VERSION:
+            return json.dumps(
+                dict(
+                    commitments=[
+                        dict(
+                            source_id=1,
+                            actor="site",
+                            action="store",
+                            object="draft_text",
+                            recipient="localStorage",
+                            force="prohibit",
+                            condition="always",
+                            timing="unspecified",
+                            action_text="save draft text",
+                            condition_text="never",
+                            timing_text="",
+                            exceptions=[],
+                            unresolved=False,
+                        )
+                    ]
+                )
+            ), record
+        return json.dumps(
+            dict(checks=[dict(id=1, verdict="entailed", reason="No draft storage.")])
+        ), record
+
+    monkeypatch.setattr(semantic, "infer_local", fake)
+    with workspace() as origin, sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        page = browser.new_page(viewport={"width": 375, "height": 812})
+        page.set_default_timeout(12000)
+        page.goto(origin + "/samples/evaluation/full-policy/")
+        assert page.locator("#planner-mode").input_value() == "direct"
+        page.locator("#planner-mode").select_option("semantic")
+        assert "second pass" in page.locator("#mode-description").inner_text()
+        page.locator('[data-source="custom"]').click()
+        page.locator("#policy").fill("We never save draft text in localStorage.")
+        page.locator('[data-step="extract"]').click()
+        page.locator(".scope").wait_for()
+        assert "localStorage" in page.locator(".scope").inner_text()
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        page.locator("#task input[type=checkbox]").check()
+        page.locator('form[data-action="run"] button.primary').click()
+        page.get_by_text("Marker matches", exact=False).first.wait_for()
+        with page.expect_download() as download:
+            page.locator("#export").click()
+        review = json.loads(download.value.path().read_bytes())
+        assert review["planner"] == "semantic" and len(review["model_runs"]) == 2
+        assert review["items"][0]["semantic"]["verification"]["verdict"] == "entailed"
+        browser.close()

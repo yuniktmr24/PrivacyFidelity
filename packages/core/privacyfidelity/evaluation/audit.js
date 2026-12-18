@@ -56,6 +56,12 @@ function intro() {
         <li><h3>Correct and verify</h3><p>Change settings, retest and export the evidence.</p></li>
       </ol>
       <div class="planner">
+        <label for="planner-mode">Planning method</label>
+        <select id="planner-mode" aria-describedby="mode-description">
+          <option value="semantic">0.8 · Semantic review</option>
+          <option value="direct" selected>0.7 · Direct planning</option>
+        </select>
+        <p class="small" id="mode-description">Choose among four browser checks in a single model call.</p>
         <label for="planner-model">Plan tests with</label>
         <select id="planner-model">
           <option value="">Local Qwen3 8B · Ollama</option>
@@ -69,12 +75,12 @@ function intro() {
           <input type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="512" placeholder="Paste a project API key" id="planner-key" aria-describedby="planner-help">
           <p class="small" id="planner-help">Use a project key, never a password or ChatGPT session token. The app clears this field on submission and does not save the key. OpenAI may retain data even with storage disabled.</p>
           <button type="button" class="link" id="clear-key">Clear key</button>
-          <label class="approval"><input id="planner-consent" type="checkbox"> I agree to send this notice to OpenAI and incur API usage charges.</label>
+          <label class="approval"><input id="planner-consent" type="checkbox"> I agree to send this notice and proposed tests to OpenAI and pay for <span id="call-count">one request</span>.</label>
         </div>
       </div>
       <button class="primary full" data-step="extract">Extract &amp; plan tests &nbsp; →</button>
-      <p class="small">Planning can take up to 3 minutes. Browser checks stay local.</p>
-      <details><summary>What can the AI select?</summary><p class="small">Four available browser checks cover receipt fields, newsletter opt-in, advertising consent and analytics cookie removal. The AI may miss or misinterpret a promise. It cannot add code or visit external sites.</p></details>
+      <p class="small">Allow up to 3 minutes per local pass. Browser checks stay local.</p>
+      <details><summary>What can the AI select?</summary><p class="small">Both methods cover receipt fields, newsletter opt-in, advertising consent and analytics cookie removal. Semantic review adds draft storage and simulated marketing partner transfers. The AI may miss or misinterpret a promise. It cannot add code or visit external sites.</p></details>
     </aside></div>`
 }
 function clearKey() {
@@ -90,6 +96,9 @@ function validatePolicy() {
   $('#bytes').textContent=count.toLocaleString('en-US')+' / 12,000 UTF-8 bytes'
   $('#bytes').classList.toggle('excess',count>12000)
   $('#copy').disabled=!!text.trim()
+  const semantic=$('#planner-mode').value==='semantic'
+  $('#mode-description').textContent=semantic?'Separate actions and deadlines. A second pass checks proposed tests against the notice.':'Choose among four browser checks in a single model call.'
+  $('#call-count').textContent=semantic?'up to two requests':'one request'
   const cloud=!!$('#planner-model').value
   $('#planner-cloud').hidden=!cloud
   $('[data-step=extract]').disabled=(!$('#custom').hidden && (!text.trim() || count>12000))
@@ -104,11 +113,22 @@ function chooseSource(mode) {
   if(mode==='custom') $('#policy').focus()
 }
 function provenance() {
-  const m=state.model_run
-  return `<details><summary>AI analysis · ${esc(m.model)} · ${m.elapsed_seconds} s</summary>
-    <p class="small">${esc(m.prompt_version)} · ${esc(m.provider)} · ${esc(m.runtime_version)}</p>
-    ${m.provider==='openai' ? `<p class="small">Estimated cost ${Number(m.estimated_cost_usd).toFixed(6)} · ${m.input_tokens} input and ${m.output_tokens} output tokens</p>` : `<p class="code">Model SHA-256 ${esc(m.model_digest)}</p>`}
+  const runs=state.model_runs||[state.model_run]
+  const seconds=runs.reduce((total,m)=>total+m.elapsed_seconds,0)
+  return `<details><summary>${state.planner==='semantic'?'Semantic review':'Direct planning'} · ${esc(runs[0].model)} · ${seconds.toFixed(1)} s</summary>
+    ${runs.map(m=>`<p class="small">${esc(m.prompt_version)} · ${esc(m.provider)} · ${esc(m.runtime_version)} · ${m.elapsed_seconds} s</p>
+      ${m.provider==='openai' ? `<p class="small">Estimated cost $${Number(m.estimated_cost_usd).toFixed(6)} · ${m.input_tokens} input and ${m.output_tokens} output tokens</p>` : `<p class="code">Model SHA-256 ${esc(m.model_digest)}</p>`}`).join('')}
     ${state.limitations.map(note=>`<p class="small">${esc(note)}</p>`).join('')}</details>`
+}
+function scope(i) {
+  if(!i.semantic) return ''
+  const {commitment:a,verification:v,anchors}=i.semantic
+  const clean=s=>esc(s.replaceAll('_',' '))
+  const rows=[['Actor',a.actor],['Action',a.action],['Object',a.object],['Recipient',a.recipient],
+    ['Condition',a.condition,anchors.condition],['Timing',a.timing,anchors.timing]]
+  return `<dl class="scope">${rows.map(([key,val,cite])=>`<dt>${key}</dt><dd>${clean(val)}${cite?` <q>${esc(cite.exact_text)}</q>`:''}</dd>`).join('')}
+    ${a.exceptions.length?`<dt>Exceptions</dt><dd>${a.exceptions.map(esc).join(' · ')}</dd>`:''}</dl>
+    <p class="small"><b>Scope check</b> · ${v?clean(v.verdict):'Withheld before verification'}</p>`
 }
 function queue() {
   const s=state.summary
@@ -131,6 +151,7 @@ function queue() {
 function disposition(i) {
   const p=i.extraction
   if(i.feature) return ''
+  if(i.semantic) return `<p class="notice warn"><b>Test withheld</b> · ${esc(i.plan)}</p>`
   if(p.probe!=='none') return `<p class="notice warn"><b>Test withheld</b> · The AI suggested the ${esc(p.probe)} test. ${esc(i.plan)}</p>`
   return `<p class="small">The AI selected no test.${p.fit==='direct'?' Its fit label conflicts with that choice. Review the source manually.':''}</p>`
 }
@@ -149,18 +170,21 @@ function quote(i) {
     <details><summary>Read in context</summary><p class="source">${esc(before)}<strong>${esc(q)}</strong>${esc(after)}</p>
     <p>Characters ${start}–${end} · ${esc(p.modality)}</p></details></div>
     <div class="card reasoning"><h3>AI interpretation</h3><p>${esc(p.commitment)}</p>
-    <p class="small">${esc(p.reason)}</p>
+    ${scope(i)}
+    ${i.semantic && !i.feature ? '' : `<p class="small">${esc(p.reason)}</p>`}
     ${disposition(i)}
     <details><summary>Model output and scope</summary><p>${esc(state.model_run.provider)} · ${esc(state.model_run.model)}</p>
-    <p>Model suggestion · ${esc(p.probe)} · Model fit label · ${esc(p.fit)}</p>
+    <p>Test · ${esc(p.probe)} · Fit · ${esc(p.fit)}</p>
     <p>Only approved tests run on Juniper Studio. Check the quote and surrounding conditions before you agree.</p></details></div>`
 }
 function fact(row) {
   let evidence
-  if (row.cookies) {
+  if ('local' in row) {
+    evidence=`<p>Marker matches · localStorage ${row.local} · sessionStorage ${row.session}</p><small>Only the synthetic draft was counted</small>`
+  } else if (row.cookies) {
     evidence=`<p>Cookies &nbsp; ${codes(row.cookies)}</p><small>Browser preference · ${esc(row.choice)}</small>`
   } else if (!row.posted) {
-    evidence='<p>No enrollment request observed.</p><small>Booking step completed · No receiver event</small>'
+    evidence='<p>No submission observed.</p><small>Booking step completed · No receiver event</small>'
   } else {
     evidence=`<div class="meta"><span>POST /${esc(row.endpoint)}</span><span>HTTP ${row.status} · ${row.status>=200&&row.status<300?'Succeeded':'Failed'}</span></div>
       <p>Browser sent &nbsp; ${codes(row.sent)}</p><p>Server received &nbsp; ${codes(row.received)}</p>
@@ -184,11 +208,12 @@ function comparison(i) {
   const original=i.runs[0], recent=i.runs.at(-1)
   const value=row=>{
     if (!row) return 'Unavailable'
+    if ('local' in row) return `${row.local} local · ${row.session} session`
     if (row.cookies) return row.cookies.includes(i.feature==='advertising'?'juniper_ads':'juniper_analytics')?'Present':'Absent'
     return row.posted ? row.received.map(esc).join(', ') : 'No POST'
   }
   const steps=[...new Set([original,recent].flatMap(r=>r.rows.map(row=>row.step)))]
-  return steps.length?`<table class="comparison"><thead><tr><th>${i.feature==='advertising'?'juniper_ads':i.feature==='withdrawal'?'juniper_analytics':'Received fields'}</th><th>Original</th><th>Latest</th></tr></thead>
+  return steps.length?`<table class="comparison"><thead><tr><th>${i.feature==='advertising'?'juniper_ads':i.feature==='withdrawal'?'juniper_analytics':i.feature==='storage'?'Draft matches':'Received fields'}</th><th>Original</th><th>Latest</th></tr></thead>
     <tbody>${steps.map(step=>`<tr><td>${esc(step)}</td>${[original,recent].map(run=>`<td>${value(run.rows.find(r=>r.step===step))}</td>`).join('')}</tr>`).join('')}</tbody></table>`:''
 }
 function evidence(i) {
@@ -251,7 +276,7 @@ function report() {
     <div class="actions"><a class="button primary" download href="${download()}">Download assessment JSON</a>
     <button id="print">Print report</button><button class="link" data-open>Restart full review</button></div></div>
     ${state.items.map(i=>`<article class="card"><div class="row"><h3>${pad(i.extraction.source_id)} · ${esc(i.label)}</h3>${chip(i)}</div>
-    <p>“${esc(i.source.exact_text)}”</p><p>AI rationale · ${esc(i.extraction.reason)}</p>${disposition(i)}${i.feature?`<p>${esc(i.plan)}</p>`:''}
+    <p>“${esc(i.source.exact_text)}”</p><p>Rationale · ${esc(i.extraction.reason)}</p>${scope(i)}${disposition(i)}${i.feature?`<p>${esc(i.plan)}</p>`:''}
     ${comparison(i)}
     ${i.decision?`<p>Reviewer · ${findings[i.decision.verdict]} &nbsp; / &nbsp; Latest test · ${findings[i.runs.at(-1).verdict]}</p>`:''}
     ${i.changes.map(c=>`<p>${esc(i.options[c.from])} → ${esc(i.options[c.to])}</p>`).join('')}
@@ -273,7 +298,7 @@ function render() {
     app.innerHTML=`<div class="row"><div><div class="tag">Full policy review · Local demo</div><h1 class="heading">Juniper Studio</h1></div>
       <span class="small">${planCounts()}</span></div>
       <p class="small">${state.policy.effective?"Juniper notice":"Pasted policy"} · Juniper simulation only · Check for missing or misinterpreted promises.</p>
-      ${s.extracted===24?'<p class="notice warn">Candidate limit reached. Check for omitted promises.</p>':""}
+      ${s.extracted===24?`<p class="notice warn">${esc(state.limitations.at(-1))}</p>`:""}
       <nav class="switches" aria-label="Review pages">${Object.entries(tabs).map(([k,v])=>`<button data-tab="${k}" ${tab===k?'aria-current="page"':''}>${v}</button>`).join('')}</nav>
       ${tab==='notice'?doc():tab==='report'?report():`<div class="work">${queue()}${detail(current())}</div>`}`
   }
@@ -290,16 +315,17 @@ function navigate(id,view='tests') {
 async function send(action,choice='') {
   if(busy) return
   const model=action==='extract' && $('#planner-model').value
+  const planning=action==='extract'?{planner:$('#planner-mode').value}:{}
   const cloud=model ? {openai_model:model,openai_key:$('#planner-key').value.trim(),allow_external:$('#planner-consent').checked} : {}
   if(action==='extract') clearKey()
   busy=true
   $('#message').hidden=true
-  $('#status').textContent=action==='extract'?'The selected model is reading the notice and planning tests. This can take up to 3 minutes…':['run','verify','change','retry'].includes(action)?'Running the workshop in fresh Chromium…':'Updating the review…'
+  $('#status').textContent=action==='extract'?'The selected model is reading the notice and planning tests. Allow up to 3 minutes per pass…':['run','verify','change','retry'].includes(action)?'Running the workshop in fresh Chromium…':'Updating the review…'
   app.inert=true
   try {
     const policy=action==='extract' && !$('#custom').hidden ? $('#policy').value : undefined
     const res=await fetch('step',{method:'POST',redirect:'error',cache:'no-store',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({...cloud,session:state.session,version:state.version,action,policy,item:itemId||'',choice,confirmed:action==='run' && !!$('#task input:checked')})})
+      body:JSON.stringify({...cloud,...planning,session:state.session,version:state.version,action,policy,item:itemId||'',choice,confirmed:action==='run' && !!$('#task input:checked')})})
     if(!res.ok && action==='extract' && [403,413,422,503].includes(res.status)) {
       const data=await res.json().catch(()=>({}))
       $('#message').textContent=typeof data.detail==='string'?data.detail:res.status===503?'Could not save this plan. Check local disk access.':'Check the notice length, then retry.'
@@ -329,7 +355,7 @@ app.addEventListener('input',e=>{
   if(['planner-key','policy'].includes(e.target.id)) $('#planner-consent').checked=false
   if(['policy','planner-key','planner-consent'].includes(e.target.id)) validatePolicy()
 })
-app.addEventListener('change',e=>{if(e.target.id==='planner-model') clearKey()})
+app.addEventListener('change',e=>{if(['planner-model','planner-mode'].includes(e.target.id)) clearKey()})
 app.addEventListener('change',e=>{if(e.target.id==='pick') navigate(e.target.value)})
 app.addEventListener('click',e=>{
   const b=e.target.closest('button')

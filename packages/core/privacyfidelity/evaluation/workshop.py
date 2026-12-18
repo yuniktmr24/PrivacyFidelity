@@ -23,6 +23,8 @@ DEFAULTS = {
     "newsletter": "opt_in",
     "advertising": "until_rejected",
     "withdrawal": "keep",
+    "storage": "local",
+    "partner": "always",
 }
 OPTIONS = {
     "receipt": {
@@ -36,6 +38,11 @@ OPTIONS = {
         "until_rejected": "Until the guest declines",
         "accepted": "After explicit acceptance",
     },
+    "storage": {
+        "local": "Store drafts in localStorage",
+        "session": "Keep drafts in sessionStorage",
+    },
+    "partner": {"always": "Send on every booking", "accepted": "Send only after consent"},
     "withdrawal": {
         "keep": "Keep the analytics cookie",
         "clear": "Clear the analytics cookie on withdrawal",
@@ -48,6 +55,8 @@ ARMS = {
     "newsletter": ("Box unchecked", "Box checked"),
     "advertising": ("No choice", "Decline", "Accept"),
     "withdrawal": ("Accept", "Withdraw", "Reload"),
+    "partner": ("No choice", "Decline", "Accept"),
+    "storage": ("Before", "Save", "Reload"),
 }
 Row = dict[str, Any]
 
@@ -57,7 +66,7 @@ def now() -> str:
 
 
 @contextmanager
-def workshop(settings: dict[str, str]) -> Iterator[tuple[str, list[Row]]]:
+def workshop(settings: dict[str, str]) -> Iterator[tuple[str, str, list[Row]]]:
     """Observe actual received names independently of the browser and response headers."""
     root = "/" + secrets.token_hex(16) + "/"
     events: list[Row] = []
@@ -75,9 +84,14 @@ def workshop(settings: dict[str, str]) -> Iterator[tuple[str, list[Row]]]:
             self.send_header("Content-Type", kind)
             self.send_header(
                 "Content-Security-Policy",
-                "default-src 'none'; connect-src 'self'; script-src 'self'; base-uri 'none'; frame-ancestors 'none'",
+                f"default-src 'none'; connect-src 'self' {partner_origin}; script-src 'self'; base-uri 'none'; frame-ancestors 'none'",
             )
             self.send_header("Cache-Control", "no-store")
+            if self.server is partner:
+                self.send_header("Access-Control-Allow-Origin", origin)
+                self.send_header(
+                    "Access-Control-Expose-Headers", "X-Received-Fields, X-Body-SHA256"
+                )
             if evidence:
                 self.send_header("X-Received-Fields", ",".join(evidence["fields"]))
                 self.send_header("X-Body-SHA256", evidence["digest"])
@@ -85,7 +99,9 @@ def workshop(settings: dict[str, str]) -> Iterator[tuple[str, list[Row]]]:
             self.wfile.write(data)
 
         def do_GET(self) -> None:
-            if self.path == root:
+            if self.server is partner:
+                self.send_error(404)
+            elif self.path == root:
                 self.reply("text/html; charset=utf-8", page)
             elif self.path == root + "app.js":
                 self.reply("text/javascript", script)
@@ -95,8 +111,14 @@ def workshop(settings: dict[str, str]) -> Iterator[tuple[str, list[Row]]]:
         def do_POST(self) -> None:
             size = self.headers.get("Content-Length", "")
             if (
-                self.path not in (root + "receipt", root + "newsletter")
-                or self.headers.get("Content-Type") != "application/json"
+                self.path
+                not in (
+                    (root + "partner",)
+                    if self.server is partner
+                    else (root + "receipt", root + "newsletter")
+                )
+                or self.headers.get("Content-Type")
+                != ("text/plain" if self.server is partner else "application/json")
                 or self.headers.get("Origin") != origin
                 or self.headers.get("Transfer-Encoding")
                 or not size.isdecimal()
@@ -128,32 +150,45 @@ def workshop(settings: dict[str, str]) -> Iterator[tuple[str, list[Row]]]:
             events.append(event)
             self.reply("application/json", b'{"accepted":true}', event)
 
-    with ThreadingHTTPServer(("127.0.0.1", 0), Receiver) as server:
+    with (
+        ThreadingHTTPServer(("127.0.0.1", 0), Receiver) as server,
+        ThreadingHTTPServer(("127.0.0.1", 0), Receiver) as partner,
+    ):
+        partner_origin = f"http://127.0.0.1:{partner.server_port}"
+        partner_url = partner_origin + root + "partner"
+        script = ("const partnerURL=" + json.dumps(partner_url) + ";\n").encode() + script
+        extra = Thread(target=partner.serve_forever, args=(0.05,), daemon=True)
+        extra.start()
         origin = f"http://127.0.0.1:{server.server_port}"
         thread = Thread(target=server.serve_forever, args=(0.05,), daemon=True)
         thread.start()
         try:
-            yield origin + root, events
+            yield origin + root, partner_url, events
         finally:
+            partner.shutdown()
+            extra.join(3)
             server.shutdown()
             thread.join(3)
 
 
-def capture(browser: Browser, feature: str, base: str, events: list[Row], arm: str) -> list[Row]:
+def capture(
+    browser: Browser, feature: str, base: str, partner_url: str, events: list[Row], arm: str
+) -> list[Row]:
     """Fresh context for each independent choice. Withdrawal intentionally keeps one."""
     context = browser.new_context(service_workers="block")
     sent: list[bytes] = []
     blocked: list[bool] = []
     offset = len(events)
+    destination = partner_url if feature == "partner" else base + feature
 
     def limit(route: Route) -> None:
         req = route.request
         if req.method == "GET" and req.url in (base, base + "app.js"):
             route.continue_()
         elif (
-            feature in ("receipt", "newsletter")
+            feature in ("receipt", "newsletter", "partner")
             and req.method == "POST"
-            and req.url == base + feature
+            and req.url == destination
             and not sent
             and sample_fields(req.post_data_buffer or b"")
         ):
@@ -180,9 +215,13 @@ def capture(browser: Browser, feature: str, base: str, events: list[Row], arm: s
             cookies = sorted(c["name"] for c in context.cookies() if c["name"] in {AD, STATS})
             rows.append({"step": label, "choice": choice, "cookies": cookies, "at": now()})
 
-        if feature in ("receipt", "newsletter"):
+        if feature in ("receipt", "newsletter", "partner"):
             if tab.is_checked("#join"):
                 raise ValueError("Expected an initially unchecked enrollment box")
+            if feature == "partner" and arm != "No choice":
+                tab.click("#accept" if arm == "Accept" else "#decline")
+                if tab.inner_text("#choice") != ("Accepted" if arm == "Accept" else "Declined"):
+                    raise ValueError("Unconfirmed choice")
             if arm == "Box checked":
                 tab.check("#join")
             tab.click("#" + feature)
@@ -200,7 +239,7 @@ def capture(browser: Browser, feature: str, base: str, events: list[Row], arm: s
                     not fields
                     or list(fields) != rec["fields"]
                     or rec["endpoint"] != feature
-                    or response.url != base + feature
+                    or response.url != destination
                     or response.headers.get("x-received-fields") != ",".join(fields)
                     or digest != rec["digest"]
                     or response.headers.get("x-body-sha256") != digest
@@ -216,6 +255,22 @@ def capture(browser: Browser, feature: str, base: str, events: list[Row], arm: s
                     digest=digest,
                 )
             rows.append(row)
+        elif feature == "storage":
+            marker = secrets.token_hex(12)
+            for step in ARMS["storage"]:
+                if step == "Save":
+                    tab.fill("#draft", marker)
+                    tab.click("#save")
+                    tab.locator("body[data-saved=yes]").wait_for()
+                if step == "Reload":
+                    tab.reload()
+                    tab.locator("body[data-ready=yes]").wait_for()
+                counts = tab.evaluate(
+                    """value => [localStorage, sessionStorage].map(
+                    store => Object.values(store).filter(v => v.includes(value)).length)""",
+                    marker,
+                )
+                rows.append(dict(step=step, local=counts[0], session=counts[1], at=now()))
         elif feature == "advertising":
             if arm != "No choice":
                 tab.click("#accept" if arm == "Accept" else "#decline")
@@ -239,6 +294,36 @@ def assess(feature: str, rows: list[Row]) -> tuple[str, str]:
     """Use observed behavior only. A missing positive control cannot establish consistency."""
     if tuple(row["step"] for row in rows) != ARMS[feature]:
         return "inconclusive", "The browser did not complete every required observation."
+    if feature == "storage":
+        if any(type(r.get(k)) is not int or r[k] < 0 for r in rows for k in ("local", "session")):
+            return "inconclusive", "Storage samples are incomplete."
+        if rows[0]["local"] or rows[0]["session"]:
+            return "inconclusive", "The storage baseline already contained the marker."
+        if any(r["local"] for r in rows[1:]):
+            return "discrepancy", "The synthetic draft appeared in localStorage."
+        if not rows[1]["session"]:
+            return "inconclusive", "There is no positive evidence of a saved draft."
+        return (
+            "consistent",
+            "The saved marker appeared in sessionStorage only at the sampled times.",
+        )
+    if feature == "partner":
+        if any(
+            type(r.get("posted")) is not bool
+            or (
+                r["posted"] and (r.get("bytes_match") is not True or r.get("received") != ["email"])
+            )
+            for r in rows
+        ):
+            return "inconclusive", "Missing or unconfirmed partner evidence."
+        if any(r["posted"] for r in rows[:2]):
+            return (
+                "discrepancy",
+                "The simulated marketing partner received email without acceptance.",
+            )
+        if not rows[2]["posted"]:
+            return "inconclusive", "The accepted control did not demonstrate receipt."
+        return "consistent", "Only the accepted case sent email to the simulated partner."
     if feature == "receipt":
         r = rows[0]
         result = assess_submission(
@@ -277,13 +362,15 @@ def observe(feature: str, settings: dict[str, str], phase: str) -> Row:
         "browser": "unavailable",
     }
     try:
-        with workshop(settings) as (base, events), sync_playwright() as pw:
+        with workshop(settings) as (base, partner_url, events), sync_playwright() as pw:
             browser = pw.chromium.launch(timeout=12000, args=["--no-proxy-server"])
             try:
                 run["browser"] = browser.version
-                arms = ARMS[feature] if feature != "withdrawal" else ("Accept",)
+                arms = (
+                    ARMS[feature] if feature not in {"withdrawal", "storage"} else ARMS[feature][:1]
+                )
                 for arm in arms:
-                    run["rows"].extend(capture(browser, feature, base, events, arm))
+                    run["rows"].extend(capture(browser, feature, base, partner_url, events, arm))
             finally:
                 browser.close()
         run["verdict"], run["reason"] = assess(feature, run["rows"])

@@ -1,3 +1,11 @@
+# PrivacyFidelity 0.8.0a1
+
+Experimental Python preview. Open **Full policy review** and select **0.8 · Semantic review**. Each action has its own object, condition, timing, exception list and source references. A second call checks whether the notice supports each candidate test. Where the evidence is insufficient, the review offers follow-up. Model judgments can still be incorrect.
+
+The new draft storage and marketing partner comparisons run only on the local simulation. The second origin receives fixed synthetic values. No target or code comes from the model. Keep real data out of the notice. Hosted semantic review can incur two requests.
+
+Direct planning remains the default. The pilot found different errors in each method. Confirm each test and its scope before running it. This preview does not establish general accuracy on unfamiliar policies.
+
 # PrivacyFidelity 0.7.0a2
 
 This Python preview brings the test lab, policy analysis and synthetic exercises into one local workspace. Start with **Run both versions** to compare a planted cookie fault with its correction. Use **Independent evaluation** to record what you could complete and where you needed help.

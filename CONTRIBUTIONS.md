@@ -65,3 +65,10 @@ Open questions include usability on another Mac, interactive file handling, depl
 On December 17, 2026, Yunik Tamrakar requested fixes from the prerelease review and a weekly release schedule. Codex tightened the withdrawal check, added regression cases, isolated browser test imports, checked packaged files against source, and updated the release process and version metadata.
 
 Open questions include planner performance on unfamiliar wording, installation on another computer and native signing.
+
+
+## Semantic planning preview
+
+December 17, 2026. Yunik Tamrakar requested 0.8 and a comparison on previously unused notices. Codex implemented the structured planner, same-model verification, two local comparisons, review UI and paired evaluation driver. Codex wrote the fictional notices and reference expectations. Published policy passages are the work of their respective authors.
+
+Open questions include review by independent annotators, reliability on longer documents and transfer to other applications.

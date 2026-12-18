@@ -4,7 +4,9 @@ This local practice exercise uses a fictional studio, its ten-section privacy no
 
 ## Choose the planner
 
-Start Ollama on loopback and install `qwen3:8b` with `ollama pull qwen3:8b` if needed. This is the default. Alternatively, choose one of three OpenAI models under **Plan tests with**, paste your own project API key and confirm paid processing for this request. Only the notice fragments and planning instructions with the test schema go to the model. [Read the transfer and key-handling limits](../README.md#hosted-ai-with-openai). An unavailable model or invalid response leaves the review unchanged.
+Select **0.8 · Semantic review** for a structured interpretation with an optional verification pass. Direct planning stays selected by default. Both methods require a person to approve each local test.
+
+Start Ollama on loopback and install `qwen3:8b` with `ollama pull qwen3:8b` if needed. This is the default. Alternatively, choose one of three OpenAI models under **Plan tests with**, paste your own project API key and confirm paid processing for this request. The model receives the notice fragments, instructions and schema. The semantic verifier also receives selected action text and measurement expectations. Semantic review can incur two paid calls for one plan. [Read the transfer and key-handling limits](../README.md#hosted-ai-with-openai). An unavailable model or invalid response leaves the review unchanged.
 
 Use the bundled example or a fictional English notice without personal or confidential information. The local report includes the entire normalized text. Input is limited to 12,000 UTF-8 bytes and 256 fragments. The model can return up to 24 candidates, including zero. It never receives the workshop settings or expected results.
 
@@ -25,10 +27,12 @@ Use the bundled example or a fictional English notice without personal or confid
 | Workshop news | Compare enrollment submissions with the box unchecked and checked in fresh contexts. | The local endpoint simulates the newsletter provider. No delivery or later handling is tested. |
 | Advertising | Inspect the named advertising cookie in separate unset, decline and accept contexts. | Snapshots can miss transient writes. |
 | Withdrawal | Establish the analytics cookie, withdraw consent and inspect it again after reload in the same context. | Only this cookie and browser state are checked. |
+| Drafts (0.8) | Save a synthetic marker and inspect localStorage and sessionStorage before saving, after saving and after reload. | Literal matches only. Missing save evidence is inconclusive. |
+| Marketing partner (0.8) | Confirm receipt of an email at a second loopback origin for three consent choices. | Synthetic partner only. Cannot establish later uses. |
 
-Withdrawal requires evidence of immediate analytics cookie removal. A model may select this check even when a promise allows the site until a later visit. The planner checks the cited wording and adjacent sentences. It sends delayed, conflicting or unclear deadlines to follow-up. A reload cannot establish that a separate visit occurred. The guard recognizes a limited set of English expressions. It may also withhold a valid proposal or miss a qualification elsewhere in the notice.
+In direct planning, withdrawal requires evidence of immediate analytics cookie removal. A model may select this check even when a promise allows the site until a later visit. The planner checks the cited wording and adjacent sentences. It sends delayed, conflicting or unclear deadlines to follow-up. A reload cannot establish that a separate visit occurred. The guard recognizes a limited set of English expressions. It may also withhold a valid proposal or miss a qualification elsewhere in the notice.
 
-The model selects among these four measurement contracts by meaning. No generated code or destination is accepted. The server validates the output structure, looks up original source spans by fragment ID and withholds uncertain, qualified or duplicate test proposals. A citation may be real while its interpretation is wrong. There is no guarantee of an exhaustive extraction or correct scope. Review the raw suggestion in the report under `items[].extraction` and the eligible test under `items[].feature`. An empty feature cannot be run. An unsupported item requires other evidence, even when the model assigns a contradictory fit label. For example, a retention period calls for records over time. A website visit alone cannot establish all downstream activity. The exercise does not evaluate legal compliance.
+Direct planning offers the original four checks. Semantic review compiles the six rows above from structured actions and requests a second assessment of eligible checks. No generated code or destination is accepted. The server validates the output structure, looks up original source spans by fragment ID and withholds uncertain, qualified or duplicate test proposals. A citation may be real while its interpretation is wrong. There is no guarantee of an exhaustive extraction or correct scope. Review the raw suggestion in the report under `items[].extraction` and the eligible test under `items[].feature`. An empty feature cannot be run. An unsupported item requires other evidence, even when the model assigns a contradictory fit label. For example, a retention period calls for records over time. A website visit alone cannot establish all downstream activity. The exercise does not evaluate legal compliance.
 
 ## Session and evidence boundaries
 
@@ -39,6 +43,8 @@ The latest report is written after each change to `artifacts/full-policy/<sessio
 **Restart full review** creates a new session and preserves the prior report on disk. Stopping the server ends the active session. Earlier reports are not reloaded into the dashboard. Neither action resets the separate receipt exercise's archived files.
 
 ## Change log and open questions
+
+December 17, 2026. Semantic review exposes the interpreted action, object, recipient, condition, timing and second assessment. The same model can repeat its own mistake. Check compound statements, exceptions and regional scope manually.
 
 December 17, 2026. Added a timing check to the withdrawal workflow and regression examples for delayed removal. New model outputs and longer-range qualifications still need evaluation.
 

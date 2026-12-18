@@ -1,4 +1,4 @@
-# PrivacyFidelity 0.7.0a2 preview
+# PrivacyFidelity 0.8.0a1 preview
 
 Review a privacy promise, observe a known discrepancy and check the correction locally. This is a prerelease for testing. It contains synthetic examples. It does not issue compliance determinations.
 
@@ -37,7 +37,7 @@ If testing for a colleague, record the app version, operating system, steps atte
 
 ## Hosted AI with OpenAI
 
-The optional hosted workflows send policy text and instructions to OpenAI and require paid API access. Provider retention rules can apply. Use a trusted local workspace, fictional policies and the masked one-run field for a project key. The app clears the field on submission or a model change. Clipboard history, extensions and browser tools can still expose secrets. The local demonstrations work without a key.
+In **Full policy review**, direct planning uses one request. Select **0.8 · Semantic review** to bind actions, conditions and timing, then review possible tests in a second pass. The same model runs both passes. Hosted processing sends the notice, instructions and proposed checks to OpenAI and can incur two paid requests. Provider retention rules can apply. Use a trusted local workspace, fictional policies and the masked one-run field for a project key. The app clears the field on submission or a model change. Clipboard history, extensions and browser tools can still expose secrets. The local demonstrations work without a key.
 
 ## Troubleshooting and data
 

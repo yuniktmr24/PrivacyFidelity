@@ -1,4 +1,4 @@
-# PrivacyFidelity · 0.7.0a2 preview
+# PrivacyFidelity · 0.8.0a1 preview
 
 PrivacyFidelity is a local workspace for comparing privacy promises with observable software behavior. It brings the policy reviewer, Juniper Studio, the experimental browser agent, Global Privacy Control checks and desktop evidence replay into one Python installation. This preview is separate from public v0.6.0. Independent accuracy, reproducibility on other machines and external adoption remain open.
 
@@ -55,7 +55,7 @@ For a participant session, use the [standalone reviewer setup](docs/STUDIO_COORD
 
 ## Full policy review
 
-Choose **Full policy review** in the workspace header for a separate [Juniper Studio walkthrough](docs/JUNIPER_FULL_POLICY.md). Start at [the full notice](http://127.0.0.1:8766/samples/evaluation/full-policy/) on the default workspace port. Use the sample notice or paste fictional text. Your chosen model extracts commitments and proposes relevant tests from four defined browser workflows. Review each proposal before running it on the local simulation. Inspect the evidence, change workshop settings, verify in fresh Chromium and export the assessment. The full notice stays in the local report. Keep private data out of this exercise. The six-case exercise and its saved results stay separate.
+Choose **Full policy review** in the workspace header for a separate [Juniper Studio walkthrough](docs/JUNIPER_FULL_POLICY.md). Start at [the full notice](http://127.0.0.1:8766/samples/evaluation/full-policy/) on the default workspace port. Use the sample notice or paste fictional text. Direct planning (0.7) proposes up to four test types. Choose **0.8 · Semantic review** to split practices by action, bind conditions and deadlines to quoted phrases and request a second assessment of each eligible expectation. This mode adds draft storage and simulated marketing partner transfers. Compare both methods on the same notice with the [local comparison driver](docs/SEMANTIC_PLANNING.md). Review each proposal before running it on the local simulation. Inspect the evidence, change workshop settings, verify in fresh Chromium and export the assessment. The full notice stays in the local report. Keep private data out of this exercise. The six-case exercise and its saved results stay separate.
 
 ## Review interpretations before testing
 
@@ -71,7 +71,7 @@ See [review validation](docs/REVIEW_VALIDATION.md) and [semantic evaluation prot
 
 In **Policy analysis** select **Hosted AI — OpenAI**. In **Full policy review** use **Plan tests with**. Choose GPT-5.4 mini, nano or GPT-5.4. Only use this on your own trusted loopback workspace. Paste a project API key into the masked field, read the transfer notice and confirm the paid run. Do not paste a ChatGPT session token, login password or API key into the policy text. Changing models or submitting clears the field. The local server uses the key for this request and omits it from saved jobs, reports and the usage ledger. Browser developer tools, extensions, clipboard history and password managers can still expose typed or pasted secrets.
 
-**Policy analysis** can also use a previously configured key. Choose **Use a different key for this run** to override it. Optional persistent setup via `privacyfidelity configure-openai` writes an owner-only plaintext file under `.private` in the checkout or `~/.privacyfidelity/.private` in an installed app. The environment variable `OPENAI_API_KEY` takes precedence over that file. Juniper always asks for a one-run key when OpenAI is selected. The browser agent stays local.
+**Policy analysis** can also use a previously configured key. Choose **Use a different key for this run** to override it. Optional persistent setup via `privacyfidelity configure-openai` writes an owner-only plaintext file under `.private` in the checkout or `~/.privacyfidelity/.private` in an installed app. The environment variable `OPENAI_API_KEY` takes precedence over that file. Juniper always asks for a one-run key when OpenAI is selected. Semantic review can use two paid requests for one plan. The second sends the numbered notice and the proposed expectations for verification. The browser agent stays local.
 
 Policy analysis accepts up to 100,000 characters and 100,000 UTF-8 bytes for OpenAI. Juniper planning is limited to 12,000 UTF-8 bytes. Longer inputs are rejected without truncation. The default persistent local testing ceiling is $1. Failed calls with uncertain billing retain their reservation. Reports show token usage and estimated cost. Policy text is sent to OpenAI; storage is disabled in requests, but provider retention still applies. See [setup, costs, test evidence and limitations](docs/OPENAI_VALIDATION.md).
 

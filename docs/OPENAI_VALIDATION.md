@@ -1,6 +1,10 @@
 # OpenAI integration validation — 2026-11-25
 
-## Local preview update · 2026-12-17
+## 0.8 semantic planning · 2026-12-17
+
+For Juniper semantic planning, one approval covers up to two requests using the same model. The second request includes the numbered notice and the eligible expectations. The local comparison used Qwen3. Live hosted semantic planning remains unverified.
+
+## 0.7 preview update · 2026-12-17
 
 [One-run API key entry](../README.md#hosted-ai-with-openai) is available in policy analysis and Juniper planning. The new model is [GPT-5.4 nano](https://developers.openai.com/api/docs/models/gpt-5.4-nano), pinned to `gpt-5.4-nano-2026-03-17`. Estimated standard costs are $0.20 per million input tokens and $1.25 per million output tokens. Both workflows apply the local budget. OpenAI requires [separate API billing](https://help.openai.com/en/articles/9039756-managing-billing-for-chatgpt-and-the-api-platform).
 

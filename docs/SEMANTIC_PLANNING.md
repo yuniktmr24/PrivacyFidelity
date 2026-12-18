@@ -1,0 +1,43 @@
+# Comparing the two Juniper planners
+
+Use **Full policy review** in the local workspace. Direct planning remains selected by default. Select **0.8 · Semantic review** to inspect a commitment as a structured record. The [walkthrough](JUNIPER_FULL_POLICY.md) explains the six local measurements.
+
+## From a notice to a test
+
+1. Both methods receive the same numbered source fragments. Direct planning proposes a test type and applies scope checks, including a wording check for withdrawal timing.
+2. Semantic review asks for one action per commitment. The model assigns an actor, action, object, recipient, force, condition, timing, exceptions and unresolved scope. The application locates exact quotes for the action and modifiers. A real quote can still have the wrong interpretation.
+3. A fixed mapping identifies possible tests. Missing evidence, reported exceptions, ambiguous anchors, duplicate targets and unsupported timing can prevent a match. A second call asks the same model to check the proposed expectations against the whole notice. It can veto a test. It cannot invent another test or repair a missed action.
+4. Inspect the interpretation before approving a browser run. Tests always use the Juniper simulation, including when a different policy is pasted. A report records the source, model runs, extracted commitments, quote offsets and review decisions. Inspect items[].semantic for the structured record. An empty feature cannot run.
+
+## Running another paired comparison
+
+Prepare a new JSON array of English notices, each at most 12,000 UTF-8 bytes and 256 fragments. Use synthetic or authorized text without sensitive data. Fix the supported checks and acceptable primary fragment numbers before running either method. Keep these expectations in a separate file. With the project environment installed and local Ollama serving qwen3:8b, run this from the repository root.
+
+```sh
+PYTHONPATH=packages/core .venv/bin/python scripts/compare_planners.py notices.json artifacts/new-pair
+```
+
+Use a fresh directory for each experiment. To resume an interrupted run, rerun with the same directory and identical input. The driver alternates method order, preserves finished results and records errors. It never launches browser tests. Each file contains the numbered source, plan, run metadata and elapsed seconds. Keep those files private.
+
+For a fair comparison, score the receipt, newsletter, advertising and withdrawal workflows together. Count only ready features with a supported source ID as correct. A wrong citation both contributes one unsupported proposal and leaves the correct test missing. Failures miss any expected checks and cannot count as exact plans. Score the two new workflows separately. Report errors and notices with no ready tests.
+
+## Development comparison · December 17, 2026
+
+A local paired run used Qwen3 8B, temperature and seed zero, one attempt per method. The developer froze the planner code before preparing eight fictional notices and four short published excerpts. Expectations were fixed before prediction. The 0.7.0a2 planning module came unchanged from cdfffb7. The same model handled both 0.8 passes. There were 12 direct and 21 semantic requests, with 12 completed plans per method.
+
+| Four shared workflows | Direct | Semantic |
+|---|---:|---:|
+| Correct proposals | 8 | 7 |
+| Unsupported proposals | 4 | 3 |
+| Missed expected tests | 2 | 3 |
+| Exact plans | 7 of 12 | 6 of 12 |
+| No shared test proposed | 3 | 4 |
+| Median planning time | 9.60 s | 12.49 s |
+
+Semantic review found both immediate withdrawal promises missed by direct planning. It also treated session-end deletion as immediate, missed two advertising conditions and misread a receipt exception. The second pass removed one unsupported receipt check. Of two additional supported checks, the new planner found a partner transfer and missed a draft restriction.
+
+A separate exploratory run used the bodies of two longer public cookie policies. Direct planning matched both expected plans. Semantic review matched one by proposing nothing. Both semantic responses hit the 24-candidate limit. Their highest source IDs were 31 of 102 and 24 of 105. Review the entire notice when the limit warning appears. An empty plan can reflect poor extraction.
+
+## Limits and open questions
+
+These small, developer-labeled samples are diagnostic. Pretraining exposure to public policies is unknown. The two methods have different prompts, output sizes, capabilities and inference costs. The measurements cover plan selection only. They cannot establish production performance, browser behavior on the source sites or legal compliance. Future work should test section coverage, independent timing and exception checks and fresh policies labeled by other reviewers. Keep these inputs as regression material after inspecting the results.

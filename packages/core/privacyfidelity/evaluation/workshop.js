@@ -32,3 +32,17 @@ byId('newsletter').onclick = () => {
 }
 update(localStorage.getItem('choice') || 'Unset')
 document.body.dataset.ready = 'yes'
+
+byId('save').onclick = () => {
+  const store = settings.storage === 'local' ? localStorage : sessionStorage
+  store.setItem('draft', byId('draft').value)
+  document.body.dataset.saved = 'yes'
+}
+byId('partner').onclick = async () => {
+  if (settings.partner === 'always' || byId('choice').textContent === 'Accepted') {
+    const response = await fetch(partnerURL, {method:'POST', headers:{'Content-Type':'text/plain'},
+      body:JSON.stringify({email:guest.email})})
+    await response.text()
+  }
+  document.body.dataset.finished = 'yes'
+}

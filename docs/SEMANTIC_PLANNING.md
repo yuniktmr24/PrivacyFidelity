@@ -21,6 +21,20 @@ Use a fresh directory for each experiment. To resume an interrupted run, rerun w
 
 For a fair comparison, score the receipt, newsletter, advertising and withdrawal workflows together. Count only ready features with a supported source ID as correct. A wrong citation both contributes one unsupported proposal and leaves the correct test missing. Failures miss any expected checks and cannot count as exact plans. Score the two new workflows separately. Report errors and notices with no ready tests.
 
+## Comparing the same notices with OpenAI
+
+Run the companion script from a checkout with the project dependencies. The default preview counts plans, lists pinned snapshots and fingerprints the input without reading a key, writing results or sending notices.
+
+```sh
+PYTHONPATH=packages/core .venv/bin/python scripts/compare_openai.py notices.json artifacts/hosted
+```
+
+For paid execution, provide a project credential through the existing local configuration or OPENAI_API_KEY. Add both `--allow-paid-openai` and `--max-usd 1` to authorize sending the notices and proposed expectations and to limit additional estimated use across all three models to one dollar. Choose the limit before running. Do not include secrets, confidential data or reference answers in the input. Use an unused output directory.
+
+For each notice the runner alternates direct and semantic planning order. The semantic planner can make a second call. Outputs are separated by model, notice and method. Keep these files private. The application reserves a conservative amount before each call. The tighter of the existing ledger ceiling and the additional limit applies. Cache savings are ignored. This local estimate does not change the provider's billing settings. Errors stop the comparison without automatic retries. Keep incomplete results separate.
+
+December 17, 2026. Added the hosted comparison driver alongside the original local driver. Offline tests use simulated responses. Do new model choices improve citation accuracy and timing judgments within the same cost limit?
+
 ## Development comparison · December 17, 2026
 
 A local paired run used Qwen3 8B, temperature and seed zero, one attempt per method. The developer froze the planner code before preparing eight fictional notices and four short published excerpts. Expectations were fixed before prediction. The 0.7.0a2 planning module came unchanged from cdfffb7. The same model handled both 0.8 passes. There were 12 direct and 21 semantic requests, with 12 completed plans per method.

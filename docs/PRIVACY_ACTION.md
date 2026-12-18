@@ -1,0 +1,96 @@
+# PrivacyFidelity for GitHub Actions
+
+Check a web form before merging a change. PrivacyFidelity uses Chromium to perform the same task on the original build, the proposed build and a fresh repeat of the proposed build. It compares the **top-level fields in one JSON submission** against rules you review. The default checks the request the browser makes. It requires no application library, API key or access to production.
+
+A useful first check is an estimate form that needs a postal code and package weight. A new release starts including a building access code. The test reports which approved labels changed and whether the result repeated. The reviewable [example rules](../examples/parcel-demo/privacy.json) and [standalone test app](../examples/parcel-demo/app.py) are separate from the Action.
+
+## Add a check to your repository
+
+1. In an isolated Linux job, start the two app builds on separate loopback ports. Wait for each to be ready. Use the same synthetic fixtures and matching initial state. PrivacyFidelity does not build the app or establish which commit runs on each port.
+2. Save a trusted workflow file like the one below as `.privacy/rates.json`. Change the selectors, path, endpoint and fields to match your application. Keep it under review separately from application changes.
+3. Add the pinned step below after startup. Use a GitHub-hosted Ubuntu 24.04 runner with Bash and Python 3.12. The Action installs Playwright 1.58.0 and headless Chromium in the job. It needs network access for installation. The step resolves its implementation from the Action checkout and reads the JSON file from your workspace.
+
+```yaml
+- name: Check the rate estimate
+  id: privacy
+  uses: yuniktmr24/PrivacyFidelity@13bcc78dee1c68a68abf8ef8eaa4c40831e8100a
+  with:
+    rules: .privacy/rates.json
+    base-url: http://127.0.0.1:4173
+    candidate-url: http://127.0.0.1:4174
+    fail-on: never
+```
+
+```json
+{
+  "path": "/estimate",
+  "steps": [{"fill": "#zip", "sample": "postcode"}],
+  "submit": "#quote",
+  "endpoint": "/api/rates",
+  "method": "PUT",
+  "required": ["postal_code"],
+  "critical": ["access_code", "contact_ref"],
+  "rule": {
+    "allowed": ["postal_code", "weight_kg"],
+    "notice": {
+      "selector": "#terms",
+      "text": "The rate estimate uses only postal code and package weight."
+    }
+  }
+}
+```
+
+**Try the example first.** From a copy of this branch, start `python3 examples/parcel-demo/app.py 4173 clean` and `python3 examples/parcel-demo/app.py 4174 extra` in two terminals. Use `examples/parcel-demo/privacy.json` as the rules path for that sample. With Python 3.12, Playwright 1.58.0 and its Chromium shell installed, reproduce the same comparison locally from the checkout root.
+
+```sh
+PF_RULES=examples/parcel-demo/privacy.json \
+PF_BASE=http://127.0.0.1:4173 \
+PF_CANDIDATE=http://127.0.0.1:4174 \
+PF_FAIL_ON=never python3 -I scripts/privacy_action.py
+```
+
+Expect `critical_review`. Swap the two URLs to exercise `retested_fix`. The [hosted example workflow](https://github.com/yuniktmr24/PrivacyFidelity/blob/6dc3cce98ace762018593f7a4890d5dbdf245857/.github/workflows/portable-privacy-check.yml) checks out just the parcel app and its rules, then calls the pinned Action for four cases. The [test run](https://github.com/yuniktmr24/PrivacyFidelity/actions/runs/50240120606) includes assertions for two intentional failures. Its `continue-on-error` belongs to the test harness. Omit that flag in a job intended to enforce a decision.
+
+## Adapt the rules
+
+| Setting | Meaning |
+|---|---|
+| `path`, `endpoint` | Exact page and submission paths on the same local HTTP origin. Use `http://127.0.0.1:PORT` origins. Paths cannot contain query strings or fragments. |
+| `steps` | Optional list of up to ten actions before submission. Use `{"click":"#next"}` or a fill action with a synthetic sample. Available samples are `email`, `name`, `text`, `postcode` and `number`. |
+| `submit`, `method` | Final button selector and HTTP method. POST is the default. PUT and PATCH are supported. |
+| `required` | At least one field that must appear in all three requests to demonstrate the intended submission. Required fields must be allowed under both rules. |
+| `rule.allowed` | Every field the reviewed commitment permits. A field may be allowed without being required. |
+| `critical` | Labels that trigger priority review if newly observed. The team sets this list. Use an empty array if every new field should receive ordinary review. |
+| `rule.notice` | Optional visible selector and exact trimmed text to verify just before submission. Without it the check evaluates the supplied field rules only. |
+| `proposed` | Optional replacement for `rule` on the candidate. If the original uses a notice, provide the new notice too. Both field sets are checked against both rules. A rule change cannot count as a verified repair. |
+| `evidence` | Defaults to `request`. In `receiver` mode a cooperating test service must return a comma-separated list in `X-Receipt-Fields` and a lowercase SHA-256 digest of the submitted bytes in `X-Receipt-SHA256`. See [the Larkspur configuration](../examples/larkspur/privacy.json). A matching acknowledgment provides evidence about the test receiver only. |
+
+Use field labels of up to 64 ASCII letters, digits, underscores or hyphens starting with a letter. Use a separate Action step or matrix entry per workflow. Keep the same scope across the two builds. An explicitly named critical field has priority over a simultaneous policy change.
+
+## Interpret results
+
+The Action writes a summary and emits `route`, `needs-review` (a string containing `true` or `false`) and `added-count` (an integer string or `unknown`). It does not assign a reviewer, open tickets or change branch protection. A team can use the outputs to route decisions through its existing review process.
+
+| Route | Interpretation |
+|---|---|
+| `critical_review` | A newly observed field on the critical list appeared on both candidate runs. |
+| `new_discrepancy` | A new field exceeds the candidate's permitted set. |
+| `policy_review` | The team supplied a changed notice or allowed field set. |
+| `existing_discrepancy` | A field outside the rule remains. |
+| `expanded_collection` | A new field is within the existing permission. Review its necessity. |
+| `inconclusive` | A required control, notice, capture or repeat could not be verified. Investigate setup or coverage. |
+| `retested_fix` | Extra fields disappeared under an unchanged rule in this workflow. |
+| `no_new_discrepancy` | No new discrepancy was observed within this check. |
+
+Only the last two routes return `needs-review=false`. Start with `fail-on: never` for advisory results, including inconclusive cases. `critical` fails for critical additions **and incomplete evidence**. `review` fails for all routes requiring follow-up. A finding that fails the step exits 1. An inconclusive check under enforcement exits 2. Installation errors can still fail the job. Any merge requirement is a separate repository decision.
+
+## Scope and safety
+
+- Use authorized, synthetic, self-contained apps on disposable runners. Separate any privileged reporting or deployment job. Use read-only repository access, avoid secrets, and keep the workflow and rules under trusted review. Running a pull request's server executes its code. Browser request filtering does not isolate that server or make untrusted code safe. See [GitHub's secure use guidance](https://docs.github.com/en/actions/reference/security/secure-use).
+- The current adapter checks a single same-origin JSON request up to 64 KiB. It expects one matching submission through a short observation window ending 300 ms after the response. Other traffic, side effects, late events, nested data, headers, cookies, backend use and retention are outside its conclusions. Use a fixture that does not depend on external resources. Missing controls and unsupported captures can yield an inconclusive result.
+- Reports show reviewed field labels and counts of unlisted fields. They omit request values, bodies and unlisted names. Treat rules and job visibility accordingly. Browser evidence alone cannot establish receipt. A service can receive a request and return an error.
+- These examples use explicit field rules and deterministic comparisons. They do not infer legal compliance or automatically interpret a full privacy policy.
+
+## Development record
+
+The pinned revision is an experimental Action. It was exercised with two project-authored examples. The GitHub check used a sparse checkout within this repository. Reproduction by another team, independent evaluation and wider application coverage remain open.

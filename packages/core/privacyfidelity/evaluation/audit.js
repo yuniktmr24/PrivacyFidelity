@@ -131,8 +131,10 @@ function scope(i) {
   if(a.scope) rows.push(['Applies to',a.scope,anchors.scope])
   const evidence=i.semantic.evidence||[]
   const qualified=i.semantic.qualifications||[]
-  const group=evidence.length>1||qualified.length?`<details><summary>Related passages · ${evidence.length} statements${qualified.length?' and '+qualified.length+' qualifications':''}</summary>
+  const links=evidence.flatMap(r=>[...(r.supporting||[]).map(x=>['Support',x]),...(r.conflicting||[]).map(x=>['Conflict',x])])
+  const group=evidence.length>1||qualified.length||links.length?`<details><summary>Related passages · ${evidence.length} statement${evidence.length===1?'':'s'}${links.length?' · '+links.length+' linked':''}${qualified.length?' and '+qualified.length+' qualifications':''}</summary>
     ${evidence.map(r=>`<p><b>§ ${r.source_id}</b> · ${esc(r.source.exact_text)}</p>`).join('')}
+    ${links.map(([role,r])=>`<p><b>${role} · § ${r.id}</b> · ${esc(r.text)}</p>`).join('')}
     ${qualified.map(r=>`<p><b>Qualification · § ${r.id}</b> · ${esc(r.text)}</p>`).join('')}</details>`:''
   return `<dl class="scope">${rows.map(([key,val,cite])=>`<dt>${key}</dt><dd>${clean(val)}${cite?` <q>${esc(cite.exact_text)}</q>`:''}</dd>`).join('')}
     ${a.exceptions.length?`<dt>Exceptions</dt><dd>${a.exceptions.map(esc).join(' · ')}</dd>`:''}</dl>

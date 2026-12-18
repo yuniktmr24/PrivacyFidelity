@@ -15,6 +15,8 @@ TEXT = (
 )
 FIRST = dict(
     ATOM,
+    support_ids=[],
+    conflict_ids=[],
     action="write",
     object="advertising_cookie",
     condition="prior_consent",
@@ -111,6 +113,8 @@ def test_session_end_quote_cannot_be_labeled_immediate():
     t = "If you revoke consent, we hide suggestions instantly and remove your analytics cookie when the session ends."
     atom = dict(
         ATOM,
+        support_ids=[],
+        conflict_ids=[],
         scope="general",
         scope_text="",
         action_text="remove your analytics cookie",
@@ -132,3 +136,26 @@ def test_no_hosted_calls_without_permission():
     with pytest.raises(ModelError, match="approval"):
         full_policy.extract(r, TEXT, planner="scoped", model="gpt-5.4-mini")
     assert not r["items"]
+
+
+def test_related_context_is_preserved_and_cannot_replace_primary():
+    related = dict(FIRST, support_ids=[2, 3, 2], action="store")
+    checked = dict(OK, primary_id=1, relation="single")
+    item = review([related], checked)["items"][0]
+    assert item["feature"] == "advertising"
+    assert [p["id"] for p in item["semantic"]["evidence"][0]["supporting"]] == [2, 3]
+    with pytest.raises(ModelError):
+        review([related], dict(checked, primary_id=2))
+
+
+@pytest.mark.parametrize("links", [dict(support_ids=[9]), dict(conflict_ids=[0])])
+def test_related_source_out_of_range_fails_closed(links):
+    with pytest.raises(ModelError):
+        review([dict(FIRST, **links)])
+
+
+def test_conflict_cannot_be_treated_as_support():
+    item = review([dict(FIRST, support_ids=[2], conflict_ids=[2])])["items"][0]
+    assert not item["feature"]
+    assert item["semantic"]["evidence"][0]["conflicting"][0]["id"] == 2
+    assert "incompatible" in item["plan"]

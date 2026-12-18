@@ -1,3 +1,15 @@
+# PrivacyFidelity 0.8.1a2 preview checks
+
+December 17, 2026. Local Python preview. On macOS, the suite passed 681 tests and six subtests with one dependency deprecation warning. Ruff, mypy, JavaScript syntax checks and the frontend build passed. Rebuilding the frontend reproduced the bundled assets. After verifying the ZIP and its internal checksums, a clean Python installation with a fresh Chromium download passed the four consent and GPC smoke checks. No native archive was built for this version.
+
+## Separate development check on known notices
+
+After reviewing the 0.8.1a1 results below, the developer changed how supporting and conflicting evidence are represented. A separate pass with GPT-5.4 mini used the same 32 inputs and original reference labels. Alpha 2 matched 22 full plans, found six of twelve expected tests with a qualifying citation, proposed five extras and missed six. It returned 22 empty plans. The first 0.8 run matched 21 plans. Its difference of one correctly cited test disappears if the primary citation is ignored. No further baseline calls were made.
+
+The alpha 2 review removed one extra and two correct proposals. In both misses the reviewer indicated agreement while the application expected a single candidate. A general consent statement also led to a proposed checkbox requirement without sufficient evidence. All six correct proposals concerned advertising cookies. Only one newsletter example was positive. Four other test types had no positive examples. Generalization, independent labels and live-site performance remain open.
+
+How can the reviewer distinguish agreement across passages from the count of candidate rules? Would the correction help on a fresh sample spanning all six tests?
+
 # PrivacyFidelity 0.8.1a1 preview checks
 
 December 17, 2026. The local Python suite passed 677 tests and six subtests with one dependency warning. Ruff and mypy passed. Chromium confirmed that two compatible controlled statements produce one review and that the JSON retains both sources. The earlier planners remain available.

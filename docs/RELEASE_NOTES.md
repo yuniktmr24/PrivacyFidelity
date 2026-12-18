@@ -1,3 +1,9 @@
+# PrivacyFidelity 0.8.1a2
+
+In **Full policy review**, choose **0.8.1 · Scope and exceptions** and open **Related passages**. The planner now links examples and supporting details to a governing rule. A conflicting rule blocks the proposed test. A second reading checks whether a restriction, exception or deadline applies. These judgments can be wrong. Check both proposed and withheld tests. Direct planning remains the default.
+
+An initial comparison on 32 public notices and a separate development check on the same sample are described in the [validation notes](RELEASE_VALIDATION.md). This local Python preview still requires human review and runs approved checks only on the local simulation.
+
 # PrivacyFidelity 0.8.1a1
 
 Local Python preview. Full policy review includes **0.8.1 · Scope and exceptions**. This mode preserves the citations behind grouped statements and reports the model's reasoning about applicability and deadlines. It can decline a valid check when related statements have different conditions. Direct planning remains the default. Both semantic modes can make two paid requests when using OpenAI. A human must confirm each local test. No automatic live-site testing is enabled.

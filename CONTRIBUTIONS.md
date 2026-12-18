@@ -76,3 +76,5 @@ Open questions include review by independent annotators, reliability on longer d
 ## Scope review
 
 December 17, 2026. Yunik Tamrakar requested a comparison with GPT-5.4 mini on new public notices. Codex implemented the scoped planner, interface and tests, assembled a diagnostic sample and assigned reference judgments. Policy authors retain their work. The sample is separate from the public code and has no independent annotation claim.
+
+For alpha 2, Codex revised the grouping and evidence display and repeated the scoped planner on the same 32 notices with permission. This was a development check after reviewing the earlier results.

@@ -1,4 +1,4 @@
-# PrivacyFidelity 0.8.1a1 preview
+# PrivacyFidelity 0.8.1a2 preview
 
 Review a privacy promise, observe a known discrepancy and check the correction locally. This is a prerelease for testing. It contains synthetic examples. It does not issue compliance determinations.
 

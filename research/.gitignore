@@ -1,0 +1,7 @@
+# Local/raw artifacts only; never use Git for real private records.
+raw/
+private/
+*.har
+*.trace.zip
+__pycache__/
+*.pyc

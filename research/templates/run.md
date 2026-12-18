@@ -1,0 +1,13 @@
+# Run record
+- ID / study ID / status (planned, completed, failed, blocked):
+- UTC start/end; code commit and uncommitted diff:
+- Environment, dependencies, browser, OS:
+- Model/provider/version, prompts/hash, parameters, seed if supported:
+- Data fixture versions and hashes, split, oracle provenance:
+- Baseline, treatment, controls, run order, interaction limit:
+- Command, exit status and artifact paths/hashes:
+- Outcomes incl. inconclusive, failure or missing cases:
+- Tokens/time/cost (unknown if not available):
+- Deviations, limitations, negative results:
+- Sanitation check (no sensitive data):
+- Reproduction reviewer, date, status and differences:

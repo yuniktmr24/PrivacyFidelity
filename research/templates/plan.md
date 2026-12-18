@@ -1,0 +1,12 @@
+# Plan / pre-registration
+- ID, date, owner approval (pending until explicit), scope:
+- Research question and related work (verified citations):
+- Hypothesis, null, falsification and minimum effect:
+- Current capabilities and missing adapters:
+- Test units, fixture IDs, controls, split, oracle and label provenance:
+- Baselines, fairness constraints, budget and stopping conditions:
+- Metrics (denominators, abstentions, coverage, uncertainty):
+- Threats to validity, authorization and data handling:
+- File ownership and agents assigned:
+- Required artifacts / commands:
+- Amendments after registration (timestamp + rationale; do not overwrite original):

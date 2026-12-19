@@ -1,0 +1,2 @@
+# Preserve exported diagrams byte for byte on all platforms.
+*.pdf binary

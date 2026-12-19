@@ -4,6 +4,45 @@ Check a web form before merging a change. PrivacyFidelity uses Chromium to perfo
 
 A useful first check is an estimate form that needs a postal code and package weight. A new release starts including a building access code. The test reports which approved labels changed and whether the result repeated. The reviewable [example rules](../examples/parcel-demo/privacy.json) and [standalone test app](../examples/parcel-demo/app.py) are separate from the Action.
 
+## Automatic inline review
+
+Start with the [complete workflow](../examples/inline-review.yml). Copy it to `.github/workflows/privacy.yml`, adapt the two server commands and readiness URLs, and commit the reviewed rules to the base branch. Set the two rules paths to the **same file**. The scan uses its checkout path, such as `base/.privacy/rates.json`. The reporter uses the repository path, such as `.privacy/rates.json`. Pin both Actions to the same reviewed commit. No application-specific comment script is required.
+
+Already using the scanner? Give that step `id: privacy`, expose its output on the read-only job, and add this second job under `jobs`. Retain PR concurrency from the example to serialize reruns.
+
+```yaml
+  privacy:
+    # Keep the existing runs-on, steps and read-only permissions.
+    outputs:
+      findings: ${{ steps.privacy.outputs.review-findings }}
+
+  inline-review:
+    needs: privacy
+    if: >-
+      !cancelled() && needs.privacy.outputs.findings != '' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: yuniktmr24/PrivacyFidelity/inline-review@f2e9fcf7673e4f70fd1797090954bd6f875dd810
+        with:
+          rules: .privacy/rates.json
+          findings: ${{ needs.privacy.outputs.findings }}
+```
+
+The [reviewer](../inline-review/review.py) runs on a fresh GitHub-hosted runner without a checkout. It reads base rules, PR patches and changed blobs through GitHub. It verifies a digest of the rules, repository and revisions, then compares reviewed field names against the trusted lists. The digest detects a mismatched run. It does not authenticate an untrusted runner. Use trusted same-repository PRs on GitHub.com. Protect workflows, rules and dependencies, avoid secrets in the app job and never switch to `pull_request_target` to run a proposed app. See [GitHub secure use](https://docs.github.com/en/actions/reference/security/secure-use).
+
+The [syntax matcher](../inline-review/locate.cjs) uses a checksum-pinned TypeScript parser. It recognizes explicit same-file `fetch` calls with a literal method and `JSON.stringify` body, and `axios.post`, `.put` and `.patch`. It follows simple local constants and property assignments. It checks the endpoint, method, required keys and newly observed field against the PR's **added** lines. Supported sources include JavaScript, TypeScript, JSX, TSX and inline script blocks in HTML, Vue and Svelte. The reviewer never imports the app or executes the changed source.
+
+- **One matching line** gets a [review comment](https://docs.github.com/en/rest/pulls/comments#create-a-review-comment-for-a-pull-request) with a repair, retest steps and linked provisions. A simple standalone addition outside the proposed list can receive a deletion suggestion when the file has no deleted lines. Inspect the suggestion before applying. A static match cannot prove runtime causation.
+- **Uncertain matches** stay in the summary. Examples include unlisted keys, multiple matches, shared lines, dynamic URLs, spreads, cross-file builders, wrappers and unsupported languages. Forks, stale revisions, incomplete patches and mismatched rules cannot trigger a new comment. There is no automatic edit or merge.
+- **Limits** are 100 changed files, 20 eligible source files, 256 KiB each and 1 MiB combined. Common dependency, test, fixture and generated paths are excluded. A PR with 100 or more review comments is skipped. At most five matches per ruleset are selected, critical fields first. Bot markers suppress duplicates for the same revisions, rule and field.
+- **Outputs** are `status` and `posted-count`. The scan still controls enforcement. The commenter can run after an expected failed scan. Keep its job separate even in advisory mode. If write access is unavailable, omit the second job. The comparison summary remains available.
+
+For offline reviewer tests install the project's web dependencies or point `PF_PARSER` to the absolute path of TypeScript 5.7.3's `lib/typescript.js`. Run `python -m pytest -q tests/unit/test_inline_review.py` with Node on PATH. Parser cases skip when the parser is absent.
+
 ## PR guidance on this branch
 
 When the same additional fields appear in both candidate runs, the Action adds an annotation and a **How to fix and verify** section to the GitHub job summary. Open the check from the PR to see the submitted field comparison, proposed repair and linked sources. The Action needs no permission to write PR comments. It cannot identify a source line from the request alone.
@@ -16,7 +55,7 @@ For a hypothetical healthcare workflow, add `"hipaa_review": ["prescription_ref"
 
 These references are conditional. Added fields within a rule get a necessity check. A change to the rule gets separate review. Without additions, including repairs, inconclusive evidence and previously existing discrepancies alone, the Action emits no new legal references. It does not infer cookies, GPC behavior or a sale from a field name. The optional model cannot choose citations.
 
-The composite output `review-citations` is a single line of pipe-separated references, empty when no mapping is triggered. The [synthetic workflow](../.github/workflows/regulatory-review.yml) runs against the Action in its own checkout. Its test harness accepts an expected failing step only after asserting the route and output. The historical remote pin below predates this feature. To enable the feature in a consumer workflow, replace that pin with the full SHA of the reviewed revision containing these changes. Keep the rules in the trusted checkout and the same read-only permissions.
+The composite output `review-citations` is a single line of pipe-separated references, empty when no mapping is triggered. The separate `review-findings` output carries only displayable additions, a format version and the scope digest. It never carries values, unlisted names, source code or reviewer prose.
 
 ## Add a check to your repository
 
@@ -27,7 +66,7 @@ The composite output `review-citations` is a single line of pipe-separated refer
 ```yaml
 - name: Check the rate estimate
   id: privacy
-  uses: yuniktmr24/PrivacyFidelity@ca3c26019c6add000db4253bb96d8397db9b07ae
+  uses: yuniktmr24/PrivacyFidelity@f2e9fcf7673e4f70fd1797090954bd6f875dd810
   with:
     rules: .privacy/rates.json
     base-url: http://127.0.0.1:4173

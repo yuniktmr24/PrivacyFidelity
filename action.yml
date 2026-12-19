@@ -35,6 +35,9 @@ outputs:
   review-citations:
     description: Conditional legal references for repeated additions, separated by pipes or empty
     value: ${{ steps.audit.outputs.review_citations }}
+  review-findings:
+    description: Reviewed field additions bound to the rules and PR revisions for inline-review
+    value: ${{ steps.audit.outputs.review_findings }}
 runs:
   using: composite
   steps:
@@ -58,4 +61,6 @@ runs:
         PF_CANDIDATE: ${{ inputs.candidate-url }}
         PF_SENSITIVITY: ${{ inputs.sensitivity }}
         PF_FAIL_ON: ${{ inputs.fail-on }}
+        PF_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        PF_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
       run: bash "$GITHUB_ACTION_PATH/scripts/run_privacy_action.sh"

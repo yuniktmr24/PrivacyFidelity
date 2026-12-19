@@ -1,3 +1,4 @@
+import json
 import os
 import runpy
 import shutil
@@ -84,6 +85,7 @@ def test_parcel(tmp_path, before, after, mode, route, code):
         rc, outputs, report = audit(tmp_path, PARCEL / "privacy.json", base, head, mode)
     assert outputs["route"] == route and rc == code, report
     if route == "critical_review":
+        assert json.loads(outputs["review_findings"])["fields"] == ["access_code"]
         assert outputs["added_count"] == "1"
         assert report.split("### What changed")[0].count("`access_code`") == 2
         assert "Remove `access_code` from the PUT request builder" in report
@@ -94,6 +96,8 @@ def test_parcel(tmp_path, before, after, mode, route, code):
         assert "review_citations" not in outputs and "Provisions to review" not in report
     if after == "unexpected":
         assert "1 unlisted" in report
+    if route != "critical_review":
+        assert "review_findings" not in outputs
 
 
 def test_receiver_adapter(tmp_path):

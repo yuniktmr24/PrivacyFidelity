@@ -83,6 +83,8 @@ def test_report_is_minimized_and_cross_scores(monkeypatch, tmp_path, capsys):
     review.main("b" * 40)
     summary = (tmp_path / "summary").read_text()
     assert "| Candidate | 503 | device_id, email | Extra field | Fits |" in summary
+    assert "Permitted only by the proposed change" in summary
+    assert "Article 5(1)(c)" in summary and "HIPAA" not in summary
     assert (tmp_path / "out").read_text() == "route=policy_review\nneeds_review=true\n"
     printed = capsys.readouterr().out
     assert summary in printed and "::warning" in printed

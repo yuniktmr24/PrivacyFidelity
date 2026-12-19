@@ -50,6 +50,11 @@ def audit(tmp_path, rules, base, head, gate):
     report = (tmp_path / "summary").read_text()
     outputs = dict(line.split("=", 1) for line in (tmp_path / "output").read_text().splitlines())
     assert report in run.stdout and not run.stderr
+    if outputs.get("review_citations"):
+        level = "error" if run.returncode else "warning"
+        annotation = next(line for line in run.stdout.splitlines() if line.startswith(f"::{level} "))
+        assert "GDPR Art. 5(1)" in annotation and "CCPA § 1798.100" in annotation
+        assert "request builder" in annotation and "retest" in annotation
     for token in [
         "CANARY",
         "never-display-this",
@@ -57,6 +62,7 @@ def audit(tmp_path, rules, base, head, gate):
         "synthetic-only",
         "guest@example.test",
         "simulated-membership",
+        "fixture-only",
     ]:
         assert token not in run.stdout + report + str(outputs)
     return run.returncode, outputs, report
@@ -78,7 +84,14 @@ def test_parcel(tmp_path, before, after, mode, route, code):
         rc, outputs, report = audit(tmp_path, PARCEL / "privacy.json", base, head, mode)
     assert outputs["route"] == route and rc == code, report
     if route == "critical_review":
-        assert outputs["added_count"] == "1" and report.count("`access_code`") == 2
+        assert outputs["added_count"] == "1"
+        assert report.split("### What changed")[0].count("`access_code`") == 2
+        assert "Remove `access_code` from the PUT request builder" in report
+    if after in {"extra", "unexpected"}:
+        assert "Article 5(1)(c)" in outputs["review_citations"]
+        assert "§ 1798.100(a)(1)" in report and "HIPAA" not in report
+    else:
+        assert "review_citations" not in outputs and "Provisions to review" not in report
     if after == "unexpected":
         assert "1 unlisted" in report
 
@@ -93,3 +106,14 @@ def test_receiver_adapter(tmp_path):
         )
     assert outputs["route"] == "critical_review" and rc == 1, report
     assert "Receiver-confirmed" in report and report.count("| 503 |") == 3
+    assert "Remove `member_id` from the POST request builder" in report
+
+
+@pytest.mark.parametrize("rule,expected", [("privacy.json", False), ("pharmacy.json", True)])
+def test_healthcare_review_is_explicit(tmp_path, rule, expected):
+    with serve("clean") as base, serve("pharmacy") as head:
+        rc, outputs, report = audit(tmp_path, PARCEL / rule, base, head, "never")
+    assert rc == 0
+    assert ("HIPAA" in report) is expected
+    assert ("45 CFR § 164.502(a)" in outputs["review_citations"]) is expected
+    assert ("prescription_ref" in report) is expected

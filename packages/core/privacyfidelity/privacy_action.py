@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 
 from playwright.sync_api import Browser, Error, Route, sync_playwright
 
+from .action_guidance import Guidance, guidance
 from .field_diff import compare_fields
 from .sensitivity import Observation, Probe, assess, inventory
 
@@ -91,13 +92,14 @@ class Scenario:
     evidence: str
     required: set[str]
     critical: set[str]
+    hipaa_review: set[str]
     old: Rule
     new: Rule
 
 
 def parse(data: Any) -> Scenario:
     needed = {"path", "submit", "endpoint", "required", "critical", "rule"}
-    optional = {"steps", "proposed", "method", "evidence"}
+    optional = {"steps", "proposed", "method", "evidence", "hipaa_review"}
     require(isinstance(data, dict) and needed <= set(data) <= needed | optional)
     for key in ("path", "endpoint"):
         path = data[key]
@@ -129,6 +131,7 @@ def parse(data: Any) -> Scenario:
         evidence,
         required,
         fields(data["critical"]),
+        fields(data.get("hipaa_review", [])),
         old,
         new,
     )
@@ -301,6 +304,7 @@ def main() -> int:
     ai = os.getenv("PF_SENSITIVITY", "off")
     enabled = ai == "local"
     sensitivity = "not_needed" if enabled else "off"
+    advice = Guidance()
     route, added, rules_route = "inconclusive", "unknown", "inconclusive"
     try:
         require(ai in {"off", "local"}, "Choose off or local for sensitivity.")
@@ -320,6 +324,15 @@ def main() -> int:
                 route, detail = compare(test, runs)
                 rules_route = route
                 added = str(len(after.names - before.names))
+                advice = guidance(
+                    added=after.names - before.names,
+                    allowed=test.old.allowed,
+                    proposed=test.new.allowed,
+                    critical=test.critical,
+                    hipaa_review=test.hipaa_review,
+                    method=test.method,
+                    rule_changed=test.old != test.new,
+                )
                 if enabled and route != "critical_review" and after.names - before.names:
                     sensitivity, evidence = assess(
                         runs,
@@ -340,15 +353,19 @@ def main() -> int:
         code = 2
     review = route not in CLEAR
     summary = f"## PrivacyFidelity · {route}\n\n{MESSAGES[route]}\n\n{detail}\n"
+    if advice.markdown:
+        summary += f"\n{advice.markdown}\n"
     print(summary)
     if output := os.getenv("GITHUB_OUTPUT"):
         with open(output, "a", encoding="utf-8") as out:
             out.write(f"route={route}\nneeds_review={str(review).lower()}\nadded_count={added}\n")
             if ai != "off":
                 out.write(f"rules_route={rules_route}\nsensitivity={sensitivity}\n")
+            if advice.citations:
+                out.write(f"review_citations={advice.citations}\n")
         if review:
             level = "error" if code else "warning"
-            print(f"::{level} title=PrivacyFidelity::{MESSAGES[route]}")
+            print(f"::{level} title=PrivacyFidelity::{MESSAGES[route]} {advice.annotation}".rstrip())
     if dest := os.getenv("GITHUB_STEP_SUMMARY"):
         with open(dest, "a", encoding="utf-8") as out:
             out.write(summary)

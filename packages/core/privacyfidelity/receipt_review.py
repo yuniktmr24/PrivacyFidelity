@@ -14,6 +14,7 @@ from pathlib import Path
 from threading import Thread
 from typing import Any
 
+from .action_guidance import Guidance, guidance
 from .collection_demo import STATEMENT
 from .evaluation.observe import FIELDS, Capture, observe
 from .evaluation.studio import sample_fields
@@ -172,7 +173,7 @@ def compare(old: str, new: str, captures: tuple[Capture, Capture, Capture]) -> s
     )
 
 
-def report(base: str, candidate: str) -> tuple[str, str]:
+def report(base: str, candidate: str) -> tuple[str, str, Guidance]:
     first, second = variant_at(base), variant_at(candidate)
     # Only the validated mapping and notice are variable. Never run candidate code.
     if git("diff", "--name-only", base, candidate, "--", str(APP), f":(exclude){CONFIG}"):
@@ -204,22 +205,36 @@ def report(base: str, candidate: str) -> tuple[str, str]:
         lines.append(
             "\nReview the changed notice separately, even if each version fits its own rule."
         )
-    return route, "\n".join(lines)
+    advice = Guidance()
+    if route != "inconclusive":
+        advice = guidance(
+            added=set(captures[1].received) - set(captures[0].received),
+            allowed=ALLOWED[first.notice],
+            proposed=ALLOWED[second.notice],
+            critical={"member_id"},
+            hipaa_review=set(),
+            method="POST",
+            rule_changed=first.notice != second.notice,
+        )
+    return route, "\n".join(lines), advice
 
 
 def main(candidate: str) -> None:
     try:
-        route, details = report(git("rev-parse", "HEAD").decode().strip(), candidate)
+        route, details, advice = report(git("rev-parse", "HEAD").decode().strip(), candidate)
     except (ValueError, OSError, RecursionError, subprocess.SubprocessError):
         route, details = "inconclusive", "Unsupported input or unavailable test environment."
+        advice = Guidance()
     needs_review = route not in {"no_new_discrepancy", "retested_fix"}
     summary = f"## Larkspur receipt · {route}\n\n{REASONS[route]}\n\n{details}\n"
+    if advice.markdown:
+        summary += f"\n{advice.markdown}\n"
     print(summary)
     if "GITHUB_OUTPUT" in os.environ:
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
             output.write(f"route={route}\nneeds_review={str(needs_review).lower()}\n")
         if needs_review:
-            print(f"::warning title=Privacy review::{REASONS[route]}")
+            print(f"::warning title=Privacy review::{REASONS[route]} {advice.annotation}".rstrip())
     if "GITHUB_STEP_SUMMARY" in os.environ:
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as output:
             output.write(summary)

@@ -32,6 +32,9 @@ outputs:
   added-count:
     description: Number of additional fields, or unknown
     value: ${{ steps.audit.outputs.added_count }}
+  review-citations:
+    description: Conditional legal references for repeated additions, separated by pipes or empty
+    value: ${{ steps.audit.outputs.review_citations }}
 runs:
   using: composite
   steps:

@@ -24,6 +24,7 @@ document.querySelector('#quote').onclick = async () => {
 CHANGES = {
     "clean": "",
     "extra": "payload.access_code = 'synthetic-only'",
+    "pharmacy": "payload.prescription_ref = 'fixture-only'",
     "unexpected": "payload.internal_CANARY = 'never-display-this'",
     "missing": "delete payload.postal_code",
     "broken": "return",

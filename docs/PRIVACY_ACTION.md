@@ -4,6 +4,20 @@ Check a web form before merging a change. PrivacyFidelity uses Chromium to perfo
 
 A useful first check is an estimate form that needs a postal code and package weight. A new release starts including a building access code. The test reports which approved labels changed and whether the result repeated. The reviewable [example rules](../examples/parcel-demo/privacy.json) and [standalone test app](../examples/parcel-demo/app.py) are separate from the Action.
 
+## PR guidance on this branch
+
+When the same additional fields appear in both candidate runs, the Action adds an annotation and a **How to fix and verify** section to the GitHub job summary. Open the check from the PR to see the submitted field comparison, proposed repair and linked sources. The Action needs no permission to write PR comments. It cannot identify a source line from the request alone.
+
+For example, when the rate request starts including `access_code`, remove it from the PUT request builder. Select only the required estimate inputs and add a regression assertion on the submitted keys. Retest with the original rules. A changed disclosure alone cannot demonstrate removal.
+
+The summary links to [GDPR Article 5(1)(a) and (c)](https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/pdf#page=35) and [California Civil Code § 1798.100(a)(1) and (c)](https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1798.100.). Review transparency, notice, necessity and proportionality. An added key can belong to an already disclosed category. Confirm the data, purpose, jurisdiction, covered parties and exceptions before reaching a legal conclusion.
+
+For a hypothetical healthcare workflow, add `"hipaa_review": ["prescription_ref"]` at the top level of the **trusted base rules**. See the [pharmacy example](../examples/parcel-demo/pharmacy.json). A matching addition raises questions about [coverage and PHI](https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-C/part-160/subpart-A/section-160.103) and [permitted disclosures, minimum necessary, exceptions and business associate safeguards](https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-C/part-164/subpart-E/section-164.502). This selection alone never makes a label printable, changes enforcement or establishes HIPAA coverage. Never use live health data in the test.
+
+These references are conditional. Added fields within a rule get a necessity check. A change to the rule gets separate review. Without additions, including repairs, inconclusive evidence and previously existing discrepancies alone, the Action emits no new legal references. It does not infer cookies, GPC behavior or a sale from a field name. The optional model cannot choose citations.
+
+The composite output `review-citations` is a single line of pipe-separated references, empty when no mapping is triggered. The [synthetic workflow](../.github/workflows/regulatory-review.yml) runs against the Action in its own checkout. Its test harness accepts an expected failing step only after asserting the route and output. The historical remote pin below predates this feature. To enable the feature in a consumer workflow, replace that pin with the full SHA of the reviewed revision containing these changes. Keep the rules in the trusted checkout and the same read-only permissions.
+
 ## Add a check to your repository
 
 1. In an isolated Linux job, start the two app builds on separate loopback ports. Wait for each to be ready. Use the same synthetic fixtures and matching initial state. PrivacyFidelity does not build the app or establish which commit runs on each port.

@@ -73,3 +73,7 @@ On December 17, 2026, Yunik Tamrakar proposed a GitHub Actions privacy regressio
 ## Reusable privacy Action
 
 On December 17, 2026, Yunik Tamrakar requested an Action other teams can run in their own repositories. Codex extracted the comparison logic, implemented the configurable browser adapter, wrote the parcel form and integration examples, and exercised them on project-authored cases. These are controlled demonstrations. Independent reproduction and adoption remain open.
+
+## Regulatory references in PR checks
+
+On December 18, 2026, the project lead proposed adding specific legal references and repair guidance to regression checks. Codex adapted the offline collection mappings, implemented the annotations and summary, and prepared synthetic test cases. The references are prompts for review. Independent legal assessment and evaluation of the suggested repairs remain open.

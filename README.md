@@ -1,16 +1,49 @@
 # PrivacyFidelity
 
-PrivacyFidelity is a local prototype for reviewing privacy policies and testing two privacy commitments in a synthetic web application. It links extracted statements to the source text, records human corrections and exports the results as JSON or HTML.
+PrivacyFidelity helps you compare **what a privacy notice promises** with **what software does in a specific test**. Start with a quoted statement, inspect the evidence, then retest a change. For example, a receipt form might promise to collect only an email address while its request also sends a device identifier.
 
-Start with the [credential-free walkthrough](docs/DEMO_WALKTHROUGH.md). The rules baseline requires no AI service. Optional providers include local Ollama and hosted OpenAI.
+[Run the local demo](#run-the-local-demo) · [Find a tool](#find-a-tool) · [Set up PR reviews](docs/ecosystem/14-inline-reviewer.md) · [Download the design review](docs/ecosystem/design-review.pdf)
 
-In 0.6.0, browser tests run only against the bundled consent and receipt fixtures. Analyzing a website’s policy does not test that website’s behavior. Extraction accuracy has not been independently evaluated.
+[![Four workflows for reviewing a policy, running a Juniper simulation, measuring signals and checking pull requests. Open the two-page overview.](docs/ecosystem/map.png)](docs/ecosystem/overview.pdf)
 
-## Run the UI
+## Where to start
 
-Python 3.12+, Node 22 and pnpm 10.11.0 are required. Install from a source checkout. The standalone Python wheel omits the web UI.
+- **Review a notice** with the [released app](#run-the-local-demo). Check the exact quotation before accepting an interpretation. Fetching a public notice does not test that website.
+- **Try a repair** in the [preview workspace](docs/ecosystem/README.md#preview-workspace). Run a fictional checkout, inspect the extra field and retest the correction.
+- **Check pull requests** with the [two-job workflow](https://github.com/yuniktmr24/PrivacyFidelity/blob/352d695d4d02c800b66fa5dd8491f7b3da8fd9ba/examples/inline-review.yml). Your repository supplies a trusted rules file and two running builds. The browser job compares submissions. A separate job can comment on a uniquely matched line in supported JavaScript and TypeScript sources.
+
+## Find a tool
+
+Each page includes a diagram, inputs, outputs, instructions and an evidence limit. **Release** means v0.6.0. **Preview** and **Action** use separate [pinned revisions](docs/ecosystem/README.md). Design and exercise pages identify what you can try without unpublished software.
+
+| Tool or resource | Use it to | Availability |
+| --- | --- | --- |
+| [Policy reviewer](docs/ecosystem/01-policy-reviewer.md) | Review a quotation and preserve corrections | Release |
+| [Test planner](docs/ecosystem/02-test-planner.md) | Decide whether a claim can be tested | Release |
+| [Consent check](docs/ecosystem/03-consent-check.md) | Compare unset, reject and accept states | Release |
+| [Collection check](docs/ecosystem/04-collection-check.md) | Spot an unexpected receipt field | Release |
+| [Juniper Studio](docs/ecosystem/05-juniper-studio.md) | Investigate and retest a simulated checkout | Preview |
+| [Semantic planner](docs/ecosystem/06-semantic-planner.md) | Map a policy clause to a possible test | Design only |
+| [Browser agent](docs/ecosystem/07-browser-agent.md) | Explore storage on a trusted local app | Preview · local model |
+| [Pinewake](docs/ecosystem/08-pinewake.md) | Practice a banking review on fictional data | Exercise only |
+| [GPC comparisons](docs/ecosystem/09-gpc-comparisons.md) | Compare behavior with an opt-out signal | Preview |
+| [Identifier tracing](docs/ecosystem/10-identifier-tracing.md) | Check whether a cookie value reaches a request | Preview |
+| [Desktop probe](docs/ecosystem/11-desktop-probe.md) | Replay synthetic desktop evidence | Preview · replay |
+| [Desktop Action](docs/ecosystem/12-desktop-action.md) | Compare mock requests from two desktop builds | Design only |
+| [Browser Action](docs/ecosystem/13-browser-action.md) | Compare one JSON request across builds | Action |
+| [Inline reviewer](docs/ecosystem/14-inline-reviewer.md) | Post a repair suggestion on an added line | Action |
+| [Regulatory review](docs/ecosystem/15-regulatory-review.md) | Trace a finding to conditional legal references | Action · local prototype |
+| [Action review kit](docs/ecosystem/16-action-review-kit.md) | Compare a manual judgment with browser evidence | Guided exercise |
+
+[Two-page overview](docs/ecosystem/overview.pdf) · [Detailed design and API sequences](docs/ecosystem/design-review.pdf) · [Individual PDF sheets](docs/ecosystem/print/) · [Source versions and setup](docs/ecosystem/README.md)
+
+## Run the local demo
+
+Use a source checkout with Python 3.12, Node.js 22 and pnpm 10.11.0. These commands assume macOS or Linux. The sample uses the rules baseline and requires no model or API key.
 
 ```sh
+git clone --branch v0.6.0 https://github.com/yuniktmr24/PrivacyFidelity.git privacyfidelity-release
+cd privacyfidelity-release
 python3.12 -m venv .venv
 .venv/bin/python -m pip install -r requirements.lock
 .venv/bin/python -m pip install --no-deps -e .
@@ -20,99 +53,18 @@ pnpm --dir apps/web run build
 .venv/bin/privacyfidelity serve --port 8766
 ```
 
-Open http://127.0.0.1:8766. Choose **Try synthetic sample**, then **Analyze policy** for a reproducible demo. Alternatively paste policy text or a public URL. Select **This link goes directly to the policy** when supplying the policy itself. Select a candidate quotation to highlight its exact source span, filter results, download JSON/HTML, or delete the run. Keep the server terminal running; Ctrl-C stops it and clears in-memory sessions.
+1. Open [the local app](http://127.0.0.1:8766). Choose **Rules baseline**, **Try collection sample**, then **Analyze policy**.
+2. Review and confirm the email-only statement. Open **Preview collection test** and run the expected variant.
+3. Export the evidence before rerunning. Choose the intentional fault and compare the submitted keys. Look for the extra `device_id`.
 
-A public direct URL verified locally on 2026-11-25 is https://policies.python.org/python.org/Privacy-Notice/. Public content and availability can change; this is a retrieval smoke check, not an accuracy benchmark. Python.org links to this separate policy subdomain, so automatic same-host discovery from its homepage does not follow that link.
+The release runs two bundled browser tests, consent and collection. Use the [credential-free walkthrough](docs/DEMO_WALKTHROUGH.md) for both. The [local guide](docs/LOCAL_GUIDE.md) covers optional providers, CLI commands, exports, testing and data handling.
 
-## Review interpretations before testing
+## Interpreting results
 
-Cards are **Extracted policy statements**, always marked **Behavior not tested**. Declared practices, obligations, permissions and prohibitions are separate interpretations; missing fields are extraction uncertainty, not proof of policy omissions. Conditions with uncertain scope and section references remain visible for review.
+A finding is scoped to the observed workflow. Missing evidence can leave a test inconclusive. A policy change alone cannot demonstrate a repair. Retest with the original rule and confirm the required inputs still work.
 
-Click **Review interpretation** to confirm, correct or exclude a statement. Supply a reviewer identifier and reason. Corrections can change interpretation fields but cannot change the original quotation or source identity. Each decision appends a timestamped revision; original extractions remain intact. Concurrent edits require an explicit reload, preserving your draft. Open editors block filter/new-scan/delete actions; save or explicitly cancel first.
+Use authorized targets and synthetic data. Inspect reports before sharing them. Treat regulatory links as questions for a qualified reviewer. Coverage and liability require a separate assessment.
 
-Reviews are local session records (one-hour expiry and lost on server restart); export JSON/HTML to retain originals and history. Reviewer identities are self-reported. Confirmation does not establish semantic accuracy, independent review, compliance or eligibility for automated testing. Public behavior scanning remains disabled.
+## Project resources
 
-See [review validation](docs/REVIEW_VALIDATION.md) and [semantic evaluation protocol](docs/SEMANTIC_EVALUATION.md). Twenty proposed evaluation cases await independent human review; development scores are not accuracy claims.
-
-## Hosted AI with OpenAI
-
-Run `.venv/bin/privacyfidelity configure-openai` in an interactive terminal and enter your key at the hidden prompt. Refresh model status in the UI, select **Hosted AI — OpenAI**, choose GPT-5.4 mini (default) or GPT-5.4, and acknowledge paid external processing. The key stays server-side in the Git-ignored, owner-only `.private/openai-key` file. An environment `OPENAI_API_KEY` takes precedence.
-
-OpenAI accepts up to 100,000 characters and 100,000 UTF-8 bytes per policy. Longer inputs are rejected without truncation. The default persistent local testing ceiling is $1. Failed calls with uncertain billing retain their reservation. Reports show token usage and estimated cost. Policy text is sent to OpenAI; storage is disabled in requests, but provider retention still applies. See [setup, costs, test evidence and limitations](docs/OPENAI_VALIDATION.md).
-
-Current live check: OpenAI returned HTTP 429 (quota or rate limit); successful hosted extraction remains unverified. Rules and Ollama remain available.
-
-## Local AI with Ollama
-
-The Ollama adapter and UI are implemented. On this host Ollama 0.40.18 and qwen3:8b are installed; the runtime is bound to loopback with cloud disabled. The retry completed successfully after disk space was freed. Real CLI and Chromium UI smoke tests passed on synthetic policies. **These demonstrate working inference, not extraction accuracy**: the CLI run misclassified a retention statement’s modality. Human review remains necessary.
-
-```sh
-# Install Ollama if needed (macOS Homebrew example):
-brew install ollama
-# Keep this running in a separate terminal:
-OLLAMA_HOST=127.0.0.1:11434 OLLAMA_NO_CLOUD=1 ollama serve
-# In another terminal:
-ollama pull qwen3:8b
-```
-
-Start PrivacyFidelity as above, refresh model status, select **Local AI — Ollama**, and analyze the synthetic sample. Rules remain the default. CLI: `privacyfidelity policy --provider ollama --file benchmark/fixtures/policy.txt --output artifacts/ollama-policy.json`. An unavailable model, invalid quotation, schema error or truncated generation fails explicitly; there is no silent rules fallback.
-
-Ollama runs are limited to 12,000 Unicode characters **and** 12,000 UTF-8 bytes, 32 candidates, 4,096 generated tokens and a 180-second inference request. Non-ASCII input may hit the byte limit sooner. A 32,768-token context provides conservative headroom; this is not an accuracy or determinism guarantee. One model request runs at a time. The adapter calls only 127.0.0.1:11434 with the fixed qwen3:8b tag, never a client-specified host/model or a hosted API. No tools are provided to the model. Server-side validation resolves unique exact quotations to source offsets; semantic correctness still needs human review.
-
-Reports include model digest (checked before and after inference), runtime version, prompt version/hash, generation settings, elapsed time and input size. No model-authored framework mappings are accepted. AI-only policy contracts do not enable behavioral scans. See [Ollama validation and setup record](docs/OLLAMA_VALIDATION.md).
-
-## Scope and data handling
-
-- English keyword/sentence rules produce review candidates, uncertainty, source offsets, timestamps and hashes. Negation, exceptions, action scope, actors and purposes can be misread or missed. No policy completeness or compliance score is inferred.
-- URL retrieval accepts public HTTP(S) HTML on ports 80/443, without credentials/query parameters. All DNS answers and redirects are checked; connections use a vetted numeric address with original-host TLS verification. Retrieval is limited to 20 seconds, 1 MiB and 100,000 normalized characters. It follows at most one same-host privacy link after bounded redirects. It does not execute JavaScript, load subresources, log in, read PDFs or accept compressed responses. Paste text if retrieval is unsupported.
-- The API binds to loopback, uses session-scoped reports and CSRF tokens, rejects cross-origin requests, and bounds jobs/workers. Sessions expire after one hour; expired records are purged on the next API access or process shutdown. UI replacement/reset deletes the prior job; an in-flight bounded retrieval may finish before its temporary worker data is released. Downloads are files you retain separately.
-- Source text is kept in process memory, not persisted by the API. CLI output/downloads contain the source snapshot. Use public or authorized text. Rules and Ollama do not send policy text to an external AI service. Selecting OpenAI with acknowledgement sends the submitted policy text to that provider.
-- Public behavioral scans are disabled. Candidate NIST associations are partial assessment context, pinned to January 2022 guidance, not control satisfaction, certification or endorsement. This local boundary is not a reviewed public-worker deployment.
-
-## CLI and synthetic behavioral demo
-
-```sh
-.venv/bin/privacyfidelity policy --file benchmark/fixtures/policy.txt --output artifacts/policy.json
-.venv/bin/privacyfidelity policy --url https://policies.python.org/python.org/Privacy-Notice/ --direct-policy --output artifacts/public-policy.json
-.venv/bin/privacyfidelity demo --fixture correct --output artifacts/demo-correct.json
-.venv/bin/privacyfidelity demo --fixture fault --output artifacts/demo-fault.json
-.venv/bin/privacyfidelity replay --bundle artifacts/demo-fault.bundle.json --output artifacts/replayed.json
-```
-
-The separate browser demo uses the exact mock commitment “Advertising cookies are used only after consent.” No-action/reject/accept arms run in fresh Chromium contexts against owned synthetic fixtures. Correct yields `consistent_under_tested_conditions`; fault yields `contradicted`. It does not accept arbitrary target URLs. Replay recomputes findings from a sanitized bundle without revisiting a website or authenticating the author. Policy-only v0.3 contracts do not automatically compile into runtime v0.2 experiments.
-
-## Verification and structure
-
-Build the UI first, install Chromium, then run:
-
-```sh
-.venv/bin/ruff check packages/core tests
-.venv/bin/mypy packages/core
-.venv/bin/python -m pytest -q
-.venv/bin/privacyfidelity schemas
-.venv/bin/privacyfidelity policy-schemas
-```
-
-Latest recorded functional suite: **332 tests and 6 subtests passed** (see [collection validation](docs/COLLECTION_DEMO_VALIDATION.md)); Ruff, strict mypy and frontend TypeScript/build passed. See [current Ollama integration validation](docs/OLLAMA_VALIDATION.md), [prior policy UI validation](docs/POLICY_UI_VALIDATION.md) and [historical fixture validation](docs/VALIDATION.md). The suite uses synthetic/owned fixtures; the external retrieval smoke check is separate. The [example CI workflow](docs/ci.example.yml) describes the source checks. Hosted CI is inactive in this snapshot. The Compose file is an experimental CLI example. Cross-platform portability and public deployment security remain open.
-
-`packages/core/privacyfidelity` contains typed API/retrieval/rules/runtime/reporting code; `apps/web` contains Vue; `packages/schemas/v0.6.0` contains current policy/model contracts (v0.3.0–v0.5.0 are retained historically) and v0.2.0 runtime contracts remain supported. `benchmark/policy_snippets.json` has 20 AI-assisted synthetic examples, not independently reviewed ground truth. See the [threat model](docs/threat-model.md), [dependencies](docs/dependencies.md) and [development credits](CONTRIBUTIONS.md).
-
-## Using the synthetic tests
-
-### Reviewed consent test in the UI
-
-Choose **Rules baseline → Try synthetic sample → Analyze policy**. Review and confirm the advertising-cookie statement, then click **Preview consent test**. Select the correct or deliberately faulty synthetic app, acknowledge the scope and run. The UI displays isolated consent scenarios, cookie/consent snapshots and an evidence-based synthetic result. Download synthetic evidence separately from the policy report. Only this exact reviewed sample template is supported; no public website or authenticated account is tested. See [demo instructions and limits](docs/CONSENT_DEMO_VALIDATION.md).
-
-### General test planning
-
-After saving a statement review, **Test planning** identifies candidate collection, sharing, consent, withdrawal, deletion or retention checks, their evidence requirements and observability limits. Plans can be downloaded as JSON. Only the fixed synthetic consent and email-only collection templates currently execute; other statements show missing adapters, required backend evidence or unsupported routing. See [planning scope](docs/TEST_PLANNING.md).
-
-### Synthetic collection test
-
-Choose **Rules baseline → Try collection sample → Analyze policy**, confirm the explicitly email-only statement, and open **Preview collection test**. Run the expected and intentionally faulty variants to compare submitted field names, with contradiction highlighting, video and evidence export. Only the owned receipt form is contacted; a general “we collect email” statement does not establish email-only scope. See [collection demo scope and reproduction](docs/COLLECTION_DEMO_VALIDATION.md).
-
-## License and citation
-
-PrivacyFidelity is licensed under the [Apache License, Version 2.0](LICENSE).
-
-For software citations, use [CITATION.cff](CITATION.cff) and identify the version you used. The [release notes](docs/RELEASE_NOTES.md), [validation record](docs/RELEASE_VALIDATION.md) and [synthetic examples](examples/release/README.md) describe the scope and limitations of 0.6.0.
+[Release notes](docs/RELEASE_NOTES.md) · [Validation record](docs/RELEASE_VALIDATION.md) · [Threat model](docs/threat-model.md) · [Contributing](CONTRIBUTING.md) · [Credits](CONTRIBUTIONS.md) · [Apache 2.0 license](LICENSE) · [Citation](CITATION.cff)

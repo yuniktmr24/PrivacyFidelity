@@ -8,7 +8,7 @@ from privacyfidelity.collection_demo import (
     assess,
     preview,
 )
-from privacyfidelity.policy_contracts import ReviewEvent
+from privacyfidelity.policy_contracts import PolicyAnalysis, ReviewEvent
 from privacyfidelity.policy_rules import analyze_policy, snapshot_from_text
 from privacyfidelity.test_planning import plan_statement
 from pydantic import ValidationError
@@ -42,6 +42,37 @@ def test_exclusive_scope_and_review_required():
     with pytest.raises(ValueError):
         preview(analysis,cid)
     assert plan_statement(analysis,cid).capabilities[0].executable_adapter is None
+
+
+# The existing test supplies the allowed case and its non-exclusive quotation pair.
+# Each correction below isolates one other clause of the receipt preview decision.
+@pytest.mark.parametrize("correction", [
+    pytest.param({"actor": "partner"}, id="actor"),
+    pytest.param({"action": "share"}, id="action"),
+    pytest.param({"data_categories": ["email address", "device identifier"]}, id="data"),
+    pytest.param({"modality": "permit"}, id="modality"),
+    pytest.param({"condition": "after registration"}, id="condition"),
+    pytest.param({"recipient": "marketing partner"}, id="recipient"),
+    pytest.param({"purpose": "marketing"}, id="purpose"),
+    pytest.param({"exceptions": ["unless fraud is suspected"]}, id="exception"),
+    pytest.param({"temporal_constraints": ["within thirty days"]}, id="timing"),
+    pytest.param({"unresolved_references": ["Appendix A"]}, id="reference"),
+])
+def test_receipt_scope_racc(correction):
+    analysis, cid = reviewed()
+    previous = analysis.reviews[0]
+    changed = previous.interpretation.model_copy(update=correction)
+    analysis.reviews.append(previous.model_copy(update={
+        "revision": 2, "decision": "corrected", "interpretation": changed,
+        "note": "Corrected one part of the receipt interpretation",
+    }))
+    # Validate the review history before testing scope so an invalid edit cannot pass.
+    analysis = PolicyAnalysis.model_validate_json(analysis.model_dump_json())
+
+    with pytest.raises(ValueError, match="Only the exact reviewed"):
+        preview(analysis, cid)
+    plan = plan_statement(analysis, cid)
+    assert all(c.executable_adapter is None for c in plan.capabilities)
 
 
 @pytest.mark.parametrize('fields,verdict', [(('email',),'consistent_under_tested_conditions'),

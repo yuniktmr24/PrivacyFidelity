@@ -11,5 +11,6 @@ Codex and its coding agents generated substantial portions of the Python impleme
 - On November 25, 2026, development covered source-linked policy analysis, local and hosted provider adapters, human review history, deterministic test planning, consent and collection fixtures, evidence export and preliminary assessment mappings.
 - On December 15, 2026, the project lead selected Apache-2.0.
 - On December 16, 2026, Codex prepared the source distribution, citation metadata, documentation, CI runner update, Docker exclusions and an explicitly synthetic key fixture. The release replaces a development-only excerpt with a new synthetic library example.
+- On December 20, 2026, Yunik Tamrakar requested clause coverage for the existing receipt decision. Codex implemented the ten additional unit cases, ran the omission experiment and documented the results.
 
 Independent review of labels, mapping applicability, extraction accuracy and cross-platform reproducibility remains open. See [release checks](docs/RELEASE_VALIDATION.md).

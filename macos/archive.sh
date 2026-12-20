@@ -4,7 +4,7 @@ SRC="$(cd "$(dirname "$0")" && pwd)"
 B="$(cd "$1" && pwd)"
 mkdir -p "$2"
 OUT="$(cd "$2" && pwd)"
-NAME="PrivacyFidelity-0.8.1a2-macOS-arm64-LOCAL.zip"
+NAME="PrivacyFidelity-0.9.0a1-macOS-arm64-LOCAL.zip"
 test ! -e "$OUT/$NAME"
 cmp "$SRC/Info.plist" "$B/PrivacyFidelity.app/Contents/Info.plist" || {
     echo "Version mismatch. Rebuild the local app before archiving." >&2

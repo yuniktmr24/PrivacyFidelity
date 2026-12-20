@@ -132,3 +132,10 @@ dialog{width:min(430px,92%);color:inherit}dialog::backdrop{background:#0c262680}
 .scope dd {margin:0;overflow-wrap:anywhere;font-weight:600}
 .scope q {display:block;font-weight:400;color:var(--teal)}
 #planner-mode {max-width:100%;width:100%}
+.rule-plan{padding:16px;border:1px solid #bfdbd2;background:#f5faf7;border-radius:12px;overflow-wrap:anywhere}
+.rule-plan h3,.rule-plan p{margin:8px 0}
+.rule-plan small{font-size:13px;color:var(--muted)}
+.scenarios{margin:12px 0;padding:5px 12px;background:white;border-radius:8px}
+.scenarios div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px;padding:7px 0;border-bottom:1px solid #dce8e3}
+.scenarios div:last-child{border-bottom:none}
+.scenarios b{color:var(--teal);font-size:14px}

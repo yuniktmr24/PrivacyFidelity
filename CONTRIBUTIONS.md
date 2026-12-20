@@ -12,6 +12,8 @@ Codex and its coding agents generated substantial portions of the Python impleme
 - On December 15, 2026, the project lead selected Apache-2.0.
 - On December 16, 2026, Codex prepared the source distribution, citation metadata, documentation, CI runner update, Docker exclusions and an explicitly synthetic key fixture. The release replaces a development-only excerpt with a new synthetic library example.
 
+- On December 20, 2026, the project lead requested automated policy translation and a three-way comparison. Codex implemented the 0.9 predicate and browser workflows, prepared the test inputs and provisional reference decisions, and ran the developer comparison. The labels have not had independent review.
+
 Independent review of labels, mapping applicability, extraction accuracy and cross-platform reproducibility remains open. See [release checks](docs/RELEASE_VALIDATION.md).
 
 ## Desktop probe

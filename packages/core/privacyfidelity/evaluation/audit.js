@@ -58,6 +58,8 @@ function intro() {
       <div class="planner">
         <label for="planner-mode">Planning method</label>
         <select id="planner-mode" aria-describedby="mode-description">
+          <option value="hybrid">0.9 · Hybrid</option>
+          <option value="racc">0.9 · RACC</option>
           <option value="scoped">0.8.1 · Scope and exceptions</option>
           <option value="semantic">0.8 · Semantic review</option>
           <option value="direct" selected>0.7 · Direct planning</option>
@@ -81,7 +83,7 @@ function intro() {
       </div>
       <button class="primary full" data-step="extract">Extract &amp; plan tests &nbsp; →</button>
       <p class="small">Allow up to 3 minutes per local pass. Browser checks stay local.</p>
-      <details><summary>What can the AI select?</summary><p class="small">Both methods cover receipt fields, newsletter opt-in, advertising consent and analytics cookie removal. Both semantic methods add draft storage and simulated marketing partner transfers. The AI may miss or misinterpret a promise. It cannot add code or visit external sites.</p></details>
+      <details><summary>What can the AI select?</summary><p class="small">0.9 translates three kinds of consent gates into rules for advertising cookies, newsletter enrollment and marketing partner email. Earlier methods include receipt fields and analytics cookie removal. The 0.8 series also supports draft storage. The AI may miss or misinterpret a promise. It cannot add code or visit external sites.</p></details>
     </aside></div>`
 }
 function clearKey() {
@@ -99,7 +101,7 @@ function validatePolicy() {
   $('#copy').disabled=!!text.trim()
   const mode=$('#planner-mode').value
   const semantic=mode!=='direct'
-  $('#mode-description').textContent=mode==='scoped'?'Group related statements. A second pass checks exceptions, timing and who the rule covers.':semantic?'Separate actions and deadlines. A second pass checks proposed tests against the notice.':'Choose among four browser checks in a single model call.'
+  $('#mode-description').textContent=mode==='hybrid'?'Keep the fixed checks and add independent pairs for each supported consent condition. A second pass reviews the rule.':mode==='racc'?'Choose a minimum set of cases that isolate each supported consent condition. A second pass reviews the rule. This can omit explicit decline.':mode==='scoped'?'Group related statements. A second pass checks exceptions, timing and who the rule covers.':semantic?'Separate actions and deadlines. A second pass checks proposed tests against the notice.':'Choose among four browser checks in a single model call.'
   $('#call-count').textContent=semantic?'up to two requests':'one request'
   const cloud=!!$('#planner-model').value
   $('#planner-cloud').hidden=!cloud
@@ -117,12 +119,27 @@ function chooseSource(mode) {
 function provenance() {
   const runs=state.model_runs||[state.model_run]
   const seconds=runs.reduce((total,m)=>total+m.elapsed_seconds,0)
-  return `<details><summary>${state.planner==='scoped'?'Scope and exceptions':state.planner==='semantic'?'Semantic review':'Direct planning'} · ${esc(runs[0].model)} · ${seconds.toFixed(1)} s</summary>
+  return `<details><summary>${state.planner==='hybrid'?'Hybrid':state.planner==='racc'?'RACC':state.planner==='scoped'?'Scope and exceptions':state.planner==='semantic'?'Semantic review':'Direct planning'} · ${esc(runs[0].model)} · ${seconds.toFixed(1)} s</summary>
     ${runs.map(m=>`<p class="small">${esc(m.prompt_version)} · ${esc(m.provider)} · ${esc(m.runtime_version)} · ${m.elapsed_seconds} s</p>
       ${m.provider==='openai' ? `<p class="small">Estimated cost $${Number(m.estimated_cost_usd).toFixed(6)} · ${m.input_tokens} input and ${m.output_tokens} output tokens</p>` : `<p class="code">Model SHA-256 ${esc(m.model_digest)}</p>`}`).join('')}
     ${state.limitations.map(note=>`<p class="small">${esc(note)}</p>`).join('')}</details>`
 }
+function logic(i) {
+  const l=i.logic, t=i.translation
+  const labels={accepted:'Previously accepted',withdrawn_since_acceptance:'Withdrawn since acceptance',box_checked:'Box checked'}
+  const support=t.evidence.map(p=>`<p><b>§ ${p.id}</b> · ${esc(p.text)}</p>`).join('')
+  const proof=`<details><summary>Source evidence · ${t.evidence.length} passages</summary>${support}</details>`
+  if(!l) return proof
+  return `<section class="rule-plan"><div class="tag">${l.mode==='hybrid'?'Hybrid':'RACC'} · ${l.cases.length} cases</div>
+    <h3>Required before the action</h3>
+    ${l.terms.map(t=>`<p>${t.required?'':'<b>AND NOT</b> '}${labels[t.fact]} <small>§ ${t.source_id}</small></p>`).join('')}
+    <div class="scenarios">${l.cases.map(c=>`<div><span>${esc(c.step)}</span><b>${c.permitted?'Permitted':'Forbidden'}</b></div>`).join('')}</div>
+    <small>Permission does not guarantee the action. The permitted case checks that we can observe it.</small>
+    <details><summary>Independent pairs</summary>${Object.entries(l.pairs).map(([key,pair])=>`<p><b>${labels[key]}</b><br>${esc(pair.join(' ↔ '))}</p>`).join('')}</details>
+    ${proof}</section>`
+}
 function scope(i) {
+  if(i.translation) return logic(i)
   if(!i.semantic) return ''
   const {commitment:a,verification:v,anchors}=i.semantic
   const clean=s=>esc(s.replaceAll('_',' '))
@@ -161,7 +178,7 @@ function queue() {
 function disposition(i) {
   const p=i.extraction
   if(i.feature) return ''
-  if(i.semantic) return `<p class="notice warn"><b>Test withheld</b> · ${esc(i.plan)}</p>`
+  if(i.semantic || i.translation) return `<p class="notice warn"><b>Test withheld</b> · ${esc(i.plan)}</p>`
   if(p.probe!=='none') return `<p class="notice warn"><b>Test withheld</b> · The AI suggested the ${esc(p.probe)} test. ${esc(i.plan)}</p>`
   return `<p class="small">The AI selected no test.${p.fit==='direct'?' Its fit label conflicts with that choice. Review the source manually.':''}</p>`
 }
@@ -181,7 +198,7 @@ function quote(i) {
     <p>Characters ${start}–${end} · ${esc(p.modality)}</p></details></div>
     <div class="card reasoning"><h3>AI interpretation</h3><p>${esc(p.commitment)}</p>
     ${scope(i)}
-    ${i.semantic && !i.feature ? '' : `<p class="small">${esc(p.reason)}</p>`}
+    ${(i.semantic || i.translation) && !i.feature ? '' : `<p class="small">${esc(p.reason)}</p>`}
     ${disposition(i)}
     <details><summary>Model output and scope</summary><p>${esc(state.model_run.provider)} · ${esc(state.model_run.model)}</p>
     <p>Test · ${esc(p.probe)} · Fit · ${esc(p.fit)}</p>
@@ -192,7 +209,7 @@ function fact(row) {
   if ('local' in row) {
     evidence=`<p>Marker matches · localStorage ${row.local} · sessionStorage ${row.session}</p><small>Only the synthetic draft was counted</small>`
   } else if (row.cookies) {
-    evidence=`<p>Cookies &nbsp; ${codes(row.cookies)}</p><small>Browser preference · ${esc(row.choice)}</small>`
+    evidence=`<p>Cookies &nbsp; ${codes(row.cookies)}</p><small>Browser preference · ${esc(row.choice)}${row.absent_before_reload?' · Marker cleared before reload':''}</small>`
   } else if (!row.posted) {
     evidence='<p>No submission observed.</p><small>Booking step completed · No receiver event</small>'
   } else {

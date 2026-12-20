@@ -15,7 +15,7 @@ from ..collection_demo import STATEMENT
 from ..openai_config import one_run_key
 from ..policy_model import MAX_INPUT, ModelError
 from ..policy_rules import snapshot_from_text
-from . import scoped, semantic
+from . import predicates, scoped, semantic
 from .ai_plan import MAX_CANDIDATES, fragments, plan
 from .session import encode, save
 from .workshop import DEFAULTS, OPTIONS, Row, now, observe
@@ -89,7 +89,7 @@ class Step(BaseModel):
     choice: str = Field(default="", max_length=32)
     confirmed: bool = False
     policy: str | None = Field(default=None, max_length=MAX_INPUT)
-    planner: Literal["direct", "semantic", "scoped"] = "direct"
+    planner: Literal["direct", "semantic", "scoped", "racc", "hybrid"] = "direct"
     openai_model: Literal["gpt-5.4-mini", "gpt-5.4-nano", "gpt-5.4"] | None = None
     allow_external: bool = False
 
@@ -115,14 +115,18 @@ def new_review() -> Row:
 
 def extract(review: Row, policy: str | None = None, *, model: str | None = None,
             once: SecretStr | None = None, allow_external: bool = False,
-            planner: Literal["direct", "semantic", "scoped"] = "direct") -> None:
+            planner: Literal["direct", "semantic", "scoped", "racc", "hybrid"] = "direct") -> None:
     saved = review["policy"]
     if snapshot_from_text(saved["text"]).sha256 != saved["sha256"]:
         raise ValueError("Notice changed")
     if policy is not None and (not policy.strip() or len(policy.encode("utf-8")) > MAX_INPUT):
         raise ModelError("Enter a notice of 1 to 12,000 UTF-8 bytes.")
     doc = snapshot_from_text(saved["text"] if policy is None else policy)
-    if planner in {"semantic", "scoped"}:
+    if planner == "racc" or planner == "hybrid":
+        translated, runs = predicates.translate(doc, model=model, once=once, allow_external=allow_external)
+        items = predicates.assemble(doc, translated, planner)
+        run = runs[0]
+    elif planner in {"semantic", "scoped"}:
         select = scoped.plan if planner == "scoped" else semantic.plan
         items, runs = select(doc, model=model, once=once, allow_external=allow_external)
         run = runs[0]
@@ -134,6 +138,8 @@ def extract(review: Row, policy: str | None = None, *, model: str | None = None,
         "Source spans use zero-based Unicode offsets in normalized text, end exclusive.",
         "Only reviewer-approved probes run against the local Juniper simulation.",
     ]
+    if planner == "racc" or planner == "hybrid":
+        notes.append("Only advertising cookies, newsletter boxes and marketing partner emails are in scope. Permission does not guarantee an action. The same model checks each proposed gate.")
     if planner in {"semantic","scoped"}:
         notes.append("Exact text anchors locate evidence. The interpretation can still be wrong.")
         notes.append("The second pass uses the same model to review eligible tests only.")
@@ -223,7 +229,10 @@ def advance(review: Row, item: Row, step: Step) -> None:
         )
     if not runs:
         item["scope_confirmed_at"] = now()
-    run = observe(feature, configuration(review), action)
+    if item.get("logic"):
+        run = observe(feature, configuration(review), action, cases=item["logic"]["cases"])
+    else:
+        run = observe(feature, configuration(review), action)
     run["workshop_revision"] = sum(len(x["changes"]) for x in review["items"])
     run["revision"] = len(item["changes"])
     runs.append(run)

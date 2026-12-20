@@ -9,6 +9,12 @@ Use **Full policy review** in the local workspace. Direct planning remains selec
 3. A fixed mapping identifies possible tests. Missing evidence, reported exceptions, ambiguous anchors, duplicate targets and unsupported timing can prevent a match. A second call asks the same model to check the proposed expectations against the whole notice. It can veto a test. It cannot invent another test or repair a missed action.
 4. Inspect the interpretation before approving a browser run. Tests always use the Juniper simulation, including when a different policy is pasted. A report records the source, model runs, extracted commitments, quote offsets and review decisions. Inspect items[].semantic for the structured record. An empty feature cannot run.
 
+## 0.9 predicate translation
+
+See [the two-condition example](JUNIPER_FULL_POLICY.md#try-a-generated-consent-rule). The bounded language describes a necessary condition for an action. Within the local simulator, `action → all(signed terms)`. It cannot represent arbitrary Boolean expressions, deadlines, exceptions or jurisdictional branches. RACC covers the compiled permission only. Semantic accuracy needs separate review.
+
+For a paired offline comparison, call `evaluation.predicates.translate(snapshot)` once and pass the returned records unchanged to `assemble(snapshot, records, "racc")` and `assemble(snapshot, records, "hybrid")`. Translation uses local inference by default. Assembly makes no model requests. Inspect `items[].translation` for the proposed rule, second assessment and exact evidence. Inspect `items[].logic` for terms, pairs and cases. A withheld rule has no executable logic. Only application-defined actions and histories can run. The older comparison driver below covers its original modes.
+
 ## 0.8.1 scope review
 
 Choose **0.8.1 · Scope and exceptions** to use the separate scoped planner. It keeps the previous method available. It processes the full input and gives priority to practices that have a measurement. Each extracted statement records a scope and a supporting phrase where available. The compiler groups statements by practice. Compatible records can share one browser procedure. A conflicting actor, condition, deadline, recipient, unresolved exception or unsupported scope can block the group. The second model call chooses a primary citation from the proposed group and checks scope, exceptions, consistency and timing against all the input fragments.

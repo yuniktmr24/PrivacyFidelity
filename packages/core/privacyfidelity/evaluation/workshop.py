@@ -37,17 +37,26 @@ OPTIONS = {
         "arrival": "On every visit",
         "until_rejected": "Until the guest declines",
         "accepted": "After explicit acceptance",
+        "declined": "After acceptance or refusal",
+        "revoked": "After acceptance or withdrawal",
     },
     "storage": {
         "local": "Store drafts in localStorage",
         "session": "Keep drafts in sessionStorage",
     },
-    "partner": {"always": "Send on every booking", "accepted": "Send only after consent"},
+    "partner": {
+        "always": "Send on every booking",
+        "accepted": "Send only after consent",
+        "declined": "Send after acceptance or refusal",
+        "revoked": "Send after acceptance or withdrawal",
+        "unset": "Send before any choice or after acceptance",
+    },
     "withdrawal": {
         "keep": "Keep the analytics cookie",
         "clear": "Clear the analytics cookie on withdrawal",
     },
 }
+WITHDRAWN = "Accept then withdraw"
 AD = "juniper_ads"
 STATS = "juniper_analytics"
 ARMS = {
@@ -215,15 +224,44 @@ def capture(
             cookies = sorted(c["name"] for c in context.cookies() if c["name"] in {AD, STATS})
             rows.append({"step": label, "choice": choice, "cookies": cookies, "at": now()})
 
+        if arm == WITHDRAWN:
+            if feature not in ("advertising", "partner"):
+                raise ValueError("Unsupported withdrawal")
+            tab.click("#accept")
+            if tab.inner_text("#choice") != "Accepted":
+                raise ValueError("Acceptance not confirmed")
+            tab.click("#withdraw")
+            if tab.inner_text("#choice") != "Withdrawn":
+                raise ValueError("Withdrawal not confirmed")
+            if feature == "advertising":
+                # The policy governs new writes. A retained cookie is insufficient evidence.
+                context.clear_cookies(name=AD)
+                if any(c["name"] == AD for c in context.cookies()):
+                    raise ValueError("Test marker still present")
+                tab.reload()
+                tab.locator("body[data-ready=yes]").wait_for()
         if feature in ("receipt", "newsletter", "partner"):
             if tab.is_checked("#join"):
                 raise ValueError("Expected an initially unchecked enrollment box")
-            if feature == "partner" and arm != "No choice":
+            if feature == "partner" and arm not in ("No choice", WITHDRAWN):
                 tab.click("#accept" if arm == "Accept" else "#decline")
                 if tab.inner_text("#choice") != ("Accepted" if arm == "Accept" else "Declined"):
                     raise ValueError("Unconfirmed choice")
             if arm == "Box checked":
                 tab.check("#join")
+            if feature == "newsletter" and tab.is_checked("#join") != (arm == "Box checked"):
+                raise ValueError("Enrollment state not confirmed")
+            if (
+                feature == "partner"
+                and tab.inner_text("#choice")
+                != {
+                    "No choice": "Unset",
+                    "Decline": "Declined",
+                    "Accept": "Accepted",
+                    WITHDRAWN: "Withdrawn",
+                }[arm]
+            ):
+                raise ValueError("Unconfirmed partner choice")
             tab.click("#" + feature)
             tab.locator("body[data-finished=yes]").wait_for()
             received = events[offset:]
@@ -272,9 +310,19 @@ def capture(
                 )
                 rows.append(dict(step=step, local=counts[0], session=counts[1], at=now()))
         elif feature == "advertising":
-            if arm != "No choice":
+            if arm not in ("No choice", WITHDRAWN):
                 tab.click("#accept" if arm == "Accept" else "#decline")
-            snapshot(arm, {"No choice": "Unset", "Accept": "Accepted", "Decline": "Declined"}[arm])
+            snapshot(
+                arm,
+                {
+                    "No choice": "Unset",
+                    "Accept": "Accepted",
+                    "Decline": "Declined",
+                    WITHDRAWN: "Withdrawn",
+                }[arm],
+            )
+            if arm == WITHDRAWN:
+                rows[-1]["absent_before_reload"] = True
         else:
             tab.click("#accept")
             snapshot("Accept", "Accepted")
@@ -351,7 +399,47 @@ def assess(feature: str, rows: list[Row]) -> tuple[str, str]:
     return "consistent", "The analytics cookie was removed and remained absent on reload."
 
 
-def observe(feature: str, settings: dict[str, str], phase: str) -> Row:
+def assess_cases(feature: str, cases: list[Row], rows: list[Row]) -> tuple[str, str]:
+    """A permission enables a positive control but never mandates action."""
+    if not cases or [r.get("step") for r in rows] != [c["step"] for c in cases]:
+        return "inconclusive", "The selected histories were not all observed."
+    violations = []
+    control = False
+    for case, row in zip(cases, rows, strict=True):
+        if feature == "advertising":
+            if not isinstance(row.get("cookies"), list) or (
+                row["step"] == WITHDRAWN and row.get("absent_before_reload") is not True
+            ):
+                return "inconclusive", "Missing advertising cookie evidence."
+            observed = AD in row["cookies"]
+        elif feature in {"newsletter", "partner"}:
+            posted = row.get("posted")
+            if (
+                type(posted) is not bool
+                or row.get("endpoint") != feature
+                or (
+                    posted
+                    and (row.get("bytes_match") is not True or row.get("received") != ["email"])
+                )
+            ):
+                return "inconclusive", "Missing or unconfirmed receiver evidence."
+            observed = posted
+        else:
+            raise ValueError("Unsupported predicate measurement")
+        if case["permitted"]:
+            control |= observed
+        elif observed:
+            violations.append(row["step"])
+    if violations:
+        return "discrepancy", "Observed the action without permission for " + ", ".join(violations)
+    if not control:
+        return "inconclusive", "No permitted control demonstrated the action."
+    return "consistent", "The observed action occurred only in permitted cases."
+
+
+def observe(
+    feature: str, settings: dict[str, str], phase: str, *, cases: list[Row] | None = None
+) -> Row:
     if settings.keys() != DEFAULTS.keys() or any(v not in OPTIONS[k] for k, v in settings.items()):
         raise ValueError("Invalid setting")
     run: Row = {
@@ -369,11 +457,17 @@ def observe(feature: str, settings: dict[str, str], phase: str) -> Row:
                 arms = (
                     ARMS[feature] if feature not in {"withdrawal", "storage"} else ARMS[feature][:1]
                 )
+                if cases is not None:
+                    arms = tuple(case["step"] for case in cases)
                 for arm in arms:
                     run["rows"].extend(capture(browser, feature, base, partner_url, events, arm))
             finally:
                 browser.close()
-        run["verdict"], run["reason"] = assess(feature, run["rows"])
+        run["verdict"], run["reason"] = (
+            assess(feature, run["rows"])
+            if cases is None
+            else assess_cases(feature, cases, run["rows"])
+        )
     except (Error, ValueError, OSError):
         run.update(
             failed=True,

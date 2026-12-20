@@ -1,3 +1,3 @@
 """PrivacyFidelity local synthetic assessment slice."""
 
-__version__ = "0.8.1a2"
+__version__ = "0.9.0a1"

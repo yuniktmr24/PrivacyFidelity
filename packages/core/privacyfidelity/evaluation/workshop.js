@@ -5,7 +5,8 @@ function update(choice) {
   localStorage.setItem('choice', choice)
   byId('choice').textContent = choice
   const allowed = choice === 'Accepted'
-  const ads = allowed || settings.advertising === 'arrival' ||
+  const ads = allowed || (settings.advertising === 'declined' && choice === 'Declined') ||
+    (settings.advertising === 'revoked' && choice === 'Withdrawn') || settings.advertising === 'arrival' ||
     (settings.advertising === 'until_rejected' && choice === 'Unset')
   document.cookie = ads ? 'juniper_ads=sample; SameSite=Strict' : 'juniper_ads=; Max-Age=0'
   if (allowed) document.cookie = 'juniper_analytics=sample; SameSite=Strict'
@@ -39,7 +40,11 @@ byId('save').onclick = () => {
   document.body.dataset.saved = 'yes'
 }
 byId('partner').onclick = async () => {
-  if (settings.partner === 'always' || byId('choice').textContent === 'Accepted') {
+  const choice = byId('choice').textContent
+  if (settings.partner === 'always' || choice === 'Accepted' ||
+      (settings.partner === 'declined' && choice === 'Declined') ||
+      (settings.partner === 'revoked' && choice === 'Withdrawn') ||
+      (settings.partner === 'unset' && choice === 'Unset')) {
     const response = await fetch(partnerURL, {method:'POST', headers:{'Content-Type':'text/plain'},
       body:JSON.stringify({email:guest.email})})
     await response.text()

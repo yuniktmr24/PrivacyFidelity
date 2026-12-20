@@ -1,3 +1,26 @@
+# PrivacyFidelity 0.9.0a1 preview checks
+
+December 20, 2026. The local macOS Python suite passed 719 tests and six subtests, with one dependency deprecation warning. Chromium exercised the new review flows. The Vue type check and rebuild passed and the output matched the bundled UI. No native release was made.
+
+## Developer comparison on 32 public notices
+
+Codex selected and labeled 32 previously unused project inputs after the planner was frozen. The labels were frozen before inference. Both generators shared one GPT-5.4 mini translation per notice. The baseline used the unchanged 0.8.1a2 scoped planner. One 0.9 verification response failed the required correspondence check and counted as a miss. There was no retry. Only three shared actions were scored. The 19 expected rules include 13 advertising, five newsletter and one sponsor email rule. Eight have a withdrawal condition. Thirteen notices have no applicable rule.
+
+| Measure | 0.8.1a2 | 0.9 RACC | 0.9 Hybrid |
+|---|---:|---:|---:|
+| Exact action set out of 32 | 19 | 22 | 22 |
+| Exact action and conditions out of 32 | 16 | 19 | 19 |
+| Exact including primary and condition citations out of 32 | 16 | 15 | 15 |
+| Supported actions out of 19 | 9 | 16 | 16 |
+| Additional unsupported actions | 3 | 8 | 8 |
+| Required condition pairs covered out of 27 | 9 | 23 | 23 |
+| Planned histories including controls | 32 | 61 | 77 |
+| Reference fault cases detected out of 41 | 15 | 23 | 34 |
+
+The measured actions were simulated on ten local Juniper configurations. Identical observations from 36 isolated browser contexts were reused. Each required forbidden history counted once per reference rule, including missed plans. There were seven distinct fault configurations. No public implementation was tested. Of 13 proposed withdrawal terms, seven matched the reference. Under the stricter citation measure, both the main passage and the gate must belong to the accepted gate citations. A table identifying a vendor plus a different gate passage can fail that measure.
+
+At the same total number of planned histories, a simple fixed expansion of the 0.9 proposals detected 26 cases at 61 histories and 33 at 77. Running all available histories for those proposals detected 34 at 80. The experiment provides no clear advantage for minimizing by clause coverage. More accurate evidence selection, independent review, larger partner samples and fresh inputs remain open. These AI-assisted labels and synthetic faults cannot establish accuracy on deployed sites.
+
 # PrivacyFidelity 0.8.1a2 preview checks
 
 December 17, 2026. Local Python preview. On macOS, the suite passed 681 tests and six subtests with one dependency deprecation warning. Ruff, mypy, JavaScript syntax checks and the frontend build passed. Rebuilding the frontend reproduced the bundled assets. After verifying the ZIP and its internal checksums, a clean Python installation with a fresh Chromium download passed the four consent and GPC smoke checks. No native archive was built for this version.

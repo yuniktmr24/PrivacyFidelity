@@ -1,4 +1,4 @@
-# PrivacyFidelity 0.8.1a2 preview
+# PrivacyFidelity 0.9.0a1 preview
 
 Review a privacy promise, observe a known discrepancy and check the correction locally. This is a prerelease for testing. It contains synthetic examples. It does not issue compliance determinations.
 
@@ -11,6 +11,10 @@ Review a privacy promise, observe a known discrepancy and check the correction l
 The first run needs internet access to install Python dependencies and a headless Chromium browser with FFmpeg. Allow several minutes and about 1 GB of free space. Later launches reuse the environment. No Git, Node, model, API key, screen access or real data is needed for the quick test. The installer uses your home directory and the normal Playwright browser cache.
 
 The browser opens **Test lab** on a local address. If it does not, copy the address printed in the terminal. The port is chosen automatically. Keep that terminal open while you work. Press Ctrl+C there to stop the app.
+
+## Try the new planner
+
+Open **Full policy review** and select **0.9 · Hybrid**. Paste the short example in the [Juniper guide](JUNIPER_FULL_POLICY.md#try-a-generated-consent-rule). Review the proposed rule, source evidence and independent pairs before running the local browser test. **0.9 · RACC** uses fewer cases and can miss a defect that happens only after refusal. Both modes can make one or two model requests each time you plan. They support advertising cookies, newsletter checkboxes and marketing partner email transfers. Pasting a policy never directs the browser to that business.
 
 ## Independent evaluation
 

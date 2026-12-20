@@ -279,3 +279,41 @@ def test_scoped_corroboration_ui(monkeypatch, tmp_path):
         assert saved["planner"] == "scoped" and len(saved["items"]) == 1
         assert saved["summary"]["testable"] == 1
         browser.close()
+
+
+@pytest.mark.browser
+@pytest.mark.parametrize("mode,expected", [("racc", 3), ("hybrid", 4)])
+def test_compiled_browser_plan(monkeypatch, tmp_path, mode, expected):
+    from privacyfidelity.evaluation import predicates
+
+    from tests.unit.test_predicates import CHECK, RULE, TEXT, fake_model
+
+    monkeypatch.chdir(tmp_path)
+    replies = [dict(rules=[RULE]), dict(checks=[CHECK])]
+    monkeypatch.setattr(predicates, "infer_local", fake_model(replies))
+    with workspace() as origin, sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        page = browser.new_page(viewport={"width": 375, "height": 812})
+        page.set_default_timeout(15000)
+        page.goto(origin + "/samples/evaluation/full-policy/")
+        page.locator("#planner-mode").select_option(mode)
+        page.locator('[data-source="custom"]').click()
+        page.locator("#policy").fill(TEXT)
+        page.locator('[data-step="extract"]').click()
+        page.locator(".rule-plan").wait_for()
+        assert page.locator(".scenarios div").count() == expected
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.get_by_text("Independent pairs", exact=True).first.click()
+        assert "Accept then withdraw" in page.locator(".rule-plan").inner_text()
+        page.locator("#task input[type=checkbox]").check()
+        page.locator('form[data-action="run"] button.primary').click()
+        page.get_by_text("Marker cleared before reload", exact=False).first.wait_for()
+        with page.expect_download() as download:
+            page.locator("#export").click()
+        saved = json.loads(download.value.path().read_bytes())
+        item = saved["items"][0]
+        assert item["logic"]["mode"] == mode
+        assert item["logic"]["terms"][1]["source_id"] == 2
+        assert len(item["runs"][0]["rows"]) == expected
+        assert "verdict" not in item["runs"][0]
+        browser.close()

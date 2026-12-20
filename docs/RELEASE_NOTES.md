@@ -1,3 +1,9 @@
+# PrivacyFidelity 0.9.0a1
+
+The local Python preview adds two optional planning modes to Full policy review. Both translate a notice into a limited set of consent conditions, check citations with a second model pass for eligible rules and generate browser histories. Hybrid retains explicit refusal. RACC minimizes the histories needed to exercise each condition independently. Review the [walkthrough](JUNIPER_FULL_POLICY.md#try-a-generated-consent-rule) and [developer comparison](RELEASE_VALIDATION.md). The original direct planner stays selected by default.
+
+Known limitations include unsupported proposals, missed rules and ambiguous withdrawal language. Only the local simulation is tested. Further work needs independent reference labels, more partner examples and a comparison on a fresh sample after any changes.
+
 # PrivacyFidelity 0.8.1a2
 
 In **Full policy review**, choose **0.8.1 · Scope and exceptions** and open **Related passages**. The planner now links examples and supporting details to a governing rule. A conflicting rule blocks the proposed test. A second reading checks whether a restriction, exception or deadline applies. These judgments can be wrong. Check both proposed and withheld tests. Direct planning remains the default.

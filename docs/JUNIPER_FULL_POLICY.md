@@ -10,6 +10,29 @@ Start Ollama on loopback and install `qwen3:8b` with `ollama pull qwen3:8b` if n
 
 Use the bundled example or a fictional English notice without personal or confidential information. The local report includes the entire normalized text. Input is limited to 12,000 UTF-8 bytes and 256 fragments. The model can return up to 24 candidates, including zero. It never receives the workshop settings or expected results.
 
+## Try a generated consent rule
+
+Select **0.9 · Hybrid** under **Planning method**. Choose **Paste another policy**, then paste this fictional example.
+
+> We use advertising cookies to measure our ads. We set advertising cookies only after you accept them. If you withdraw consent we stop placing new advertising cookies.
+
+Select **Extract & plan tests**. The expected condition for placing a new advertising cookie is `accepted AND NOT withdrawn_since_acceptance`. Inspect the actual model output. Each cited fragment comes from the normalized notice. Check that the text governs this action, recipient and visitor. A passage about deleting cookies or changing preferences alone does not establish a stop on new placements.
+
+| Visitor history | Previously accepted | Withdrawn since acceptance | New ad cookie | Minimum RACC | Hybrid |
+|---|---|---|---|---|---|
+| No choice | No | No | Forbidden | Yes | Yes |
+| Decline | No | No | Forbidden | No | Yes |
+| Accept | Yes | No | Permitted | Yes | Yes |
+| Accept then withdraw | Yes | Yes | Forbidden | Yes | Yes |
+
+Restricted Active Clause Coverage (RACC) requires a pair per condition. In each pair, only that condition changes and the permission flips. The first and third rows isolate acceptance. The third and fourth isolate withdrawal. The first two histories have the same truth values. Code can still distinguish them. Hybrid retains both histories so a refusal-only error remains visible. A positive control that never performs the permitted action leaves a clean result inconclusive.
+
+Approve the test only if the interpretation fits. The initial Juniper advertising setting places the cookie before any choice. After observing a discrepancy, try **After acceptance or withdrawal**, then **After explicit acceptance**. In the withdrawal case the runner accepts, withdraws, clears just the test ad cookie, checks that it is absent and reloads. A new write on reload is distinguishable from an old cookie left behind. It cannot detect every transient write or prove immediate deletion.
+
+The two new modes support at most one rule each for ad cookies, newsletter enrollment and transfer of an email address to an external marketing partner. Newsletter uses the checked and unchecked states. The partner test uses a simulated permission and a second loopback receiver. Neither models delivery or all enforcement deadlines. Drafts, receipts and analytics deletion remain available in earlier modes.
+
+The first model call proposes necessary conditions and evidence. A second call to the same model checks eligible rules, including any withdrawal condition. Hosted planning can send the notice twice plus proposed identifiers and structured fields. A missing or repeated review invalidates that plan. A model can still miss an exception or cite the wrong text. Choosing each mode separately makes separate calls. Keep test inputs free of confidential information.
+
 ## Walkthrough
 
 1. Select **Juniper notice** or **Paste another policy**, then choose **Extract & plan tests**. The selected model reads numbered fragments together and returns citations, interpretations, proposed tests or abstentions, and reasons. Review the original notice for missing promises and exceptions.

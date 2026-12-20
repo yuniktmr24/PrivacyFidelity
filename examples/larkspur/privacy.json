@@ -1,0 +1,26 @@
+{
+  "path": "/studio/larkspur/0/",
+  "steps": [
+    {
+      "click": "#reserve"
+    }
+  ],
+  "submit": "#send",
+  "endpoint": "/studio/larkspur/0/receipt",
+  "evidence": "receiver",
+  "required": [
+    "email"
+  ],
+  "critical": [
+    "member_id"
+  ],
+  "rule": {
+    "allowed": [
+      "email"
+    ],
+    "notice": {
+      "selector": "#policy",
+      "text": "We collect only your email address to send a receipt."
+    }
+  }
+}

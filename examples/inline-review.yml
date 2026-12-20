@@ -1,0 +1,86 @@
+name: Privacy review
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+concurrency:
+  group: privacy-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  privacy:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    name: PrivacyFidelity · Compare requests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    outputs:
+      findings: ${{ steps.privacy.outputs.review-findings }}
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha || github.sha }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - name: Check out the comparison base and its rules
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ env.BASE_SHA }}
+          path: base
+          persist-credentials: false
+
+      - name: Check out the proposed application
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ env.HEAD_SHA }}
+          path: candidate
+          persist-credentials: false
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+
+      # Adapt both server commands, readiness URLs and the rules path to your app.
+      # Use disposable synthetic fixtures and no secrets.
+      - name: Verify revisions and start two loopback servers
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C base rev-parse HEAD)" = "$BASE_SHA"
+          test "$(git -C candidate rev-parse HEAD)" = "$HEAD_SHA"
+          printf 'Comparing %s to %s\n' "$BASE_SHA" "$HEAD_SHA" | tee -a "$GITHUB_STEP_SUMMARY"
+          python -I base/app.py 4173 >/dev/null 2>&1 &
+          base_pid=$!
+          python -I candidate/app.py 4174 >/dev/null 2>&1 &
+          head_pid=$!
+          for port in 4173 4174; do
+            curl --fail --silent --show-error --retry 5 --retry-connrefused "http://127.0.0.1:$port/estimate" > /dev/null
+          done
+          kill -0 "$base_pid" "$head_pid"
+
+      - name: Compare shipping requests with PrivacyFidelity
+        id: privacy
+        uses: yuniktmr24/PrivacyFidelity@f2e9fcf7673e4f70fd1797090954bd6f875dd810
+        with:
+          rules: base/.privacy/rates.json
+          base-url: http://127.0.0.1:4173
+          candidate-url: http://127.0.0.1:4174
+          fail-on: never  # Change to critical or review to enforce failures.
+
+  inline-review:
+    needs: privacy
+    name: PrivacyFidelity · Inline review
+    if: >-
+      !cancelled() && needs.privacy.outputs.findings != '' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Locate the added field and comment
+        uses: yuniktmr24/PrivacyFidelity/inline-review@f2e9fcf7673e4f70fd1797090954bd6f875dd810
+        with:
+          rules: .privacy/rates.json
+          findings: ${{ needs.privacy.outputs.findings }}

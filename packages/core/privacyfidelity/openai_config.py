@@ -4,6 +4,7 @@ from __future__ import annotations
 import getpass
 import math
 import os
+import re
 import sqlite3
 import stat
 import sys
@@ -12,12 +13,18 @@ from contextlib import contextmanager
 from pathlib import Path
 from uuid import uuid4
 
+from pydantic import SecretStr
+
 from .policy_model import ModelError
 
-PRIVATE = Path(__file__).resolve().parents[3] / '.private'
+_checkout = Path(__file__).resolve().parents[3]
+PRIVATE = (_checkout if (_checkout / 'packages/core/privacyfidelity').resolve() == Path(__file__).resolve().parent
+           else Path.home() / '.privacyfidelity') / '.private'
 
 
 def private_directory() -> Path:
+    if os.name != 'posix':
+        raise ModelError('Local OpenAI key storage and accounting require macOS or Linux.')
     if PRIVATE.is_symlink():
         raise ModelError('OpenAI private configuration directory must not be a symbolic link.')
     PRIVATE.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -34,11 +41,21 @@ def valid_key(value: str) -> str:
     return value
 
 
+def one_run_key(raw: object) -> SecretStr:
+    """Validate an explicit key before queueing. Never fall back to a different account."""
+    if (not isinstance(raw, str) or not re.fullmatch(r'sk-[a-zA-Z0-9_-]{17,509}', raw)
+            or raw.startswith('sk-admin-')):
+        raise ModelError('Use an OpenAI project API key for this request.')
+    return SecretStr(raw)
+
+
 def api_key() -> str:
     value = os.environ.get('OPENAI_API_KEY')
     if value:
         return valid_key(value)
     path = PRIVATE / 'openai-key'
+    if os.name != 'posix':
+        raise ModelError('Local OpenAI key storage and accounting require macOS or Linux.')
     if PRIVATE.is_symlink():
         raise ModelError('OpenAI private configuration directory must not be a symbolic link.')
     try:
@@ -69,7 +86,7 @@ def configure_key() -> None:
     finally:
         temporary.unlink(missing_ok=True)
     print('Key saved locally with owner-only permissions. Refresh provider status in the UI.')
-    print('Stored as plaintext in .private/openai-key; excluded from Git. No API call was made.')
+    print(f'Stored as plaintext in {directory / "openai-key"}. No API call was made.')
     if os.environ.get('OPENAI_API_KEY'):
         print('Note: OPENAI_API_KEY in the server environment takes precedence over this file.')
 

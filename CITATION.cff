@@ -5,14 +5,12 @@ title: PrivacyFidelity
 authors:
   - family-names: Tamrakar
     given-names: Yunik
-version: "0.6.0"
+version: "0.9.1"
 license: Apache-2.0
 repository-code: "https://github.com/yuniktmr24/PrivacyFidelity"
 abstract: >-
-  PrivacyFidelity is a local prototype for reviewing privacy policy statements,
-  tracing them to source text and recording human corrections. Two fixed
-  browser demonstrations test advertising consent and email-only receipt
-  collection in a synthetic application.
+  Local software preview for reviewing privacy policy statements, comparing
+  synthetic browser behavior, testing corrections and replaying evidence.
 keywords:
   - privacy engineering
   - policy analysis

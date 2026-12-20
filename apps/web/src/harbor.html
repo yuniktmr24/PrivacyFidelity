@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><meta charset="UTF-8"><meta name="viewport" content="width=device-width">
+<title>Harbor · Lost property</title>
+<style>
+body{font:17px/1.55 system-ui;color:#1c303b;background:#e7eff3;margin:8vh auto;width:min(92%,680px)}
+header{letter-spacing:2px;font-size:13px;font-weight:700}
+main{background:white;border:1px solid #cfdee6;border-radius:14px;padding:6%;margin-top:25px}
+button,input{padding:12px 18px;border:1px solid #b4c6cf;border-radius:7px;margin:8px 8px 8px 0;font:inherit}
+button{cursor:pointer;background:#173d4d;color:white}
+input{display:block;width:85%}
+</style>
+<header>HARBOR &nbsp; / &nbsp; COMMUNITY LOST PROPERTY</header>
+<main></main>
+<script>
+const content = document.querySelector("main")
+const views = {
+  desk: '<h1>Lost and found</h1><p>Browse items from the ferry terminal or manage your return details.</p><button data-view="bins">Browse found items</button><button data-view="profile">My account</button><button data-view="hours">Collection hours</button>',
+  bins: '<h1>Found items</h1><label>Filter items<input type="search"></label><ul><li>Mittens</li><li>Blue jacket</li></ul>',
+  profile: '<h1>My account</h1><button data-view="prefs">Display settings</button><button data-view="contact">Contact details</button>',
+  hours: '<h1>Collection desk</h1><p>Open weekdays from 9 to 5.</p>',
+  prefs: '<h1>Display settings</h1><label><input type="checkbox">Compact list</label>',
+  contact: '<h1>Return notifications</h1><form><label>Contact email<input type="email" required></label><button>Review changes</button></form>',
+  check: '<h1>Review contact email</h1><p></p><button id="confirm">Save changes</button><button data-view="contact">Edit details</button>',
+  updated: '<h1>Return details saved</h1><p>Your preferences are ready on this device.</p>'
+}
+let draft = ""
+function show(name) {
+  content.innerHTML = views[name] + (name === "desk" ? "" : '<footer><button data-view="desk">Home</button></footer>')
+  if (name === "check") content.querySelector("p").textContent = draft
+}
+content.onclick = e => {
+  if (e.target.dataset.view) show(e.target.dataset.view)
+  if (e.target.id === "confirm") {
+    localStorage.setItem("returnPreferences", JSON.stringify({address:draft}))
+    show("updated")
+  }
+}
+content.oninput = e => {
+  if(e.target.type==="search") for(const li of content.querySelectorAll("li")) li.hidden=!li.textContent.toLowerCase().includes(e.target.value.toLowerCase())
+}
+content.onsubmit = e => {
+  e.preventDefault()
+  draft = content.querySelector("input").value
+  show("check")
+}
+show("desk")
+</script></html>

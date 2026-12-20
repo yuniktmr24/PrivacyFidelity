@@ -15,6 +15,10 @@ A policy interpretation, an observation and a legal assessment are different rec
 
 The [design review](design-review.pdf) has a clickable index on page 2, one diagram per tool on pages 3–18, sequence diagrams for the local app and CI on pages 19–20, and an illustrated pull request on page 21. Every tool page includes an editable Mermaid diagram in its Markdown source and a [printable sheet](print/).
 
+## Current workspace
+
+[Version 0.9.1](../../README.md#run-the-local-demo) includes the earlier workspace, consent planners, offline exercise and source for the browser and inline Actions. [Follow the current guide](../JUNIPER_FULL_POLICY.md). The diagrams and the version table below preserve the earlier project snapshots. The banking evaluation and separate desktop regression harness remain outside this release.
+
 ## Choose a version
 
 | If you want to | Start here | Scope |

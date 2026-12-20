@@ -14,21 +14,25 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import AsyncIterator, Literal
+from typing import Any, AsyncIterator, Literal
 from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
+from pydantic import SecretStr
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.staticfiles import StaticFiles
 
+from .agent_api import Runs
 from .collection_demo import CollectionResult
 from .collection_demo import execute as execute_collection
 from .collection_demo import preview as preview_collection
 from .consent_demo import DemoRequest, DemoResult
 from .consent_demo import execute as execute_demo
 from .consent_demo import preview as preview_demo
+from .evaluation.server import create_app as create_evaluation
+from .evaluation.session import Session as EvaluationSession
 from .policy_contracts import (
     PolicyAnalysis,
     PolicyInput,
@@ -37,7 +41,7 @@ from .policy_contracts import (
     validate_review,
 )
 
-ROOT = Path(__file__).resolve().parents[3]
+WEB = Path(__file__).with_name("web")
 MAX_BODY = 160_000
 SESSION_TTL = 3600
 
@@ -74,6 +78,7 @@ class Store:
         self.lock = threading.RLock()
         self.slots = threading.BoundedSemaphore(4)
         self.demo_slot = threading.BoundedSemaphore(1)
+        self.agent_runs = Runs()
         self.pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="policy-scan")
 
     def purge(self) -> None:
@@ -82,12 +87,14 @@ class Store:
                        if time.monotonic() - value.created > SESSION_TTL}
             for sid in expired:
                 del self.sessions[sid]
+            if expired:
+                self.agent_runs.purge(set(self.sessions))
             for jid, job in self.jobs.items():
                 if job.owner in expired:
                     shutil.rmtree(self.video_root / jid, ignore_errors=True)
             self.jobs = {jid: job for jid, job in self.jobs.items() if job.owner not in expired}
 
-    def execute(self, job: Job, payload: PolicyInput) -> None:
+    def execute(self, job: Job, payload: PolicyInput, once: SecretStr | None = None) -> None:
         from .policy_fetch import PolicyFetchError, fetch_policy
         from .policy_model import ModelError, analyze_with_model
         from .policy_openai import analyze_with_openai
@@ -104,7 +111,8 @@ class Store:
                              if payload.provider == "ollama" else "Extracting with OpenAI"
                              if payload.provider == "openai" else "Extracting candidate commitments")
             if payload.provider == "openai":
-                report = analyze_with_openai(document, payload.openai_model, allow_external=payload.allow_external)
+                report = analyze_with_openai(document, payload.openai_model,
+                                             allow_external=payload.allow_external, once=once)
             else:
                 report = (analyze_with_model(document) if payload.provider == "ollama"
                           else analyze_policy(document))
@@ -165,12 +173,14 @@ def export_html(report: PolicyAnalysis) -> str:
 <h2>Source snapshot</h2><pre>{esc(report.document.normalized_text)}</pre></html>"""
 
 
-def create_app(*, testing: bool = False) -> FastAPI:
+def create_app(*, testing: bool = False, evaluation_session: EvaluationSession | None = None,
+               session_cookie: str = "pf_session") -> FastAPI:
     store = Store()
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         yield
+        store.agent_runs.purge(set())
         store.pool.shutdown(wait=True, cancel_futures=True)
         store.jobs.clear()
         store.sessions.clear()
@@ -191,13 +201,19 @@ def create_app(*, testing: bool = False) -> FastAPI:
         response.headers.update({
             "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
             "Referrer-Policy": "no-referrer", "X-Frame-Options": "DENY",
-            "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
         })
+        # Preserve the sample's stricter policy, including its ban on form submissions.
+        response.headers.setdefault(
+            "Content-Security-Policy",
+            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+            "img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; "
+            "base-uri 'none'; form-action 'self'",
+        )
         return response
 
     def identity(request: Request, *, mutation: bool = False) -> str:
         store.purge()
-        sid = request.cookies.get("pf_session", "")
+        sid = request.cookies.get(session_cookie, "")
         with store.lock:
             session = store.sessions.get(sid)
             if session is None:
@@ -225,7 +241,7 @@ def create_app(*, testing: bool = False) -> FastAPI:
     @app.get("/v1/session")
     def session(request: Request, response: Response) -> dict[str, str]:
         store.purge()
-        sid = request.cookies.get("pf_session", "")
+        sid = request.cookies.get(session_cookie, "")
         with store.lock:
             if sid not in store.sessions:
                 if len(store.sessions) >= 32:
@@ -233,7 +249,7 @@ def create_app(*, testing: bool = False) -> FastAPI:
                 sid = secrets.token_urlsafe(32)
                 store.sessions[sid] = Session(csrf=secrets.token_urlsafe(32))
             token = store.sessions[sid].csrf
-        response.set_cookie("pf_session", sid, httponly=True, samesite="strict", max_age=SESSION_TTL)
+        response.set_cookie(session_cookie, sid, httponly=True, samesite="strict", max_age=SESSION_TTL)
         return {"csrf_token": token, "provider": "rules-baseline-v1"}
 
     @app.post("/v1/policy-scans", status_code=202)
@@ -247,11 +263,29 @@ def create_app(*, testing: bool = False) -> FastAPI:
             if len(body) > MAX_BODY:
                 raise HTTPException(413, "Input exceeds 160 KB. Use a shorter policy.")
         try:
-            payload = PolicyInput.model_validate(json.loads(body))
+            data = json.loads(body)
+            if not isinstance(data, dict):
+                raise ValueError()
+            supplied = "openai_key" in data
+            raw = data.pop("openai_key", None)
+            payload = PolicyInput.model_validate(data)
         except (ValueError, TypeError):
             raise HTTPException(422, "Provide either a URL or nonempty policy text, up to 100,000 characters.") from None
         if payload.provider == "openai" and not payload.allow_external:
             raise HTTPException(422, "Confirm sending this policy to OpenAI and incurring API usage charges.")
+        once = None
+        if supplied:
+            from .openai_config import one_run_key
+            if (payload.provider != "openai" or not request.client
+                    or request.client.host not in {"127.0.0.1", "::1"}
+                    or request.headers.get("origin") != "http://" + request.headers.get("host", "")):
+                raise HTTPException(403, "One-time keys require the local OpenAI workspace.")
+            try:
+                once = one_run_key(raw)
+            except ValueError:
+                raise HTTPException(422, "Enter a valid OpenAI project API key.") from None
+            if once.get_secret_value() in (payload.url or payload.text or ""):
+                raise HTTPException(422, "Remove the API key from the source before analyzing.")
         with store.lock:
             if len(store.jobs) >= 32 or sum(j.owner == sid for j in store.jobs.values()) >= 8:
                 raise HTTPException(429, "Delete a prior analysis before starting another.")
@@ -259,7 +293,7 @@ def create_app(*, testing: bool = False) -> FastAPI:
                 raise HTTPException(429, "Local workers are busy. Try again shortly.")
             job = Job(id=str(uuid4()), owner=sid)
             store.jobs[job.id] = job
-            store.pool.submit(store.execute, job, payload)
+            store.pool.submit(store.execute, job, payload, once)
             return job.public()
 
     @app.get("/v1/jobs/{jid}")
@@ -516,12 +550,48 @@ def create_app(*, testing: bool = False) -> FastAPI:
             return Response(result.model_dump_json(indent=2), media_type="application/json",
                             headers={"Content-Disposition": 'attachment; filename="privacyfidelity-collection-evidence.json"'})
 
+    @app.post("/v1/lab/check/{kind}/{mode}")
+    def lab_check(request: Request, kind: Literal["consent", "gpc"],
+                  mode: Literal["fault", "correct"]) -> dict[str, Any]:
+        from .lab import run_check
+
+        identity(request, mutation=True)
+        if not store.demo_slot.acquire(blocking=False):
+            raise HTTPException(409, "A local browser test is running. Try again shortly.")
+        try:
+            return run_check(kind, mode)
+        finally:
+            store.demo_slot.release()
+
+    @app.post("/v1/lab/desktop-replay")
+    async def desktop_replay(request: Request) -> dict[str, Any]:
+        from .desktop import Bundle, summarize
+
+        identity(request, mutation=True)
+        data = bytearray()
+        async for chunk in request.stream():
+            if len(data) + len(chunk) > MAX_BODY:
+                raise HTTPException(413, "Choose a desktop bundle smaller than 160 KB.")
+            data.extend(chunk)
+        try:
+            bundle = Bundle.model_validate_json(bytes(data))
+            if "protocol" not in bundle.model_fields_set:
+                raise ValueError
+            return {"protocol": bundle.protocol, "summary": summarize(bundle)}
+        except (ValueError, RecursionError):
+            raise HTTPException(422, "Choose a complete PrivacyFidelity desktop bundle.") from None
+
     @app.post("/v1/runtime-scans")
     def runtime_disabled(request: Request) -> None:
         identity(request, mutation=True)
         raise HTTPException(403, "Public behavioral scanning is not enabled in this local policy interface.")
 
-    web = ROOT / "apps/web/dist"
+    store.agent_runs.attach(app, identity, store.pool)
+
+    sample_path = "/samples/evaluation"
+    app.mount(sample_path, create_evaluation(evaluation_session, prefix=sample_path), name="evaluation")
+
+    web = WEB
     if (web / "assets").is_dir():
         app.mount("/assets", StaticFiles(directory=web / "assets"), name="assets")
 
@@ -537,4 +607,7 @@ def create_app(*, testing: bool = False) -> FastAPI:
 def serve(port: int = 8766) -> None:
     import uvicorn
 
-    uvicorn.run(create_app(), host="127.0.0.1", port=port, access_log=False, log_level="warning")
+    # Cookies are shared between ports. Leave the original workspace session intact.
+    cookie = "pf_session" if port == 8766 else f"pf_session_{port}"
+    uvicorn.run(create_app(session_cookie=cookie), host="127.0.0.1", port=port, access_log=False, proxy_headers=False,
+                log_level="warning")

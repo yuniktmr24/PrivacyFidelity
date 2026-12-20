@@ -1,0 +1,29 @@
+{
+  "path": "/estimate",
+  "steps": [
+    {
+      "fill": "#zip",
+      "sample": "postcode"
+    }
+  ],
+  "submit": "#quote",
+  "endpoint": "/api/rates",
+  "method": "PUT",
+  "required": [
+    "postal_code"
+  ],
+  "critical": [
+    "access_code",
+    "contact_ref"
+  ],
+  "rule": {
+    "allowed": [
+      "postal_code",
+      "weight_kg"
+    ],
+    "notice": {
+      "selector": "#terms",
+      "text": "The rate estimate uses only postal code and package weight."
+    }
+  }
+}

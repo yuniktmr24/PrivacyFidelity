@@ -1,0 +1,21 @@
+name: PrivacyFidelity receipt review
+description: Exercise the Larkspur checkout at two git revisions and repeat the candidate
+inputs:
+  candidate:
+    description: Full commit SHA fetched into the trusted base checkout
+    required: true
+outputs:
+  route:
+    description: Evidence-based review decision
+    value: ${{ steps.compare.outputs.route }}
+  needs-review:
+    description: Whether the comparison needs human follow-up
+    value: ${{ steps.compare.outputs.needs_review }}
+runs:
+  using: composite
+  steps:
+    - id: compare
+      shell: bash
+      env:
+        CANDIDATE: ${{ inputs.candidate }}
+      run: PYTHONPATH=packages/core python -m privacyfidelity.receipt_review "$CANDIDATE"

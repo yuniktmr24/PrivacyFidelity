@@ -2,11 +2,11 @@
 
 # Semantic planner
 
-**Design only** · Which parts of a policy can become bounded, reviewable tests?
+**Available in 0.9.1** · Which parts of a policy can become bounded, reviewable tests?
 
 ## Work through a planning decision
 
-The six-procedure semantic planner is a local research build. The public [preview workspace](README.md#preview-workspace) provides the earlier direct planner. Use this exercise to see why the distinction matters.
+Use [Full policy review](../JUNIPER_FULL_POLICY.md) in the current workspace. The direct, semantic, scoped, RACC and Hybrid planners have different coverage. The offline exercise compiles prewritten rules without calling a model.
 
 1. In **Full policy review**, use the Juniper notice and a configured provider. Local Ollama with `qwen3:8b` is an option. Hosted processing requires separate acknowledgement and may incur charges.
 2. Choose **Extract & plan tests**. Inspect a citation for a withdrawal obligation. Identify the actor, action, affected cookie and deadline.

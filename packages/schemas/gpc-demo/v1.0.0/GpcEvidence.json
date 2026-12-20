@@ -1,0 +1,152 @@
+{
+  "$defs": {
+    "GpcArmObservation": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "arm": {
+          "enum": [
+            "gpc_off",
+            "gpc_on"
+          ],
+          "title": "Arm",
+          "type": "string"
+        },
+        "event_time": {
+          "format": "date-time",
+          "title": "Event Time",
+          "type": "string"
+        },
+        "page_loaded": {
+          "title": "Page Loaded",
+          "type": "boolean"
+        },
+        "signal_header_sent": {
+          "title": "Signal Header Sent",
+          "type": "boolean"
+        },
+        "signal_visible_to_page": {
+          "title": "Signal Visible To Page",
+          "type": "boolean"
+        },
+        "advertising_requests": {
+          "items": {
+            "const": "/ad-pixel",
+            "type": "string"
+          },
+          "maxItems": 4,
+          "title": "Advertising Requests",
+          "type": "array"
+        },
+        "cookies": {
+          "items": {
+            "$ref": "#/$defs/GpcCookie"
+          },
+          "maxItems": 3,
+          "title": "Cookies",
+          "type": "array"
+        },
+        "artifact_hash": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Artifact Hash",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "arm",
+        "event_time",
+        "page_loaded",
+        "signal_header_sent",
+        "signal_visible_to_page",
+        "advertising_requests",
+        "cookies",
+        "artifact_hash"
+      ],
+      "title": "GpcArmObservation",
+      "type": "object"
+    },
+    "GpcCookie": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "enum": [
+            "pf_ad",
+            "pf_ad_srv",
+            "pf_essential"
+          ],
+          "title": "Name",
+          "type": "string"
+        },
+        "category": {
+          "enum": [
+            "advertising",
+            "essential"
+          ],
+          "title": "Category",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "category"
+      ],
+      "title": "GpcCookie",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0",
+      "default": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "run_id": {
+      "title": "Run Id",
+      "type": "string"
+    },
+    "observations": {
+      "items": {
+        "$ref": "#/$defs/GpcArmObservation"
+      },
+      "maxItems": 2,
+      "title": "Observations",
+      "type": "array"
+    },
+    "observation_ms": {
+      "const": 500,
+      "default": 500,
+      "title": "Observation Ms",
+      "type": "integer"
+    },
+    "failures": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Failures",
+      "type": "array"
+    },
+    "browser_version": {
+      "title": "Browser Version",
+      "type": "string"
+    },
+    "software_version": {
+      "default": "0.9.1",
+      "title": "Software Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "run_id",
+    "observations",
+    "failures",
+    "browser_version"
+  ],
+  "title": "GpcEvidence",
+  "type": "object"
+}

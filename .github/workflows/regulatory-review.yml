@@ -1,0 +1,76 @@
+name: PrivacyFidelity regulatory review checks
+on:
+  push:
+    branches: [codex/pr-regulatory-review]
+permissions:
+  contents: read
+
+jobs:
+  exercise:
+    name: Synthetic · ${{ matrix.case }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {case: baseline, base: clean, head: clean, route: no_new_discrepancy, outcome: success, refs: none}
+          - {case: regression, base: clean, head: extra, route: critical_review, outcome: failure, refs: general}
+          - {case: repair, base: extra, head: clean, route: retested_fix, outcome: success, refs: none}
+          - {case: missing control, base: clean, head: missing, route: inconclusive, outcome: failure, refs: none}
+          - {case: hidden field, base: clean, head: unexpected, route: new_discrepancy, outcome: success, refs: general}
+          - {case: healthcare hypothesis, base: clean, head: pharmacy, route: critical_review, outcome: failure, refs: healthcare}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Start the two owned synthetic builds
+        env:
+          BEFORE: ${{ matrix.base }}
+          AFTER: ${{ matrix.head }}
+        run: |
+          set -euo pipefail
+          python -I examples/parcel-demo/app.py 4173 "$BEFORE" >/dev/null 2>&1 &
+          a=$!
+          python -I examples/parcel-demo/app.py 4174 "$AFTER" >/dev/null 2>&1 &
+          b=$!
+          for port in 4173 4174; do
+            curl --fail --silent --retry 5 --retry-connrefused "http://127.0.0.1:$port/estimate" >/dev/null
+          done
+          kill -0 "$a" "$b"
+      - name: Compare the builds with the Action from this commit
+        uses: ./
+        id: privacy
+        continue-on-error: true
+        with:
+          rules: ${{ matrix.refs == 'healthcare' && 'examples/parcel-demo/pharmacy.json' || 'examples/parcel-demo/privacy.json' }}
+          base-url: http://127.0.0.1:4173
+          candidate-url: http://127.0.0.1:4174
+          fail-on: critical
+      - name: Check the decision, enforcement and conditional references
+        env:
+          ROUTE: ${{ steps.privacy.outputs.route }}
+          OUTCOME: ${{ steps.privacy.outcome }}
+          CITATIONS: ${{ steps.privacy.outputs.review-citations }}
+          EXPECT_ROUTE: ${{ matrix.route }}
+          EXPECT_OUTCOME: ${{ matrix.outcome }}
+          EXPECT_REFS: ${{ matrix.refs }}
+        run: |
+          set -euo pipefail
+          test "$ROUTE" = "$EXPECT_ROUTE"
+          test "$OUTCOME" = "$EXPECT_OUTCOME"
+          if [[ "$EXPECT_REFS" == none ]]; then
+            test -z "$CITATIONS"
+          else
+            [[ "$CITATIONS" == *'GDPR Article 5(1)(c)'* ]]
+            [[ "$CITATIONS" == *'CCPA Cal. Civ. Code § 1798.100(a)(1)'* ]]
+            if [[ "$EXPECT_REFS" == healthcare ]]; then
+              [[ "$CITATIONS" == *'45 CFR § 164.502(b)'* ]]
+            else
+              [[ "$CITATIONS" != *'HIPAA'* ]]
+            fi
+          fi
+          printf 'Verified %s · Action outcome %s · references %s\n' "$ROUTE" "$OUTCOME" "$EXPECT_REFS"

@@ -1,6 +1,6 @@
 # Local policy workspace
 
-Vue 3 frontend for policy-only extraction with a rules baseline and optional local Ollama or hosted OpenAI models. The backend serves the production build at `http://127.0.0.1:8766`. Rules remain the default and work without a model. OpenAI is optional and sends policy text to a paid external API after explicit acknowledgement.
+Vue 3 frontend for test controls, desktop replay, the browser agent and policy extraction with a rules baseline and optional local Ollama or hosted OpenAI models. The backend serves the production build at `http://127.0.0.1:8766`. Rules remain the default and work without a model. OpenAI is optional and sends policy text to a paid external API after explicit acknowledgement.
 
 ## Build
 
@@ -12,7 +12,13 @@ pnpm install --frozen-lockfile
 pnpm run build
 ```
 
-The build runs strict Vue/TypeScript checks before Vite emits `dist/`. For frontend development, `pnpm dev` binds to loopback and proxies `/v1` to the local backend. Production uses only locally bundled assets, without CDN requests.
+The build runs strict Vue/TypeScript checks before Vite emits `../../packages/core/privacyfidelity/web/`. For frontend development, `pnpm dev` binds to loopback and proxies `/v1` to the local backend. Production uses only locally bundled assets, without CDN requests.
+
+## Sample pages
+
+The Python server owns the page routes. The Test lab runs at `/?mode=lab`, the policy reviewer at `/` and the Juniper Studio application is mounted at `/samples/evaluation/`. The two pages use normal links and the shared `public/assets/workspace.css` header. The dashboard keeps its actions, evidence, downloads and checkout under the mount path. This lets the reviewer-only command reuse the same application at its own root without loading Vue. No policy report or input is passed in a link.
+
+During Vite development, build once and run the backend on port 8766. The sample link goes directly to the backend so receipt requests stay on its origin. Rebuild after changing shared static assets. Verify both entry points with `python -m pytest tests/integration/test_evaluation_browser.py` after building.
 
 Direct dependencies are pinned in `package.json`; transitive resolutions are in `pnpm-lock.yaml`. The tested pnpm 10.11 installation skipped the esbuild postinstall script and built successfully. Vue, Vite, the Vue Vite plugin and vue-tsc declare MIT licenses; TypeScript declares Apache-2.0. PrivacyFidelity is licensed under [Apache-2.0](../../LICENSE).
 
@@ -50,9 +56,9 @@ Unresolved: independently measured model quality, broader extraction coverage, s
 
 ## OpenAI setup and limits
 
-Run `privacyfidelity configure-openai` in a local terminal to configure the server key using hidden input, then click **Refresh model status**. The browser has no key field and never receives or stores the key. OpenAI configuration status only checks local key/budget availability, not network connectivity or account validity.
+Use [local one-run entry](../../README.md#hosted-ai-with-openai) or configure a saved server key in a terminal with `privacyfidelity configure-openai`. A saved key is never returned to the browser. Status checks local configuration and budget only.
 
-Select **Hosted AI — OpenAI**, choose `gpt-5.4-mini` (default) or `gpt-5.4`, and explicitly acknowledge that policy text leaves the machine and API usage incurs charges. Requests disable response storage (`store: false`); this does not eliminate provider retention. The UI links the official OpenAI data handling documentation.
+Select **Hosted AI — OpenAI**, choose `gpt-5.4-mini` (default), `gpt-5.4-nano` or `gpt-5.4`, and explicitly acknowledge that policy text leaves the machine and API usage incurs charges. Requests disable response storage (`store: false`); this does not eliminate provider retention. The UI links the official OpenAI data handling documentation.
 
 The local persistent API budget is $1 by default. Status displays used/reserved capacity, including conservative reservations held after failed calls whose billing is uncertain. Report costs are estimates, not invoices. Source grounding validation and human review still apply.
 

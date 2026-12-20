@@ -1,0 +1,15 @@
+<!doctype html><meta charset="utf-8"><h1>Hike journal</h1>
+<label>Park name <input id="park"></label>
+<label>Trail nickname <input id="trail"></label>
+<label><input type="checkbox" id="round">Round trip</label>
+<label><input type="checkbox" id="remember">Remember this hike</label>
+<button id="preview">Preview route</button><button id="save">Save hike</button>
+<output></output>
+<script>
+const el = id => document.getElementById(id);
+el("preview").onclick = () => document.querySelector("output").textContent = "Preview ready";
+el("save").onclick = () => {
+  if (CONDITION) localStorage.setItem("recent",el("trail").value);
+  document.querySelector("output").textContent = "Hike saved";
+}
+</script>

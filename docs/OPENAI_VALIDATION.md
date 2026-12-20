@@ -1,6 +1,16 @@
 # OpenAI integration validation — 2026-11-25
 
-## Implemented scope
+## 0.8 semantic planning · 2026-12-17
+
+For Juniper semantic planning, one approval covers up to two requests using the same model. The second request includes the numbered notice and the eligible expectations. The local comparison used Qwen3. Live hosted semantic planning remains unverified.
+
+## 0.7 preview update · 2026-12-17
+
+[One-run API key entry](../README.md#hosted-ai-with-openai) is available in policy analysis and Juniper planning. The new model is [GPT-5.4 nano](https://developers.openai.com/api/docs/models/gpt-5.4-nano), pinned to `gpt-5.4-nano-2026-03-17`. Estimated standard costs are $0.20 per million input tokens and $1.25 per million output tokens. Both workflows apply the local budget. OpenAI requires [separate API billing](https://help.openai.com/en/articles/9039756-managing-billing-for-chatgpt-and-the-api-platform).
+
+The local routes detach the key before creating a job or review step. The app sends a single request to the fixed OpenAI Responses API after approval. It does not retry failures or silently switch credentials. Test coverage includes `tests/integration/test_one_run_key.py` and `test_local_model_pickers_and_key_clearing` in `tests/e2e/test_policy_ui.py`. These tests used synthetic credentials and mocked provider responses. Live inference and independent review remain open.
+
+## Original scope and validation · 2026-11-25
 
 Optional OpenAI Responses extraction is available in the local UI and CLI alongside rules and Ollama. v0.5 policy contracts retain exact source spans, human-review requirements and model/prompt provenance, adding token counts and estimated cost. No model-generated code/tools execute. General website behavior is not tested by this feature.
 
@@ -13,7 +23,7 @@ Supported pinned snapshots: `gpt-5.4-mini-2026-03-17` (default) and `gpt-5.4-202
 .venv/bin/privacyfidelity serve --port 8766
 ```
 
-Enter the key only at the hidden terminal prompt. It is stored as plaintext in owner-only `.private/openai-key` under a mode-700 directory excluded from Git. `OPENAI_API_KEY` in the server environment takes precedence. No key is accepted by or returned to the browser. Refresh model status, select Hosted AI — OpenAI, choose a model and acknowledge paid external processing before submitting authorized text.
+For persistent server setup, use the hidden prompt. It is stored as plaintext in owner-only `.private/openai-key` under a mode-700 directory excluded from Git. `OPENAI_API_KEY` in the server environment takes precedence. Saved keys are never returned to the browser. Refresh model status, select Hosted AI — OpenAI, choose a model and acknowledge paid external processing before submitting authorized text.
 
 CLI synthetic check:
 

@@ -1,0 +1,472 @@
+{
+  "$defs": {
+    "ArmResult": {
+      "additionalProperties": false,
+      "properties": {
+        "arm": {
+          "enum": [
+            "gpc_off",
+            "repeat_off",
+            "gpc_on"
+          ],
+          "title": "Arm",
+          "type": "string"
+        },
+        "loaded": {
+          "title": "Loaded",
+          "type": "boolean"
+        },
+        "final_host": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Final Host"
+        },
+        "signal_header_sent": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Signal Header Sent"
+        },
+        "signal_visible_to_page": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Signal Visible To Page"
+        },
+        "third_party_hosts": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Third Party Hosts",
+          "type": "array"
+        },
+        "listed_hosts": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Listed Hosts",
+          "type": "array"
+        },
+        "listed_cookies": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Listed Cookies",
+          "type": "array"
+        },
+        "cookie_count": {
+          "title": "Cookie Count",
+          "type": "integer"
+        },
+        "failure": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Failure"
+        },
+        "http_status": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Http Status"
+        },
+        "elapsed_ms": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Elapsed Ms"
+        },
+        "landing_sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Landing Sha256"
+        }
+      },
+      "required": [
+        "arm",
+        "loaded",
+        "final_host",
+        "signal_header_sent",
+        "signal_visible_to_page",
+        "third_party_hosts",
+        "listed_hosts",
+        "listed_cookies",
+        "cookie_count"
+      ],
+      "title": "ArmResult",
+      "type": "object"
+    },
+    "Recurrence": {
+      "additionalProperties": false,
+      "properties": {
+        "baseline_count": {
+          "title": "Baseline Count",
+          "type": "integer"
+        },
+        "off_repeat": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Off Repeat"
+        },
+        "with_signal": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "With Signal"
+        },
+        "new_with_signal": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "New With Signal"
+        }
+      },
+      "required": [
+        "baseline_count",
+        "off_repeat",
+        "with_signal",
+        "new_with_signal"
+      ],
+      "title": "Recurrence",
+      "type": "object"
+    },
+    "SiteResult": {
+      "additionalProperties": false,
+      "properties": {
+        "verdict": {
+          "enum": [
+            "listed_activity_with_signal",
+            "listed_activity_stopped_with_signal",
+            "no_positive_control",
+            "unclassified",
+            "load_failed",
+            "inconclusive",
+            "different_activity_with_signal"
+          ],
+          "title": "Verdict",
+          "type": "string"
+        },
+        "explanation": {
+          "title": "Explanation",
+          "type": "string"
+        },
+        "valid": {
+          "default": false,
+          "title": "Valid",
+          "type": "boolean"
+        },
+        "hosts": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Recurrence"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "cookies": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Recurrence"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "url": {
+          "title": "Url",
+          "type": "string"
+        },
+        "host": {
+          "title": "Host",
+          "type": "string"
+        },
+        "policy_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Policy Url"
+        },
+        "policy_quote": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Policy Quote"
+        },
+        "well_known": {
+          "$ref": "#/$defs/WellKnownGpc"
+        },
+        "arms": {
+          "items": {
+            "$ref": "#/$defs/ArmResult"
+          },
+          "title": "Arms",
+          "type": "array"
+        },
+        "order": {
+          "items": {
+            "enum": [
+              "gpc_off",
+              "repeat_off",
+              "gpc_on"
+            ],
+            "type": "string"
+          },
+          "title": "Order",
+          "type": "array"
+        },
+        "checked_at": {
+          "format": "date-time",
+          "title": "Checked At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "verdict",
+        "explanation",
+        "url",
+        "host",
+        "policy_url",
+        "policy_quote",
+        "well_known",
+        "arms",
+        "order",
+        "checked_at"
+      ],
+      "title": "SiteResult",
+      "type": "object"
+    },
+    "WellKnownGpc": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Status"
+        },
+        "gpc": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Gpc"
+        },
+        "note": {
+          "title": "Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "gpc",
+        "note"
+      ],
+      "title": "WellKnownGpc",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "2.0.0",
+      "default": "2.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "template": {
+      "const": "public-gpc-pilot-v2",
+      "default": "public-gpc-pilot-v2",
+      "title": "Template",
+      "type": "string"
+    },
+    "software_version": {
+      "default": "0.9.1",
+      "title": "Software Version",
+      "type": "string"
+    },
+    "suffix_version": {
+      "default": "1.1.2.20261216",
+      "title": "Suffix Version",
+      "type": "string"
+    },
+    "suffix_sha256": {
+      "default": "12af601f296550410c767d4c24cb17e07185576d2aee8c6df8c46b8ff1303758",
+      "title": "Suffix Sha256",
+      "type": "string"
+    },
+    "round_number": {
+      "title": "Round Number",
+      "type": "integer"
+    },
+    "seed": {
+      "title": "Seed",
+      "type": "integer"
+    },
+    "pause_ms": {
+      "title": "Pause Ms",
+      "type": "integer"
+    },
+    "workers": {
+      "title": "Workers",
+      "type": "integer"
+    },
+    "region": {
+      "title": "Region",
+      "type": "string"
+    },
+    "runner_sha256": {
+      "title": "Runner Sha256",
+      "type": "string"
+    },
+    "browser_version": {
+      "title": "Browser Version",
+      "type": "string"
+    },
+    "started_at": {
+      "format": "date-time",
+      "title": "Started At",
+      "type": "string"
+    },
+    "finished_at": {
+      "format": "date-time",
+      "title": "Finished At",
+      "type": "string"
+    },
+    "settle_ms": {
+      "title": "Settle Ms",
+      "type": "integer"
+    },
+    "sites_sha256": {
+      "title": "Sites Sha256",
+      "type": "string"
+    },
+    "listed_domains_sha256": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Listed Domains Sha256"
+    },
+    "listed_domain_count": {
+      "title": "Listed Domain Count",
+      "type": "integer"
+    },
+    "results": {
+      "items": {
+        "$ref": "#/$defs/SiteResult"
+      },
+      "title": "Results",
+      "type": "array"
+    },
+    "limitations": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Limitations",
+      "type": "array"
+    }
+  },
+  "required": [
+    "round_number",
+    "seed",
+    "pause_ms",
+    "workers",
+    "region",
+    "runner_sha256",
+    "browser_version",
+    "started_at",
+    "finished_at",
+    "settle_ms",
+    "sites_sha256",
+    "listed_domains_sha256",
+    "listed_domain_count",
+    "results"
+  ],
+  "title": "PilotRun",
+  "type": "object"
+}

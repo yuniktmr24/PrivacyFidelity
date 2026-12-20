@@ -45,3 +45,11 @@ Change log: recorded this optional provider; retained rules/Ollama and original 
 Implemented clearer statement/untested labels, declared-practice interpretation, explicit scope/reference review cues, append-only local confirm/correct/exclude history, and offline evaluation tooling. Codex and roadmap-authorized agents authored implementation and tests. Validation: 294 tests and 6 subtests, lint/typing/frontend build and visual browser review passed; see docs/REVIEW_VALIDATION.md (REVIEW_VALIDATION.md within docs). Original quotations and extractions remain immutable; review names are self-reported and session records require export for persistence.
 
 Twenty proposed cases remain pending independent human annotation. A provisional rules diagnostic is not validated semantic accuracy. No live model or paid API call was made for this increment. Unresolved: human labels, semantic/live-model evaluation, automatic cross-reference resolution, independent review and full M1/M2 gates.
+
+## One-run project keys · 2026-12-17
+
+**Boundary.** On a trusted standalone computer, the masked field holds the key in the page until submission, clearing, navigation or a change of model. Only loopback requests with matching origin, selected model and explicit consent are eligible for one-run entry. Policy analysis also checks its session and CSRF token. The browser posts to the local service with redirects forbidden. The service uses a fixed HTTPS destination for inference and excludes credentials from model inputs and reports. No key is required for the local workflows.
+
+**Residual risk.** The key exists in browser and process memory, clipboard history and potentially developer tools or password managers. A hostile page script, local process, extension, proxy or body logger could capture it. Do not expose this service on a public or shared interface. Avoid trace recording when entering credentials. Use only authorized policy text. Provider retention may apply. Never distribute a saved credential.
+
+**Open questions.** Live model compatibility, review of the credential boundary and any future multi-user deployment require separate validation.

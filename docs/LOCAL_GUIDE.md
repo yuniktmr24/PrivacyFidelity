@@ -1,4 +1,6 @@
-# PrivacyFidelity local guide · v0.6.0
+# Historical local guide · v0.6.0
+
+For 0.9.1 use the [current setup and bundled UI](../README.md#run-the-local-demo).
 
 [Project home](../README.md) · [All tools](ecosystem/README.md) · [First walkthrough](DEMO_WALKTHROUGH.md)
 
@@ -95,7 +97,7 @@ Build the UI first, install Chromium, then run:
 .venv/bin/privacyfidelity policy-schemas
 ```
 
-Latest recorded functional suite: **332 tests and 6 subtests passed** (see [collection validation](COLLECTION_DEMO_VALIDATION.md)); Ruff, strict mypy and frontend TypeScript/build passed. See [current Ollama integration validation](OLLAMA_VALIDATION.md), [prior policy UI validation](POLICY_UI_VALIDATION.md) and [historical fixture validation](VALIDATION.md). The suite uses synthetic/owned fixtures; the external retrieval smoke check is separate. The [example CI workflow](ci.example.yml) describes the source checks. The repository also has a [separate release workflow](../.github/SATURDAY_RELEASE.md). The Compose file is an experimental CLI example. Cross-platform portability and public deployment security remain open.
+The December 20 development run passed **342 tests and 6 subtests**, including [the receipt eligibility cases](COLLECTION_DEMO_VALIDATION.md#receipt-eligibility-and-racc). Ruff, strict mypy, Vue type checking and the frontend build also passed. See [current Ollama integration validation](OLLAMA_VALIDATION.md), [prior policy UI validation](POLICY_UI_VALIDATION.md) and [historical fixture validation](VALIDATION.md). The suite uses synthetic/owned fixtures; the external retrieval smoke check is separate. The [example CI workflow](ci.example.yml) describes the source checks. The repository also has a [separate release workflow](../.github/SATURDAY_RELEASE.md). The Compose file is an experimental CLI example. Cross-platform portability and public deployment security remain open.
 
 `packages/core/privacyfidelity` contains typed API/retrieval/rules/runtime/reporting code; `apps/web` contains Vue; `packages/schemas/v0.6.0` contains current policy/model contracts (v0.3.0–v0.5.0 are retained historically) and v0.2.0 runtime contracts remain supported. `benchmark/policy_snippets.json` has 20 AI-assisted synthetic examples, not independently reviewed ground truth. See the [threat model](threat-model.md), [dependencies](dependencies.md) and [development credits](../CONTRIBUTIONS.md).
 

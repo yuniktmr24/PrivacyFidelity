@@ -87,3 +87,13 @@ User authorized the second executable capability. Use an explicit email-only rec
 The project lead selected Apache-2.0 on December 15. Version 0.6.0 distributes source, tests and synthetic examples. The two browser adapters run on owned fixtures. This version keeps experimental public-page browser testing outside the release. The development corpus now uses a synthetic library example for the conditional list regression.
 
 An independent evaluation and any external contribution are separate from the software release. The release includes no credentials, model weights or downloaded browser.
+
+## Global Privacy Control adapter and opt-in public pilot — 2026-12-15
+
+User directed GPC as the first legally anchored commitment and approved an opt-in public pilot. Implementation by Claude (AI assistant) under the user's direction. Added the review-bound `synthetic-gpc-v1` fixture adapter with a no-signal positive control, two-channel signal emulation (Sec-GPC header and navigator.globalPrivacyControl), manifest-declared cookie categories and a mode-independent oracle; and `public-gpc-pilot-v1`, refused unless `--authorize-public-scan` is passed, which performs passive loads only and stores hostnames, cookie names with domains, signal flags and the well-known declaration, never URLs, queries, headers, bodies or values. New contracts gpc-demo v1.0.0 and gpc-pilot v1.0.0; existing schemas unchanged. No UI/API or planner wiring yet. A listed host contacted with the signal is a review signal, not a legal finding. See GPC.md. Unresolved: human security review of the public runner, domain-list source and license, UI wiring, and manual review of any pilot results before reporting.
+
+## Repeated GPC measurements — 2026-12-16
+
+The project lead requested measurement fixes and a pilot. Codex implemented the v2 public pilot on the separate development branch. The field comparison requires two clean signal-off visits and one verified signal-on visit. Hosts and cookies have separate baseline requirements. Failures and new activity are distinct from recurrence. The schedule rotates over three days. The code retains the old schemas and adds a versioned export. Inputs, field records and policy review materials stay outside this software repository.
+
+Local verification covered 55 GPC tests including the owned Chromium fixtures. The full suite passed 387 tests and 6 subtests with one existing dependency warning. Ruff, strict mypy and dependency checks passed. Open items include independent reproduction, manual classification and region review, human security review and cross-day analysis.

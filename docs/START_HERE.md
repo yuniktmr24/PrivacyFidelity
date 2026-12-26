@@ -1,4 +1,4 @@
-# PrivacyFidelity 0.9.1
+# PrivacyFidelity 0.9.2
 
 Review a privacy promise, observe a known discrepancy and check the correction locally. This release includes experimental testing tools. It contains synthetic examples. It does not issue compliance determinations.
 
@@ -16,9 +16,9 @@ The browser opens **Test lab** on a local address. If it does not, copy the addr
 
 Select **Full policy review → Open offline exercise**. Read the fictional notice and inspect the three prewritten interpretations. Approve a test only if it fits. Make your judgment before revealing the tool result, then try a change and verify it in a new browser. This demonstrates compilation and observation. The exercise skips model interpretation. Save the JSON before restarting.
 
-## Try the new planner
+## Try the consent planner
 
-Open **Full policy review** and select **0.9.1 · Hybrid**. Paste the short example in the [Juniper guide](JUNIPER_FULL_POLICY.md#try-a-generated-consent-rule). Review the proposed rule, source evidence and independent pairs before running the local browser test. **0.9.1 · RACC** uses fewer cases and can miss a defect that happens only after refusal. Both modes can make one or two model requests each time you plan. They support advertising cookies, newsletter checkboxes and marketing partner email transfers. Pasting a policy never directs the browser to that business.
+Open **Full policy review** and select **0.9.2 · Hybrid**. Paste the short example in the [Juniper guide](JUNIPER_FULL_POLICY.md#try-a-generated-consent-rule). Review the proposed rule, source evidence and independent pairs before running the local browser test. **0.9.2 · RACC** uses fewer cases and can miss a defect that happens only after refusal. Both modes can make one or two model requests each time you plan. They support advertising cookies, newsletter checkboxes and marketing partner email transfers. Pasting a policy never directs the browser to that business.
 
 ## Independent evaluation
 

@@ -1,4 +1,4 @@
-# PrivacyFidelity · 0.9.1
+# PrivacyFidelity · 0.9.2
 
 PrivacyFidelity helps you compare **what a privacy notice promises** with **what software does in a specific test**. Start with a quoted statement, inspect the evidence, then retest a change. For example, a receipt form might promise to collect only an email address while its request also sends a device identifier.
 
@@ -8,7 +8,7 @@ PrivacyFidelity helps you compare **what a privacy notice promises** with **what
 
 ## Run the local demo
 
-[Download the Python ZIP and checksum](https://github.com/yuniktmr24/PrivacyFidelity/releases/tag/v0.9.1) · [Release notes](docs/RELEASE_NOTES.md) · [Test record and limits](docs/RELEASE_VALIDATION.md)
+[Download the Python ZIP and checksum](https://github.com/yuniktmr24/PrivacyFidelity/releases/tag/v0.9.2) · [Release notes](docs/RELEASE_NOTES.md) · [Test record and limits](docs/RELEASE_VALIDATION.md)
 
 Extract the entire ZIP, then run `python3 install.py` or `py -3 install.py` on Windows using Python 3.12 or 3.13. First setup downloads dependencies and Chromium. Follow the launcher instructions on an authorized test computer. The included examples use fictional data.
 
@@ -90,7 +90,7 @@ For a participant session, use the [standalone reviewer setup](docs/STUDIO_COORD
 
 ## Full policy review
 
-**Consent planning** · In **Full policy review**, select **0.9.1 · Hybrid** to turn a consent rule into source-linked conditions and browser cases. **0.9.1 · RACC** keeps only a smallest set that demonstrates each condition independently. For an explanation and a sample notice, see the [Juniper guide](docs/JUNIPER_FULL_POLICY.md#try-a-generated-consent-rule). Both are experimental. Check the original wording before accepting a test.
+**Consent planning** · In **Full policy review**, select **0.9.2 · Hybrid** to turn a consent rule into source-linked conditions and browser cases. **0.9.2 · RACC** keeps only a smallest set that demonstrates each condition independently. For an explanation and a sample notice, see the [Juniper guide](docs/JUNIPER_FULL_POLICY.md#try-a-generated-consent-rule). Both are experimental. Check the original wording before accepting a test.
 
 Choose **Full policy review** in the workspace header for a separate [Juniper Studio walkthrough](docs/JUNIPER_FULL_POLICY.md). Start at [the full notice](http://127.0.0.1:8766/samples/evaluation/full-policy/) on the default workspace port. Use the sample notice or paste fictional text. Direct planning (0.7) proposes up to four test types. Choose **0.8 · Semantic review** to split practices by action, bind conditions and deadlines to quoted phrases and request a second assessment of each eligible expectation. This mode adds draft storage and simulated marketing partner transfers. Compare both methods on the same notice with the [local comparison driver](docs/SEMANTIC_PLANNING.md). Select **0.8.1 · Scope and exceptions** to group statements about a practice, inspect their citations and check whether regional, audience or timing restrictions apply. Open **Related passages** to see which details support the main rule and which may conflict. The planner can omit valid tests or propose unsupported ones. Review each proposal before running it on the local simulation. Inspect the evidence, change workshop settings, verify in fresh Chromium and export the assessment. The full notice stays in the local report. Keep private data out of this exercise. The six-case exercise and its saved results stay separate.
 

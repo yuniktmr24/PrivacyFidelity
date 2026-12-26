@@ -41,7 +41,7 @@ sh macos/archive.sh "$BUILD" "$BUILD/output"
 
 The build reuses pinned Python packages. The original local trial used the same CPython archive with packages from the development environment and separate build tools. The clean build recipe above is provided for replication. Playwright browser revisions in `stage.sh` and `audit.py` are tied to 1.58.0. Update them together. Keep the archive on the same volume as the build while testing.
 
-For a fresh extraction, use `ditto -x -k "$BUILD/output/PrivacyFidelity-0.9.1-macOS-arm64-LOCAL.zip" "$BUILD/retest"`, then `sh macos/test-window.sh "$BUILD/retest/PrivacyFidelity.app"`. The smoke test launches WebKit with an isolated home, exercises both browser comparisons, reads back a temporary JSON export, opens the policy page and checks the server stops on quit. It bypasses the interactive save dialog during the test only. Run `"$BUILD/PrivacyFidelity.app/Contents/Resources/Runtime/PFEngine" --check` for a separate four-case engine check.
+For a fresh extraction, use `ditto -x -k "$BUILD/output/PrivacyFidelity-0.9.2-macOS-arm64-LOCAL.zip" "$BUILD/retest"`, then `sh macos/test-window.sh "$BUILD/retest/PrivacyFidelity.app"`. The smoke test launches WebKit with an isolated home, exercises both browser comparisons, reads back a temporary JSON export, opens the policy page and checks the server stops on quit. It bypasses the interactive save dialog during the test only. Run `"$BUILD/PrivacyFidelity.app/Contents/Resources/Runtime/PFEngine" --check` for a separate four-case engine check.
 
 ## Changes and open questions
 
@@ -56,3 +56,5 @@ December 17, 2026. Build 801 updates the version metadata for 0.8.0a1. This prev
 December 17, 2026. Build 703 reserves a local-only archive name for the second alpha. Archiving checks the bundle metadata against the source to avoid relabeling earlier builds. This version still needs a fresh native build and distribution testing.
 
 December 17, 2026. Added the native window, embedded runtime, bundle checks and local packaging scripts. A second-machine trial, a separately downloaded and notarized build, a manual review of the file dialogs and testing on earlier macOS versions remain open.
+
+December 26, 2026. Build 912 is reserved for 0.9.2. This release distributes the Python ZIP and source code only.

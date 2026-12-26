@@ -2,7 +2,7 @@
 
 # Semantic planner
 
-**Available in 0.9.1** · Which parts of a policy can become bounded, reviewable tests?
+**Available in 0.9.2** · Which parts of a policy can become bounded, reviewable tests?
 
 ## Work through a planning decision
 

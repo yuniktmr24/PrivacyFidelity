@@ -101,3 +101,7 @@ On December 20, 2026, Yunik Tamrakar requested clause coverage for the existing 
 On December 20, 2026, Yunik Tamrakar requested refinements to the 0.9 planner, independent review preparation and a consolidated release. Codex combined the workspace, PR checks and regression tests, updated the evidence review and added the model-free practice workflow. The scripted checks are developer exercises. No external evaluation, organizational approval or deployment is implied.
 
 Open questions include how often the revised evidence checks miss valid rules and how another engineering team would reproduce findings.
+
+## PrivacyFidelity 0.9.2
+
+On December 26, 2026, Yunik Tamrakar requested integration of completed branches and a release from main. Codex merged the completed histories, preserved the 0.9.1 application behavior and prepared the version and distribution updates.

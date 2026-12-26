@@ -1,3 +1,11 @@
+# PrivacyFidelity 0.9.2 release checks
+
+December 26, 2026. The merged main branch had the same source tree as 0.9.1. The only changes outside Markdown for 0.9.2 are version numbers. All 80 application files in the two Python wheels matched after accounting for the version labels.
+
+On macOS 26.2 with Python 3.12.7, the local suite passed 861 tests and six subtests. Starlette emitted one dependency deprecation warning. Six release rule tests, Ruff, strict mypy and Vue type checking passed. The frontend rebuilt from the frozen lockfile matched the checked-in UI. The source suite reused an existing test environment and Chromium installation.
+
+The Python ZIP and its internal checksums passed verification. A separate temporary home with fresh dependencies and Chromium passed all four consent and Global Privacy Control examples, including replay. Browser checks exercised the installed workspace, report downloads, evaluation pages and agent view. No live policy benchmark, Windows installation or signed native build was tested for this release. Earlier planner results retain their original version and scope.
+
 # PrivacyFidelity 0.9.1 release checks
 
 December 20, 2026. On macOS with Python 3.12, 861 tests and six subtests passed. A dependency emitted one deprecation warning. After a final clarification of the model instructions, 122 affected planner, browser, workflow and version tests passed. Those checks overlap the full suite. The Vue type check passed and the rebuilt interface matched the bundled files. Six release workflow simulations passed locally.

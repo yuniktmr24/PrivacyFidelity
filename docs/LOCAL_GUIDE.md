@@ -1,6 +1,6 @@
 # Historical local guide · v0.6.0
 
-For 0.9.1 use the [current setup and bundled UI](../README.md#run-the-local-demo).
+For 0.9.2 use the [current setup and bundled UI](../README.md#run-the-local-demo).
 
 [Project home](../README.md) · [All tools](ecosystem/README.md) · [First walkthrough](DEMO_WALKTHROUGH.md)
 

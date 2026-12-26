@@ -66,8 +66,8 @@ function intro() {
       <div class="planner">
         <label for="planner-mode">Planning method</label>
         <select id="planner-mode" aria-describedby="mode-description">
-          <option value="hybrid">0.9.1 · Hybrid</option>
-          <option value="racc">0.9.1 · RACC</option>
+          <option value="hybrid">0.9.2 · Hybrid</option>
+          <option value="racc">0.9.2 · RACC</option>
           <option value="scoped">0.8.1 · Scope and exceptions</option>
           <option value="semantic">0.8 · Semantic review</option>
           <option value="direct" selected>0.7 · Direct planning</option>
@@ -91,7 +91,7 @@ function intro() {
       </div>
       <button class="primary full" data-step="extract">Extract &amp; plan tests &nbsp; →</button>
       <p class="small">Allow up to 3 minutes per local pass. Browser checks stay local.</p>
-      <details><summary>What can the AI select?</summary><p class="small">0.9.1 translates three kinds of consent gates into rules for advertising cookies, newsletter enrollment and marketing partner email. Earlier methods include receipt fields and analytics cookie removal. The 0.8 series also supports draft storage. The AI may miss or misinterpret a promise. It cannot add code or visit external sites.</p></details>
+      <details><summary>What can the AI select?</summary><p class="small">0.9.2 translates three kinds of consent gates into rules for advertising cookies, newsletter enrollment and marketing partner email. Earlier methods include receipt fields and analytics cookie removal. The 0.8 series also supports draft storage. The AI may miss or misinterpret a promise. It cannot add code or visit external sites.</p></details>
     </aside></div>`
 }
 function clearKey() {

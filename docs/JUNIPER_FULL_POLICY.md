@@ -16,7 +16,7 @@ Use **Open offline exercise** to compile three project-authored rules without mo
 
 ## Try a generated consent rule
 
-Select **0.9.1 · Hybrid** under **Planning method**. Choose **Paste another policy**, then paste this fictional example.
+Select **0.9.2 · Hybrid** under **Planning method**. Choose **Paste another policy**, then paste this fictional example.
 
 > We use advertising cookies to measure our ads. We set advertising cookies only after you accept them. If you withdraw consent we stop placing new advertising cookies.
 

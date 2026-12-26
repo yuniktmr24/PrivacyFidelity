@@ -17,7 +17,7 @@ The [design review](design-review.pdf) has a clickable index on page 2, one diag
 
 ## Current workspace
 
-[Version 0.9.1](../../README.md#run-the-local-demo) includes the earlier workspace, consent planners, offline exercise and source for the browser and inline Actions. [Follow the current guide](../JUNIPER_FULL_POLICY.md). The diagrams and the version table below preserve the earlier project snapshots. The banking evaluation and separate desktop regression harness remain outside this release.
+[Version 0.9.2](../../README.md#run-the-local-demo) includes the earlier workspace, consent planners, offline exercise and source for the browser and inline Actions. [Follow the current guide](../JUNIPER_FULL_POLICY.md). The diagrams and the version table below preserve the earlier project snapshots. The banking evaluation and separate desktop regression harness remain outside this release.
 
 ## Choose a version
 

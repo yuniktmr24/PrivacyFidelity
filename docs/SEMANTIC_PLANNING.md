@@ -9,7 +9,7 @@ Use **Full policy review** in the local workspace. Direct planning remains selec
 3. A fixed mapping identifies possible tests. Missing evidence, reported exceptions, ambiguous anchors, duplicate targets and unsupported timing can prevent a match. A second call asks the same model to check the proposed expectations against the whole notice. It can veto a test. It cannot invent another test or repair a missed action.
 4. Inspect the interpretation before approving a browser run. Tests always use the Juniper simulation, including when a different policy is pasted. A report records the source, model runs, extracted commitments, quote offsets and review decisions. Inspect items[].semantic for the structured record. An empty feature cannot run.
 
-## 0.9.1 evidence checks
+## 0.9.2 evidence checks
 
 The first pass proposes a rule and cites the action and gate separately. The second pass receives numbered text and the requested action names. It returns one slot per action and must distinguish the necessary choice, observable practice, counterexample and future cessation. A slot can be null. The compiler uses the checked gate as the primary citation and preserves both passes. It resolves the gate and practice quotes exactly, withholds mismatched roles and applies conservative vetoes for ambiguous language. A withdrawal term needs agreement on its fragment, a compatible stop type and a matching quote. See `translation.hold` and `translation.warning` for withheld cases. A second reading by the same model is correlated with the first. These controls cannot guarantee the interpretation.
 

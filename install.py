@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "0.9.1"
+VERSION = "0.9.2"
 
 
 def find_python():

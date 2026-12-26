@@ -1,3 +1,14 @@
+# PrivacyFidelity 0.9.2
+
+This release packages the merged `main` branch. The application behaves the same as 0.9.1. Version labels, installer paths, exported version fields and the documentation now identify 0.9.2.
+
+## Choose a download
+
+- **PrivacyFidelity-0.9.2.zip** contains the local application, browser exercises and installer. Verify the ZIP with **PrivacyFidelity-0.9.2.zip.sha256**, extract the folder and follow README.md. The first installation needs Python 3.12 or 3.13 and internet access to install dependencies and Chromium.
+- **Source code (zip)** and **Source code (tar.gz)** contain the complete tagged source tree, including the Vue workspace, Python engine, tests, examples, GitHub Actions and build scripts.
+
+To try the application without an AI account, open **Full policy review → Open offline exercise**. It uses prewritten conditions and a synthetic application. The optional AI planners still require human review. This packaging update makes no new accuracy or compliance claims.
+
 # PrivacyFidelity 0.9.1
 
 This release brings the local workspace, policy planners and browser checks together with the source for the GitHub Actions integrations developed since 0.6.0.
